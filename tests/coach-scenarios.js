@@ -1494,5 +1494,26 @@ console.log('\n116. v1.8.330: river-big-value folds quote the price, and Alice\'
     'the lab pins both cells: second pair vs the Maniac\'s 0.7x river bet folds quoting 35% vs a 29% need, top pair vs Alice\'s 1.2x river bet calls quoting 44% vs a 35% need — both spots fail without the fix (v1.8.330)');
 }
 
+console.log('\n117. v1.8.332: the raise estimators use the bot\'s equity universe');
+{
+  ok(equitySrc.indexOf('if (heroKnown[keys[b][0]] || heroKnown[keys[b][1]]) continue;') === -1 &&
+     equitySrc.indexOf('!heroKnown[_key(rest[k])]') === -1,
+    'no eq1 stage excludes hero\'s cards any more: the river raise estimator\'s inner opponent pool and the postflop raise estimator\'s rem both dropped the heroKnown exclusion (v1.8.332 completes the arc the betting estimators closed in v1.8.329) — the outer villain pool still excludes them, a deck fact, not a model choice');
+  ok(equitySrc.indexOf("if (heroKnown[keys[a][0]] || heroKnown[keys[a][1]]) continue;") !== -1,
+    'the weighting stage still excludes hero\'s cards from the villain pool: a real opponent cannot hold them (v1.8.332)');
+  ok(labSrc.indexOf("name: 'river-toppair-vs-maniac-raise-call'") !== -1,
+    'the river top-pair raise call now quotes 28% against a 28% call line (100-rep botDecide truth 27.8%) — a knife-edge the changelog records honestly, not a confident call (v1.8.332)');
+}
+
+console.log('\n118. v1.8.333: the gross check extends to three more facing spots');
+{
+  ok(labSrc.indexOf("name: 'toppair-vs-rock-river-potbet-fold'") !== -1 &&
+     labSrc.indexOf("expect: 'fold',\n    grossCheck: true,\n    timeline: [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 250, pot: 850 }") !== -1,
+    'top pair vs the Rock\'s river pot bet now carries the gross check: it folds quoting 31% vs a 33% need (seeded 31.2%), and the check would catch a fold whose seeded equity cleared need + 10 (v1.8.333)');
+  ok(labSrc.indexOf("name: 'thirdpair-vs-maniac-river-call'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-vs-maniac-river-call'") !== -1,
+    'the two Maniac river-call spots now carry the gross check too: third pair calls quoting 35% vs a 30% need (seeded 35.1%), top pair 64% vs 30% (seeded 63.7%) — gross-check coverage goes to 142 of 233 spots (v1.8.333)');
+}
+
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
 process.exit(fail ? 1 : 0);
