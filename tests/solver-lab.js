@@ -1385,6 +1385,22 @@ var SPOTS = [
       { t: 'action', street: 'flop', player: 0, action: 'call' },
       { t: 'action', street: 'river', player: 1, action: 'bet', bet: 340, pot: 740 }
     ], grossCheck: true, expectWord: 'overstates your chances here' },
+  { name: 'secondpair-river-bigbet-vs-maniac-fold', kind: 'facing', villain: 'maniac',
+    hero: [C(7, 0), C(6, 3)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 0)],
+    street: 'river', potBefore: 400, bet: 280, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: [
+      { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'flop', player: 0, action: 'call' },
+      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 280, pot: 680 }
+    ], grossCheck: true, expectWord: 'overstates your chances here' },
+  { name: 'toppair-river-bigbet-vs-alice-call', kind: 'facing', villain: 'alice',
+    hero: [C(12, 1), C(11, 3)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 0)],
+    street: 'river', potBefore: 400, bet: 480, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: [
+      { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'flop', player: 0, action: 'call' },
+      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 480, pot: 880 }
+    ], grossCheck: true, expectWord: 'bets on the river' },
   { name: 'overpair-river-vs-rock-call', kind: 'facing', villain: 'rock',
     hero: [C(13, 1), C(13, 3)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 0)],
     street: 'river', potBefore: 400, bet: 300, heroStack: 2000, nLive: 2, expect: 'call',

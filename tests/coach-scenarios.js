@@ -976,8 +976,8 @@ console.log('\n81. v1.8.264: a big river bet folds one pair or less from any vil
   ok(src.indexOf("var riverBigValue = table.street === 'river' && tell && tell.unit === 'pot' &&") !== -1 &&
      src.indexOf("tell.ratio >= 0.7 && onePairOrLess && hc !== 'nut';") !== -1,
     'the river big-bet fold is gated on the river, a pot-ratio of 0.7+, and one pair or less — not on the villain being tight: the Maniac bets large 100% with made hands and ~0% with air on the river, and the LAG/Amogh/Station/Rock bluff air 0-4% there (v1.8.264)');
-  ok(src.indexOf("if ((tightBigBet || riverBigValue) && !loneRiverPriced && !pricedEscape)") !== -1,
-    'the river fold joins the tight-player guard in one return, but stands down for a lone river bet priced against the betting range, and for any betting-range-priced spot whose equity clears need by 10 points (v1.8.288 equity escape): heads-up the Maniac bets every top pair, so a 0.75x bet is not value-only (v1.8.270 corrects the v1.8.264 veto, whose ~18% came from a 22-holding sample that omitted the worse-pair mass)');
+  ok(src.indexOf("if ((tightBigBet || riverBigValue) && !loneRiverPriced && !pricedEscape && !alicePricedCall)") !== -1,
+    'the river fold joins the tight-player guard in one return, but stands down for a lone river bet priced against the betting range, and for any betting-range-priced spot whose equity clears need by 10 points (v1.8.288 equity escape), and for Alice when her priced equity clears the call line (v1.8.330: her sizing is random — a size-truth probe puts her big-bet equity at 43.8% vs 44.1% for her average bet — so her big bet carries no size tell and the 44% price vs a 35% need is a call, not a guard fold): heads-up the Maniac bets every top pair, so a 0.75x bet is not value-only (v1.8.270 corrects the v1.8.264 veto, whose ~18% came from a 22-holding sample that omitted the worse-pair mass)');
   ok(src.indexOf("var pricedEscape = (riverBetPriced || betRangePriced || multiBetPriced) && tell && tell.size !== 'overbet' && adjEq > need2 + 0.10;") !== -1,
     'the escape fires only on a betting-range price, never on an overbet: a >1.2x bet is outside every bot\'s normal sizing (Rock bets 0.55x), so a 2x shove keeps the guard — the bypass-overbet spot still folds (v1.8.288; the multiway betting-range price joins the escape in v1.8.301, same rule, still never on an overbet)');
   ok(src.indexOf('even loose players rarely bluff the river with air') !== -1,
@@ -1480,6 +1480,18 @@ console.log('\n115. v1.8.328: river-large tight folds quote the price with the s
   ok(labSrc.indexOf("name: 'toppair-river-large-vs-rock-fold'") !== -1 &&
      labSrc.indexOf("expectWord: 'overstates your chances here'") !== -1,
     'the lab gains the river-large spot: top pair AQ vs the Rock\'s large river bet folds quoting 36% vs a 31% need (seeded eq 36.4%), with the caveat as the required word — the spot needs a flop-bet in the timeline, because a river-only timeline makes villainFirstRiverAggro true and the coach calls instead (loneRiverPriced)');
+}
+
+console.log('\n116. v1.8.330: river-big-value folds quote the price, and Alice\'s big bet is a call');
+{
+  ok(appSrc.indexOf("} else if (riverBigValue) {") !== -1 &&
+     appSrc.indexOf("but a big bet on the river is a stronger slice than his average bet, so that") !== -1,
+    'a non-tight villain\'s big (0.7x+) river bet folds with the price quoted and the size tell — v1.8.328 covered only tight players, so second pair vs the Maniac\'s 0.7–0.85x-pot river bet quoted 35% vs a 29–31% need and folded bare (hidden_files/river-bigvalue-hunt-probe.js). A size-truth probe (30 botDecide reps/holding, hidden_files/river-size-truth-probe.js) shows the Maniac\'s big bets are a stronger slice (hero equity 31.0% vs 34.9% vs his average bet), so the fold is right on the size-adjusted price and the caveat is honest (v1.8.330)');
+  ok(appSrc.indexOf("var alicePricedCall = table.street === 'river' && riverBigValue && V && V.archetype && V.archetype.id === 'alice' && riverBetPriced && adjEq > need2 + 0.03 + tourneyRiskPremium(effBB);") !== -1,
+    'Alice is carved out of the river-big-value guard when her priced equity clears the call line: her sizing is random by design (the same size-truth probe puts her big-bet equity at 43.8% vs 44.1% for her average bet, a 0.3-point discount), so her big bet carries no size tell and top pair vs her 1.2x-pot river bet (44% vs a 35% need) is a call, not a guard fold (v1.8.330)');
+  ok(labSrc.indexOf("name: 'secondpair-river-bigbet-vs-maniac-fold'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-river-bigbet-vs-alice-call'") !== -1,
+    'the lab pins both cells: second pair vs the Maniac\'s 0.7x river bet folds quoting 35% vs a 29% need, top pair vs Alice\'s 1.2x river bet calls quoting 44% vs a 35% need — both spots fail without the fix (v1.8.330)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
