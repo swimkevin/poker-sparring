@@ -543,7 +543,6 @@ function estimateEquityVsRaiseRange(hole, community, aggression, bluff, stubborn
     var tot = 0, sc = 0;
     for (var b = 0; b < pool.length; b++) {
       if (b === a) continue;
-      if (heroKnown[keys[b][0]] || heroKnown[keys[b][1]]) continue;
       if (keys[b][0] === keys[a][0] || keys[b][0] === keys[a][1] ||
           keys[b][1] === keys[a][0] || keys[b][1] === keys[a][1]) continue;
       tot++;
@@ -586,7 +585,7 @@ function estimateEquityVsRaiseRangePostflop(hole, community, aggression, bluff, 
       holdings.push(h);
       var ms = madeStrengthEv(evaluate7Fast(h.concat(community)), h, community);
       var rem = [];
-      for (var k = 0; k < rest.length; k++) if (k !== i && k !== j && !heroKnown[_key(rest[k])]) rem.push(rest[k]);
+      for (var k = 0; k < rest.length; k++) if (k !== i && k !== j) rem.push(rest[k]);
       var wins = 0;
       for (var q = 0; q < 100; q++) {
         var need = boardNeed + 2;
