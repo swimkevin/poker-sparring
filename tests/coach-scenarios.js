@@ -1194,9 +1194,9 @@ console.log('\n95. v1.8.289: facing a raise is priced vs the raise range');
   ok(eqSrc.indexOf('function estimateEquityVsRaiseRange(') !== -1 &&
      eqSrc.indexOf('function estimateEquityVsRaiseRangePostflop(') !== -1,
     'the raise pricers exist: an exact river enumerator and a seeded postflop sampler, mirroring the betting-range pricers (v1.8.289)');
-  ok(eqSrc.indexOf('if (eq1 > needV + margin) return eq1 > 0.74 ? aggression * 0.55 : 0;') !== -1 &&
+  ok(eqSrc.indexOf("if (eq1 > needV + margin) return eq1 > 0.74 ? (ms > 0.55 ? aggression * 0.55 : aggression * 0.22) : 0;") !== -1 &&
      eqSrc.indexOf("if (ms > 0.22 && eq1 > 0.25) return bluff * 0.16;") !== -1,
-    'the raise rule mirrors the bot exactly: a value raise needs eq over need+margin AND over 0.74 (prob agg*0.55), a bluff raise needs ms over 0.22 and eq over 0.25 (prob bluff*0.16) — the coach no longer prices a raise with the betting range (v1.8.289)');
+    'the raise rule mirrors the bot exactly: a value raise needs eq over need+margin AND over 0.74 (prob agg*0.55 when ms is over 0.55, agg*0.22 otherwise — the bot\'s facing-bet rule is ms > 0.55 ? aggression*0.55 : aggression*0.22, and the old model credited every eq1 > 0.74 holding at 0.55, so top pair raised 52% in the model but 18–24% in botDecide; v1.8.331 corrects it with a decomposition probe, hidden_files/raise-decompose-probe.js), a bluff raise needs ms over 0.22 and eq over 0.25 (prob bluff*0.16) — the coach no longer prices a raise with the betting range (v1.8.289)');
   ok(src.indexOf('function villainRaiseInfo(idx)') !== -1 &&
      src.indexOf("entries[i].action === 'raise'") !== -1 &&
      src.indexOf('needV: heroBet / (heroPot + heroBet)') !== -1,

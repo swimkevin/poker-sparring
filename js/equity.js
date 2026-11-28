@@ -514,7 +514,7 @@ function raiseProb(holding, ms, eq1, community, aggression, bluff, margin, needV
   var foldMs = station ? 0.15 : 0.30;
   var foldNeed = station ? 0.30 : 0.25;
   if (ms < foldMs && noDraw && needV >= foldNeed) return 0;
-  if (eq1 > needV + margin) return eq1 > 0.74 ? aggression * 0.55 : 0;
+  if (eq1 > needV + margin) return eq1 > 0.74 ? (ms > 0.55 ? aggression * 0.55 : aggression * 0.22) : 0;
   if (ms > 0.22 && eq1 > 0.25) return bluff * 0.16;
   return 0;
 }
