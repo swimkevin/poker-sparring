@@ -907,7 +907,7 @@ console.log('\n76. v1.8.230: the lab gross-checks four more range-priced spots, 
   ok(labSrc.indexOf('pot: 1200 }], grossCheck: true') !== -1,
     'trips vs Rock\'s pot bet (seeded eq 93.7% vs a 33.3% price) is gross-checked: the trips exemption from the tight-player guard is equity-priced, so the lab pins it (v1.8.230)');
   ok(labSrc.indexOf("timeline: betTimeline('turn', 100, 100), grossCheck: true") !== -1,
-    'facing-multiway-toppair-call (seeded eq 50.9% vs a 33.3% price) is gross-checked (v1.8.230)');
+    'facing-multiway-toppair-fold (seeded eq 35.2% vs a 33.3% price) is gross-checked (v1.8.230; v1.8.329 re-decides the old call to a fold on the corrected price)');
   ok(labSrc.indexOf("expectWord: 'Pay 90 to win 120', grossCheck: true") !== -1,
     'preflop-prize-figure (JJ vs Rock, seeded eq 48.4% vs a 42.9% price) is gross-checked (v1.8.230)');
   ok(labSrc.indexOf("name: 'toppair-vs-rock-river-potbet-fold'") !== -1,
@@ -1400,9 +1400,9 @@ console.log('\n108. v1.8.317: multiway estimators price the bettor on multiway e
   ok(labSrc.indexOf("name: 'secondpair-amogh-multiway-turn-dry-fold'") !== -1 &&
      labSrc.indexOf("name: 'secondpair-amogh-multiway-turn-wet-fold'") !== -1,
     'the lab pins the multiway cells: second pair vs Amogh\'s multiway turn bet folds quoting 10% dry (real bot ~3-4%) and 12% wet (real bot ~7%) — the HU-eq1 model quoted ~23%/~22% and called (v1.8.317)');
-  ok(labSrc.indexOf("name: 'facing-multiway-toppair-call'") !== -1 &&
+  ok(labSrc.indexOf("name: 'facing-multiway-toppair-fold'") !== -1 &&
      labSrc.indexOf("name: 'multiway-weakpair-maniac-behind-fold'") !== -1,
-    'the generic multiway estimator now mirrors the bot rule too (v1.8.323 adds the draw semi-bluff rate, v1.8.324 the bet-branch order and the liveOpp bluff rate) — but it still prices the bettor on HU eq1, not multiway equity: the multiway-eq change alone over-corrected Rock top pair (28.9% vs a 37.1% real-bot truth) and Maniac weak pair (12.4% vs 31.4%) in v1.8.317, so that factor stays open; the weak-pair-behind spot re-decides to a fold in v1.8.324 on the corrected price (real-bot multiway truth 22.0% vs a 22.2% need, below the 25.2% call line)');
+    'the generic multiway estimator now mirrors the bot rule too (v1.8.323 adds the draw semi-bluff rate, v1.8.324 the bet-branch order and the liveOpp bluff rate, v1.8.326 the multiway bettor equity, v1.8.329 the hero-inclusive eq1 universe) — the multiway-eq change alone over-corrected Rock top pair (28.9% vs a 37.1% real-bot truth) and Maniac weak pair (12.4% vs 31.4%) in v1.8.317, so that factor stayed open until 326; the weak-pair-behind spot re-decides to a fold in v1.8.324 on the corrected price (real-bot multiway truth 22.0% vs a 22.2% need, below the 25.2% call line), and the top-pair spot re-decides to a fold in v1.8.329 (truth 34.4% vs a 33.3% need, below the 36.3% call line after the RIO debit)');
 }
 
 console.log('\n109. v1.8.318: made-hand pricing extends off the river');
@@ -1422,7 +1422,7 @@ console.log('\n110. v1.8.322: the postflop custom estimators use the bot\'s equi
   ok(equitySrc.indexOf("for (var k = 0; k < rest.length; k++) if (k !== i && k !== j) rem.push(rest[k]);") !== -1,
     'the postflop custom estimator\'s eq1 sim deals the villain\'s holding vs a random opponent from a rem that includes hero\'s cards — the bot\'s eq1 is computed over hands that can hold them, so the hero-exclusive rem priced second pair 1.9 points high vs Alice (23.4% vs a 21.5% real-bot truth) and 1.8 high vs Amogh (48.5% vs 46.8%); the inclusive rem lands on both truths (21.5% and 46.7%) (v1.8.322)');
   ok(equitySrc.indexOf("if (k === i || k === j) continue;\n        rem.push(rest[k]);") !== -1,
-    'the multiway custom estimator\'s eq1 rem likewise includes hero\'s cards in every seat count — the old code excluded them only when nOpp === 1 (v1.8.322). The generic estimators keep the hero-exclusive rem: v1.8.323 measured the bot\'s-universe direction there (Rock second pair -2.9 pts) and left it alone — v1.8.283 settled the generic side on exact enumeration, and the bot\'s-universe direction flips its pinned Maniac weak-pair call, so the generic universe question is entangled with the missing noise-smoothing ramp, not a one-line fix.');
+    'the multiway custom estimator\'s eq1 rem likewise includes hero\'s cards in every seat count — the old code excluded them only when nOpp === 1 (v1.8.322). The generic estimators now follow (v1.8.329): the v1.8.323 revert predated the branch-order fix and the ramp, and the re-measurement (hidden_files/generic-eq1-universe-probe.js) lands the 772 turn cell 40% -> 35% against a 34.4% real-bot truth, the wet QJ7 river cells within 0.1 of truth, KK9 51% -> 43% against a 43.0% botDecide truth (hidden_files/kk9-truth-probe.js), and the 283 Maniac weak-pair pin holds at 34% — the 283/284 "impossible hands" reasoning is superseded, because eq1 is the bot\'s decision input and the bot does not know hero\'s cards.');
 }
 
 console.log('\n111. v1.8.323: the generic betting-range price credits the bot\'s draw semi-bluffs');

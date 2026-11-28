@@ -86,7 +86,7 @@ function hand(str) {
   var gut2 = EQ.estimateEquityVsBettingRangePostflop(hand('Ts 8s'), hand('Qd Jd 7s'), 0.80, 0.35);
   ok(gut2 > 0.22 && gut2 < 0.34, 'gutshot suit variant ~28% too (seed-robust), got ' + gut2.toFixed(3));
   var twoPair772 = EQ.estimateEquityVsBettingRangePostflop(hand('5d 2s'), hand('7c 7d 2h 5s'), 0.20, 0.02);
-  ok(twoPair772 > 0.37 && twoPair772 < 0.41, 'two pair on 772 vs Rock ~40% (real-bot truth 34.4% — the old 47.2% "exact truth" was probe35 enumerating the OLD model exactly, not the bot; the v1.8.324 branch-order fix moves the quote 47% -> 42%, and the v1.8.325 probit ramp moves it 42% -> 40% toward truth; the residual 5.6-point overshoot is the eq1-universe follow-up — the bot prices its bet on equity vs a hero-inclusive opponent pool, the model on a hero-exclusive one), got ' + twoPair772.toFixed(3));
+  ok(twoPair772 > 0.32 && twoPair772 < 0.37, 'two pair on 772 vs Rock ~35% (real-bot truth 34.4% — the old 47.2% "exact truth" was probe35 enumerating the OLD model exactly, not the bot; the v1.8.324 branch-order fix moves the quote 47% -> 42%, the v1.8.325 probit ramp 42% -> 40%, and the v1.8.329 hero-inclusive eq1 universe 40% -> 35% onto truth, closing the residual: the bot prices its bet on equity vs a hero-inclusive opponent pool, and the 283/284 hero-exclusive reasoning is superseded — their "truth" was model enumeration, while the botDecide truth is 34.4% and the inclusive variant lands 34.6% at 400 sims, 34.9% at 1600), got ' + twoPair772.toFixed(3));
 })();
 
 // ---------- multiway betting-range estimator (v1.8.301, F8) ----------
@@ -100,7 +100,7 @@ function hand(str) {
   var mCaller = EQ.estimateEquityVsBettingRangeMulti(hero2p, boardQ, 0.20, 0.02, [3]);
   ok(mCaller > 0.11 && mCaller < 0.17, 'second pair vs Rock + tier-3 caller ~14% (real-bot truth 13.2% — the old 19.5% "probe truth" was the old model\'s own output, per the v1.8.311 lesson; the v1.8.324 branch-order fix moves the quote 20% -> 14% onto truth), got ' + mCaller.toFixed(3));
   var topMulti = EQ.estimateEquityVsBettingRangeMulti(hand('Qs 8h'), boardQ, 0.20, 0.02, [0]);
-  ok(topMulti > 0.35 && topMulti < 0.38, 'top pair vs Rock + random caller ~37% (real-bot truth 34.4% — the v1.8.326 fix prices the bettor on multiway equity vs min(3, liveOpp) opponents, moving the quote 39% -> 37%; the residual 2.5 points is the eq1-universe follow-up), got ' + topMulti.toFixed(3));
+  ok(topMulti > 0.35 && topMulti < 0.38, 'top pair vs Rock + random caller ~37% (real-bot truth 34.4% — the v1.8.326 fix prices the bettor on multiway equity vs min(3, liveOpp) opponents, moving the quote 39% -> 37%, and the v1.8.329 hero-inclusive eq1 universe moves it 38% -> 37% toward truth; the residual 2.2 points is within-class composition, same shape as the 772 cell), got ' + topMulti.toFixed(3));
   var weakManiac = EQ.estimateEquityVsBettingRangeMulti(hand('5s 9h'), boardQ, 0.95, 0.55, [0]);
   ok(weakManiac > 0.18 && weakManiac < 0.26, 'weak pair vs Maniac + random behind ~22% (real-bot multiway truth 22.0% on the lab board — the old 31.0% "probe truth" was the old model\'s own output; the v1.8.324 fix moves the quote 31% -> 22% onto truth), got ' + weakManiac.toFixed(3));
   var river2p = EQ.estimateEquityVsBettingRangeMulti(hero2p, hand('Qd 7h 2s 5c 9h'), 0.20, 0.02, [3]);

@@ -660,21 +660,23 @@ setTimeout(function () {
     // A tight-overbet fold still quotes the price (v1.8.321): the Rock
     // bets the turn and overbets the river, so he is not first river
     // aggro and the fold fires — but it used to fire with no numbers
-    // at all. The corrected price is 32% vs a 36% need, so the fold
+    // at all. The corrected price is 31% vs a 36% need, so the fold
     // quotes the price plainly: the price itself supports the fold,
     // and the size tell is named in the lead ("an overbet from a tight
     // player"). The v1.8.321 "stronger slice" caveat only fires when
     // the price clears the need on an overbet — that path is still
     // covered by the lab's bypass-overbet spot. v1.8.324: the old 64%
     // was the p=1 fall-through quote; the real-bot truth is ~31%.
+    // v1.8.329: the hero-inclusive eq1 universe moves the quote 32% ->
+    // 31%, onto the truth.
     var overbetRock = postflopVerdict([{ r: 12, s: 1 }, { r: 11, s: 0 }], 'rock', 'river', 520, 400,
       [{ r: 12, s: 2 }, { r: 7, s: 1 }, { r: 2, s: 0 }, { r: 5, s: 3 }, { r: 9, s: 1 }], 2000, 2000,
       [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 200, pot: 400 },
        { t: 'action', street: 'turn', player: 0, action: 'call', bet: 200, pot: 600 },
        { t: 'action', street: 'river', player: 1, action: 'bet', bet: 520, pot: 920 }], 2);
     ok(overbetRock.advice === 'fold', 'top pair folds the Rock\'s river overbet after his turn bet (got ' + overbetRock.advice + ')');
-    ok(stripAdvice(overbetRock.html).indexOf('You win about 32%') !== -1,
-      'the overbet fold quotes the priced equity instead of firing bare (v1.8.324: 32% vs a 36% need — the old 64% was the p=1 quote, the real-bot truth is ~31%)');
+    ok(stripAdvice(overbetRock.html).indexOf('You win about 31%') !== -1,
+      'the overbet fold quotes the priced equity instead of firing bare (v1.8.324: 31% vs a 36% need — the old 64% was the p=1 quote, the real-bot truth is ~31%; v1.8.329 moves the quote 32% -> 31% onto truth)');
     ok(stripAdvice(overbetRock.html).indexOf('overbet from a tight player') !== -1,
       'the overbet fold names the size tell in the lead — an overbet from a tight player is almost always the nuts');
 
@@ -873,7 +875,7 @@ setTimeout(function () {
     var weakTurnManiac = postflopVerdict([{ r: 2, s: 1 }, { r: 6, s: 0 }], 'maniac', 'turn', 200, 400,
       weakTurnBoard, 2000, 2000,
       [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 200, pot: 600 }], 2);
-    ok(weakTurnManiac.advice === 'call', 'weak pair calls the Maniac medium turn bet — exact truth 28.3% at a 25% price, clearing the 3-point call margin (the old fold priced the flawed eq1 pool, v1.8.283) (got ' + weakTurnManiac.advice + ')');
+    ok(weakTurnManiac.advice === 'call', 'weak pair calls the Maniac medium turn bet — real-bot truth 34.3% at a 25% price, clearing the 3-point call margin (the old "exact 28.3%" was probe35 enumerating the old model, not the bot — the truth2 botDecide measurement is 34.3% and the estimator quotes 34.0%; v1.8.329) (got ' + weakTurnManiac.advice + ')');
     var weakTurnLag = postflopVerdict([{ r: 2, s: 1 }, { r: 6, s: 0 }], 'lag', 'turn', 200, 400,
       weakTurnBoard, 2000, 2000,
       [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 200, pot: 600 }], 2);
@@ -1304,7 +1306,7 @@ setTimeout(function () {
       var topMultiRock = postflopVerdict([{ r: 12, s: 0 }, { r: 8, s: 1 }], 'rock', 'turn', 200, 500, Q725, 2000, 2000,
         [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 200, pot: 700 }], 3);
       ok(topMultiRock.advice === 'call' && quotedEq(topMultiRock) >= 35 && quotedEq(topMultiRock) <= 38,
-        'top pair vs the Rock\'s turn bet multiway quotes 35-38% (estimator 37%, truth 34.4% — the v1.8.326 fix prices the bettor on multiway equity vs min(3, liveOpp) opponents, moving the quote 39% -> 37% toward truth; the residual 2.5 points is the eq1-universe follow-up, same as the 772 cell; v1.8.324: the old 57% was the p=1 quote)');
+        'top pair vs the Rock\'s turn bet multiway quotes 35-38% (estimator 37%, truth 34.4% — the v1.8.326 fix prices the bettor on multiway equity vs min(3, liveOpp) opponents, moving the quote 39% -> 37%, and v1.8.329 moves it 38% -> 37% on the hero-inclusive eq1 universe; the residual 2.2 points is within-class composition, same shape as the 772 cell; v1.8.324: the old 57% was the p=1 quote)');
       var secondRiverRockMulti = postflopVerdict([{ r: 8, s: 0 }, { r: 7, s: 0 }], 'rock', 'river', 300, 800, Q7259, 2000, 2000,
         [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 300, pot: 800 },
          { t: 'action', street: 'river', player: 2, action: 'call', bet: 300, pot: 1100 }], 3);
@@ -1419,34 +1421,38 @@ setTimeout(function () {
         'ace-high on the QJ7 river vs the Maniac calls quoting 15-21% (betting-range truth 18.2% vs a 10% need; v1.8.324: the old "exact 7.6%" was the old model\'s figure — the faithful estimator counts the Maniac\'s bluffs at the HU bluff rate and the call is correct)');
       var twoKK9Rock = postflopVerdict([{ r: 9, s: 1 }, { r: 4, s: 0 }], 'rock', 'river', 200, 400, RKK9, 2000, 2000,
         [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 200, pot: 600 }], 2);
-      ok(twoKK9Rock.advice === 'call' && quotedEq(twoKK9Rock) >= 48 && quotedEq(twoKK9Rock) <= 61,
-        'two pair 9s and 4s on the KK9 river vs the Rock calls quoting 48-61% (exact 55%; the tier price quoted 8% and folded)');
+      ok(twoKK9Rock.advice === 'call' && quotedEq(twoKK9Rock) >= 40 && quotedEq(twoKK9Rock) <= 46,
+        'two pair 9s and 4s on the KK9 river vs the Rock calls quoting 40-46% (botDecide truth 43.0% — the old "exact 55%" was the tier price, not the betting range; v1.8.329 moves the quote 51% -> 43% onto truth)');
       var twoWetQJRock = postflopVerdict([{ r: 12, s: 0 }, { r: 11, s: 1 }], 'rock', 'river', 200, 400, RWET, 2000, 2000,
         [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 200, pot: 600 }], 2);
-      ok(twoWetQJRock.advice === 'call' && quotedEq(twoWetQJRock) >= 32 && quotedEq(twoWetQJRock) <= 38,
-        'two pair QJ on the wet QJ7 river vs the Rock calls quoting 32-38% (estimator 35%, truth 32.3%; v1.8.324: the old "exact 46%" was the old model\'s figure)');
+      ok(twoWetQJRock.advice === 'call' && quotedEq(twoWetQJRock) >= 30 && quotedEq(twoWetQJRock) <= 33,
+        'two pair QJ on the wet QJ7 river vs the Rock calls quoting 30-33% (estimator 32%, truth 32.3%; v1.8.324: the old "exact 46%" was the old model\'s figure; v1.8.329 moves the quote 34% -> 32% onto truth)');
       var setWetRockPot = postflopVerdict([{ r: 7, s: 1 }, { r: 7, s: 3 }], 'rock', 'river', 400, 400, RWET, 2000, 2000,
         [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 400, pot: 800 }], 2);
-      ok(setWetRockPot.advice === 'call' && quotedEq(setWetRockPot) >= 44 && quotedEq(setWetRockPot) <= 50,
-        'set on the wet QJ7 river vs the Rock pot-sized bet calls quoting 44-50% (estimator 47%, truth 43.6%; v1.8.324: the old "exact 57%" was the old model\'s figure — the river estimator runs ~3 points high on this wet board, the wet-board step residual)');
+      ok(setWetRockPot.advice === 'call' && quotedEq(setWetRockPot) >= 42 && quotedEq(setWetRockPot) <= 46,
+        'set on the wet QJ7 river vs the Rock pot-sized bet calls quoting 42-46% (estimator 44%, truth 43.6%; v1.8.324: the old "exact 57%" was the old model\'s figure — the wet-board residual the ramp left (46.6% -> 43.5%) is closed, and v1.8.329 moves the quote to 44% onto truth)');
       var twoDryQ2Rock = postflopVerdict([{ r: 12, s: 1 }, { r: 2, s: 2 }], 'rock', 'river', 200, 400, RDRY, 2000, 2000,
         [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 200, pot: 600 }], 2);
       ok(twoDryQ2Rock.advice === 'call' && quotedEq(twoDryQ2Rock) >= 68 && quotedEq(twoDryQ2Rock) <= 74,
         'two pair Q2 on the dry Q72 river vs the Rock calls quoting 68-74% (estimator 71%, truth 70.7%; v1.8.324: the old "exact 88%" was the old model\'s figure)');
       // The tracker mirrors the exact river price for two pair too (v1.8.278):
       // calling bottom two pair on the 772 river vs the Rock's half-pot bet
-      // flags bad-chase (exact 13% vs a 13% line — a 0.1-point margin after
-      // the v1.8.284 eq1-pool fix, exact and deterministic, not noise), and
+      // flags bad-chase (exact ~7% vs a 13% line — the v1.8.284 "12.9%" was
+      // the hero-exclusive model; v1.8.329 moves the exact price to 7.2%
+      // against a 7.1% botDecide truth, so the flag now sits on a
+      // comfortable margin, not the old 0.1-point knife-edge), and
       // folding two pair 9s and 4s on the KK9 river vs the Rock's small bet
-      // flags weak-fold (exact 55% vs need + 10 = 27%).
+      // flags weak-fold (exact ~43% vs need + 10 = 27%; v1.8.329 moves the
+      // exact price from the old 55% — the old figure was the
+      // hero-exclusive model, the botDecide truth is 43.0%).
       var leakTwo772RockCall = postflopLeak([{ r: 5, s: 1 }, { r: 2, s: 2 }], 'rock', R772, 'river', 400, 200, 200,
         [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 200, pot: 600 }], 'call');
       ok(leakTwo772RockCall && leakTwo772RockCall.type === 'bad-chase',
-        'calling bottom two pair on the 772 river vs the Rock half-pot bet flags bad-chase (exact eq ~13% vs a 13% line)');
+        'calling bottom two pair on the 772 river vs the Rock half-pot bet flags bad-chase (exact eq ~7% vs a 13% line; v1.8.329: the old "13%" was the hero-exclusive model)');
       var leakTwoKK9RockFold = postflopLeak([{ r: 9, s: 1 }, { r: 4, s: 0 }], 'rock', RKK9, 'river', 400, 100, 100,
         [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 100, pot: 500 }], 'fold');
       ok(leakTwoKK9RockFold && leakTwoKK9RockFold.type === 'weak-fold',
-        'folding two pair on the KK9 river to the Rock small bet flags weak-fold (exact eq ~55% vs need + 10 = 27%)');
+        'folding two pair on the KK9 river to the Rock small bet flags weak-fold (exact eq ~43% vs need + 10 = 27%; v1.8.329 moves the exact price from the old 55%)');
       // Draws are priced vs the betting range off the river too (v1.8.280):
       // probe28 measured 54 draw cells and the tier price overshoots the
       // betting-range truth by 9-19 points vs loose villains, plus a flat
