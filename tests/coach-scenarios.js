@@ -1329,8 +1329,8 @@ console.log('\n103. v1.8.311: Donald\'s betting-range model mirrors his real bet
     'Donald\'s wet-board overbet is modelled only off the river: the bot\'s overbet branch is gated on street !== \'river\', so the old model credited 0.7 to every mid hand on a wet river board he never bombs (v1.8.311)');
   ok(equitySrc.indexOf("else if (ms >= 0.55 && eq1 > betLineD) pGenD = 1;") !== -1 &&
      equitySrc.indexOf("else if (ms >= 0.4 && ms < 0.55 && eq1 > betLineD) pGenD = 0.45 + aggression * 0.25;") !== -1 &&
-     equitySrc.indexOf("else if (ms < 0.55) pGenD = bluff * (0.22 + bluff * 0.25) * (isRiver ? 1 : 0.55);") !== -1,
-    'the generic fall-through mirrors the bot: the equity line needs ms >= 0.55 for a certain bet, mid hands bet it only 45% + aggression*25%, and the bluff rate is bluff*(0.22 + bluff*0.25) with the 0.55 street factor off the river — the old model bet every holding with eq1 over the line and bluffed at bluff*0.22 (v1.8.311)');
+     equitySrc.indexOf("else if (ms < 0.55) pGenD = bluff * (isMulti ? 0.10 : (0.22 + bluff * 0.25)) * (isRiver ? 1 : 0.55);") !== -1,
+    'the generic fall-through mirrors the bot: the equity line needs ms >= 0.55 for a certain bet, mid hands bet it only 45% + aggression*25%, and the bluff rate is bluff*(0.22 + bluff*0.25) with the 0.55 street factor off the river — the old model bet every holding with eq1 over the line and bluffed at bluff*0.22 (v1.8.311); v1.8.334: the bluff rate is bluff*0.10 multiway, the generic fallback multiway rate — the heads-up rate stuffed his multiway betting range with weak hands hero beats');
   ok(equitySrc.indexOf("if (hasDrawD && ms < 0.55) semiD = 0.25 + aggression * 0.35;") !== -1 &&
      equitySrc.indexOf("else if (hasGutD && ms < 0.55) semiD = 0.12 + aggression * 0.2;") !== -1,
     'draws get their second semi-bluff chance in the generic fall-through (a draw that misses the 65% bluff still semi-bluffs at 0.25 + aggression*0.35, gutshots at 0.12 + aggression*0.2) — the old model left draws at the 0.11 bluff rate after a missed draw bluff (v1.8.311)');
@@ -1513,6 +1513,14 @@ console.log('\n118. v1.8.333: the gross check extends to three more facing spots
   ok(labSrc.indexOf("name: 'thirdpair-vs-maniac-river-call'") !== -1 &&
      labSrc.indexOf("name: 'toppair-vs-maniac-river-call'") !== -1,
     'the two Maniac river-call spots now carry the gross check too: third pair calls quoting 35% vs a 30% need (seeded 35.1%), top pair 64% vs 30% (seeded 63.7%) — gross-check coverage goes to 142 of 233 spots (v1.8.333)');
+}
+
+console.log('\n119. v1.8.334: Donald\'s multiway bluff rate is the generic fallback multiway rate');
+{
+  ok(equitySrc.indexOf("pGenD = bluff * (isMulti ? 0.10 : (0.22 + bluff * 0.25)) * (isRiver ? 1 : 0.55);") !== -1,
+    'Donald\'s weak-hand bluff rate is the generic fallback rate in both worlds: bluff*0.10 multiway, bluff*(0.22+bluff*0.25) heads-up — the old line credited the heads-up rate multiway too, stuffing his betting range with weak hands hero beats (v1.8.334: weak holdings bet 4.9% in the real bot vs 17.2% in the model)');
+  ok(labSrc.indexOf("name: 'multiway-secondpair-donald-behind-fold'") !== -1,
+    'the second-pair multiway Donald spot re-decides to a fold on the corrected price: the honest price is ~25% vs a 25% need, below the 28% call line (real-bot multiway truth 24.7% — the old 32% quote was the buggy model\'s own output) (v1.8.334)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

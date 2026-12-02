@@ -588,9 +588,9 @@ var SPOTS = [
       { t: 'action', street: 'turn', player: 1, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'turn', player: 2, action: 'call', bet: 200, pot: 800 }
     ] },
-  { name: 'multiway-secondpair-donald-behind-call', kind: 'facing', villain: 'donald',
+  { name: 'multiway-secondpair-donald-behind-fold', kind: 'facing', villain: 'donald',
     hero: [C(7, 0), C(6, 1)], board: Q725, street: 'turn',
-    potBefore: 400, bet: 200, heroStack: 2000, nLive: 3, expect: 'call', grossCheck: true,
+    potBefore: 400, bet: 200, heroStack: 2000, nLive: 3, expect: 'fold', grossCheck: true,
     expectWord: 'bets on the turn',
     timeline: betTimeline('turn', 200, 400) },
   { name: 'trapper-small-bet', kind: 'facing', villain: 'nathan',

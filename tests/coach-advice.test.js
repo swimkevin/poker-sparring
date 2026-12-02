@@ -1332,6 +1332,10 @@ setTimeout(function () {
       // v1.8.311: the Donald model now mirrors the bot's generic rule, so
       // the top-pair and second-pair multiway prices moved from 49%/37%
       // to 44.8%/31.7% — the old "truth" was the pre-fix model's own output.
+      // v1.8.334: the Donald multiway bluff rate was still the heads-up
+      // rate, so both prices fall again — top pair 44.8% -> 39% (truth
+      // ~41%), second pair 31.7% -> 26% (truth 24.7%), and the second-pair
+      // spot re-decides to a fold.
       var weakMultiAmogh = postflopVerdict([{ r: 2, s: 1 }, { r: 6, s: 0 }], 'amogh', 'turn', 200, 400, Q725, 2000, 2000,
         [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 200, pot: 600 }], 3);
       ok(weakMultiAmogh.advice === 'fold' && quotedEq(weakMultiAmogh) >= 5 && quotedEq(weakMultiAmogh) <= 11,
@@ -1339,8 +1343,8 @@ setTimeout(function () {
       var topMultiDonald = postflopVerdict([{ r: 12, s: 1 }, { r: 11, s: 3 }], 'donald', 'turn', 200, 400, Q725, 2000, 2000,
         [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 200, pot: 600 },
          { t: 'action', street: 'turn', player: 2, action: 'call', bet: 200 }], 3);
-      ok(topMultiDonald.advice === 'call' && quotedEq(topMultiDonald) >= 39 && quotedEq(topMultiDonald) <= 47,
-        'top pair vs Donald\'s turn bet multiway with a caller ahead quotes 39-47% (estimator 43%, model truth 44.8%; the tier price quoted 39%)');
+      ok(topMultiDonald.advice === 'call' && quotedEq(topMultiDonald) >= 36 && quotedEq(topMultiDonald) <= 42,
+        'top pair vs Donald\'s turn bet multiway with a caller ahead quotes 36-42% (estimator 39%, real-bot multiway truth ~41%; the v1.8.311 pin quoted 43% — that "truth" was the pre-fix model\'s own output)');
       var overMultiAmogh = postflopVerdict([{ r: 13, s: 1 }, { r: 13, s: 3 }], 'amogh', 'turn', 200, 400, Q725, 2000, 2000,
         [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 200, pot: 600 },
          { t: 'action', street: 'turn', player: 2, action: 'call', bet: 200 }], 3);
@@ -1348,8 +1352,8 @@ setTimeout(function () {
         'overpair vs Amogh\'s turn bet multiway with a caller ahead quotes 46-54% (estimator 50%, real-bot multiway truth 50%; the v1.8.303 pin quoted 60% — that "truth" was the old HU-eq1 model\'s own output)');
       var secondMultiDonald = postflopVerdict([{ r: 7, s: 0 }, { r: 6, s: 1 }], 'donald', 'turn', 200, 400, Q725, 2000, 2000,
         [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 200, pot: 600 }], 3);
-      ok(secondMultiDonald.advice === 'call' && quotedEq(secondMultiDonald) >= 28 && quotedEq(secondMultiDonald) <= 36,
-        'second pair vs Donald\'s turn bet multiway quotes 28-36% (estimator 32%, model truth 31.7%; the tier price quoted 30%)');
+      ok(secondMultiDonald.advice === 'fold' && quotedEq(secondMultiDonald) >= 22 && quotedEq(secondMultiDonald) <= 28,
+        'second pair vs Donald\'s turn bet multiway quotes 22-28% (estimator 26%, real-bot multiway truth 24.7%; the v1.8.303 pin quoted 32% — that "truth" was the pre-fix model\'s own output)');
       // The tracker mirrors the custom multiway price too (v1.8.303):
       // calling Alice's turn bet multiway with weak pair is a bad chase
       // (custom betting-range eq ~10% vs a 23% need), where the tier price

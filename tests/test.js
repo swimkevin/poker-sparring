@@ -122,7 +122,7 @@ function hand(str) {
   var weakAmogh = EQ.estimateEquityVsBettingRangeCustomMulti(hand('2h 6s'), boardQ, 'amogh', 1.0, 0.15, [0]);
   ok(weakAmogh > 0.05 && weakAmogh < 0.11, 'weak pair vs Amogh + random behind ~8% (real-bot multiway truth 7.8%, v1.8.317; the v1.8.303 pin quoted 14% — that "truth" was the old HU-eq1 model\'s own output), got ' + weakAmogh.toFixed(3));
   var topDonald = EQ.estimateEquityVsBettingRangeCustomMulti(hand('Qh Jc'), boardQ, 'donald', 0.45, 0.5, [3]);
-  ok(topDonald > 0.41 && topDonald < 0.49, 'top pair vs Donald + tier-3 caller ~45% (model truth 44.8% under the corrected Donald rule, v1.8.311; the tier price quoted 39%), got ' + topDonald.toFixed(3));
+  ok(topDonald > 0.36 && topDonald < 0.43, 'top pair vs Donald + tier-3 caller ~39% (real-bot multiway truth ~41% under the corrected Donald rule, v1.8.334; the v1.8.311 pin quoted 44.8% — that "truth" was the pre-fix model\'s own output), got ' + topDonald.toFixed(3));
   var overAmogh = EQ.estimateEquityVsBettingRangeCustomMulti(hand('Kh Kc'), boardQ, 'amogh', 1.0, 0.15, [3]);
   ok(overAmogh > 0.46 && overAmogh < 0.54, 'overpair vs Amogh + tier-3 caller ~50% (real-bot multiway truth 50.0%, v1.8.317; the v1.8.303 pin quoted 60% — that "truth" was the old HU-eq1 model\'s own output), got ' + overAmogh.toFixed(3));
   var riverNull = EQ.estimateEquityVsBettingRangeCustomMulti(hand('8s 7s'), hand('Qd 7h 2s 5c 9h'), 'alice', 0.35, 0, [3]);
@@ -168,6 +168,21 @@ function hand(str) {
   ok(weakLow === 0, 'Alice never bets a weak low-eq hand (got ' + weakLow + ')');
   var quote = EQ.estimateEquityVsBettingRangeCustomPostflop(hand('7s 6d'), boardT, 'alice', 0.35, 0);
   ok(quote > 0.20 && quote < 0.23, 'second pair 7x vs Alice turn ~21% after the hero-inclusive eq1 fix (v1.8.320 gates gave 25%, real-bot truth 21.5%), got ' + quote.toFixed(3));
+})();
+
+// ---------- Donald multiway bluff rate (v1.8.334) ----------
+// donaldPostflop returns null for weak hands, so the generic fallback bets
+// them — at bluff*0.10 multiway, not the heads-up bluff*(0.22+bluff*0.25).
+// customBetProb's Donald branch ignored isMulti and credited the HU rate,
+// stuffing the multiway betting range with weak hands hero beats. Probe
+// (hidden_files/donald-decomp2-probe.js) on the Q725 river: weak holdings
+// bet 4.9% in the real bot vs 17.2% in the model; the fix lands on 5.0%.
+(function () {
+  var boardT = hand('Qd 7d 2s 5c');
+  var weakMulti = EQ.customBetProb('donald', hand('9h 4d'), 0.3, 0.5, boardT, 0.45, 0.5, false, true);
+  ok(Math.abs(weakMulti - 0.5 * 0.10 * 0.55) < 1e-12, 'Donald bluffs a weak hand multiway at bluff*0.10 — the generic fallback multiway rate (got ' + weakMulti + ')');
+  var weakHU = EQ.customBetProb('donald', hand('9h 4d'), 0.3, 0.5, boardT, 0.45, 0.5, false, false);
+  ok(Math.abs(weakHU - 0.5 * (0.22 + 0.5 * 0.25) * 0.55) < 1e-12, 'Donald bluffs a weak hand heads-up at the heads-up rate (got ' + weakHU + ')');
 })();
 
 // ---------- seeded RNG: one mulberry32, shared (v1.8.285) ----------

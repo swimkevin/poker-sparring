@@ -683,7 +683,7 @@ function customBetProb(villainId, holding, ms, eq1, community, aggression, bluff
     else if (ms >= 0.55 && eq1 > betLineD) pGenD = 1;
     else if (semiD > 0) pGenD = semiD;
     else if (ms >= 0.4 && ms < 0.55 && eq1 > betLineD) pGenD = 0.45 + aggression * 0.25;
-    else if (ms < 0.55) pGenD = bluff * (0.22 + bluff * 0.25) * (isRiver ? 1 : 0.55);
+    else if (ms < 0.55) pGenD = bluff * (isMulti ? 0.10 : (0.22 + bluff * 0.25)) * (isRiver ? 1 : 0.55);
     var baseD = pDraw + (1 - pDraw) * pWet;
     return baseD + (1 - baseD) * pGenD;
   }
