@@ -803,7 +803,7 @@ function estimateEquityVsBettingRangeCustomPostflop(hole, community, villainId, 
   return wEq / wTot;
 }
 function estimateEquityVsBettingRangeCustomMulti(hole, community, villainId, aggression, bluff, extraTiers) {
-  if (!hole || !community || (community.length !== 3 && community.length !== 4)) return null;
+  if (!hole || !community || (community.length !== 3 && community.length !== 4 && community.length !== 5)) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
   var boardNeed = 5 - community.length;
   var seed = 987654321;
@@ -852,7 +852,7 @@ function estimateEquityVsBettingRangeCustomMulti(hole, community, villainId, agg
         if (win) wins += tie ? 0.5 : 1;
       }
       var eq1 = wins / 100;
-      pBet.push(customBetProb(villainId, h, ms, eq1, community, aggression, bluff, false, nOpp > 1));
+      pBet.push(customBetProb(villainId, h, ms, eq1, community, aggression, bluff, community.length === 5, nOpp > 1));
     }
   }
   var extraPools = (extraTiers || []).map(function (tier) {

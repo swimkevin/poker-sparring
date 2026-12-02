@@ -1363,6 +1363,39 @@ setTimeout(function () {
          { t: 'action', street: 'turn', player: 2, action: 'call', bet: 300 }], 'call', 300);
       ok(leakWeakMultiAlice && leakWeakMultiAlice.type === 'bad-chase',
         'calling Alice\'s turn bet multiway with weak pair flags bad-chase (custom betting-range eq ~10% vs 23% need; the tier price quoted ~19% and stayed silent)');
+      // The custom multiway estimator prices the river too (v1.8.335):
+      // on the river multiway the coach used the tier price, which called
+      // Amogh's bet with second pair at 34% against a 0% truth and folded
+      // Donald's caller-ahead bet with no number at all. The bands below
+      // fail on the tier prices and pass on the custom river price; the
+      // lab pins the decisions (Alice folds, Amogh calls, Donald folds
+      // with a caller ahead, second pair vs Amogh folds at 0%).
+      var Q7259m = Q725.concat([{ r: 9, s: 1 }]);
+      var topRiverMultiAlice = postflopVerdict([{ r: 12, s: 1 }, { r: 11, s: 3 }], 'alice', 'river', 280, 800, Q7259m, 2000, 2000,
+        [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 280, pot: 1080 }], 3);
+      ok(topRiverMultiAlice.advice === 'fold' && quotedEq(topRiverMultiAlice) >= 14 && quotedEq(topRiverMultiAlice) <= 20,
+        'top pair vs Alice\'s river bet multiway quotes 14-20% (estimator 18%, real-bot river-multiway truth 16.9% with a random caller; the tier price quoted 20% and also folded — the quote, not the decision, is the fix)');
+      var topRiverMultiAmogh = postflopVerdict([{ r: 12, s: 1 }, { r: 11, s: 3 }], 'amogh', 'river', 280, 800, Q7259m, 2000, 2000,
+        [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 280, pot: 1080 }], 3);
+      ok(topRiverMultiAmogh.advice === 'call' && quotedEq(topRiverMultiAmogh) >= 34 && quotedEq(topRiverMultiAmogh) <= 40,
+        'top pair vs Amogh\'s river bet multiway quotes 34-40% (estimator 36%, real-bot river-multiway truth 37.5% with a random caller; the tier price quoted 66% and also called)');
+      var topRiverMultiDonald = postflopVerdict([{ r: 12, s: 1 }, { r: 11, s: 3 }], 'donald', 'river', 600, 800, Q7259m, 2000, 2000,
+        [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 600, pot: 1400 },
+         { t: 'action', street: 'river', player: 2, action: 'call', bet: 600, pot: 2000 }], 3);
+      ok(topRiverMultiDonald.advice === 'fold' && quotedEq(topRiverMultiDonald) >= 22 && quotedEq(topRiverMultiDonald) <= 28,
+        'top pair vs Donald\'s river bet multiway with a caller ahead quotes 22-28% (estimator 25%, real-bot river-multiway truth 23.7% with a tier-3 caller; the tier price folded with no number at all)');
+      var secondRiverMultiAmogh = postflopVerdict([{ r: 7, s: 0 }, { r: 6, s: 1 }], 'amogh', 'river', 280, 800, Q7259m, 2000, 2000,
+        [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 280, pot: 1080 }], 3);
+      ok(secondRiverMultiAmogh.advice === 'fold' && quotedEq(secondRiverMultiAmogh) >= 0 && quotedEq(secondRiverMultiAmogh) <= 3,
+        'second pair vs Amogh\'s river bet multiway quotes 0-3% (estimator 0%, real-bot river-multiway truth 0%; the tier price quoted 34% and called — the flip)');
+      // The tracker mirrors the custom river-multiway price too (v1.8.335):
+      // calling Amogh's river bet multiway with second pair is a bad chase
+      // (custom betting-range eq ~0% vs a 26% need), where the tier price
+      // at ~14% sat just above the flag line and stayed silent.
+      var leakSecondRiverAmogh = postflopLeak([{ r: 7, s: 0 }, { r: 6, s: 1 }], 'amogh', Q7259m, 'river', 800, 280, 280,
+        [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 280, pot: 1080 }], 'call', 280);
+      ok(leakSecondRiverAmogh && leakSecondRiverAmogh.type === 'bad-chase',
+        'calling Amogh\'s river bet multiway with second pair flags bad-chase (custom betting-range eq ~0% vs 26% need; the tier price quoted ~34% and stayed silent)');
       // Trips and two pair are priced vs the betting range off the river
       // (v1.8.277): probe25 measured only the dry Q72 board, where the tier
       // range is within 5 points — probe27 measured wet and paired boards

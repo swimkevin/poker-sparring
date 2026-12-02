@@ -254,6 +254,7 @@ function raiseGrossEq(spot, msg) {
 
 var C = function (r, s) { return { r: r, s: s }; };
 var Q725 = [C(12, 2), C(7, 1), C(2, 0), C(5, 3)];
+var Q7259 = Q725.concat([C(9, 1)]);
 var TURN_TRIPS = [C(7, 1), C(4, 0), C(12, 1), C(4, 3)];
 var FLUSH_BOARD = [C(12, 2), C(7, 2), C(2, 0), C(5, 3)];
 var RIVER_7 = [C(7, 1), C(4, 0), C(12, 1), C(4, 3), C(7, 2)];
@@ -593,6 +594,29 @@ var SPOTS = [
     potBefore: 400, bet: 200, heroStack: 2000, nLive: 3, expect: 'fold', grossCheck: true,
     expectWord: 'bets on the turn',
     timeline: betTimeline('turn', 200, 400) },
+  { name: 'river-multiway-toppair-alice-fold', kind: 'facing', villain: 'alice',
+    hero: [C(12, 1), C(11, 3)], board: Q7259, street: 'river',
+    potBefore: 800, bet: 280, heroStack: 2000, nLive: 3, expect: 'fold', grossCheck: true,
+    expectWord: 'bets on the river',
+    timeline: betTimeline('river', 280, 800) },
+  { name: 'river-multiway-toppair-amogh-call', kind: 'facing', villain: 'amogh',
+    hero: [C(12, 1), C(11, 3)], board: Q7259, street: 'river',
+    potBefore: 800, bet: 280, heroStack: 2000, nLive: 3, expect: 'call', grossCheck: true,
+    expectWord: 'bets on the river',
+    timeline: betTimeline('river', 280, 800) },
+  { name: 'river-multiway-toppair-donald-caller-fold', kind: 'facing', villain: 'donald',
+    hero: [C(12, 1), C(11, 3)], board: Q7259, street: 'river',
+    potBefore: 800, bet: 600, heroStack: 2000, nLive: 3, expect: 'fold', grossCheck: true,
+    expectWord: 'bets on the river',
+    timeline: [
+      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 600, pot: 1400 },
+      { t: 'action', street: 'river', player: 2, action: 'call', bet: 600, pot: 2000 }
+    ] },
+  { name: 'river-multiway-secondpair-amogh-fold', kind: 'facing', villain: 'amogh',
+    hero: [C(7, 0), C(6, 1)], board: Q7259, street: 'river',
+    potBefore: 800, bet: 280, heroStack: 2000, nLive: 3, expect: 'fold', grossCheck: true,
+    expectWord: 'bets on the river',
+    timeline: betTimeline('river', 280, 800) },
   { name: 'trapper-small-bet', kind: 'facing', villain: 'nathan',
     hero: [C(13, 1), C(13, 0)], board: Q725, street: 'turn',
     potBefore: 500, bet: 200, heroStack: 2000, nLive: 2, expect: 'call',

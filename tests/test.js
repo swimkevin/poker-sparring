@@ -125,8 +125,14 @@ function hand(str) {
   ok(topDonald > 0.36 && topDonald < 0.43, 'top pair vs Donald + tier-3 caller ~39% (real-bot multiway truth ~41% under the corrected Donald rule, v1.8.334; the v1.8.311 pin quoted 44.8% — that "truth" was the pre-fix model\'s own output), got ' + topDonald.toFixed(3));
   var overAmogh = EQ.estimateEquityVsBettingRangeCustomMulti(hand('Kh Kc'), boardQ, 'amogh', 1.0, 0.15, [3]);
   ok(overAmogh > 0.46 && overAmogh < 0.54, 'overpair vs Amogh + tier-3 caller ~50% (real-bot multiway truth 50.0%, v1.8.317; the v1.8.303 pin quoted 60% — that "truth" was the old HU-eq1 model\'s own output), got ' + overAmogh.toFixed(3));
-  var riverNull = EQ.estimateEquityVsBettingRangeCustomMulti(hand('8s 7s'), hand('Qd 7h 2s 5c 9h'), 'alice', 0.35, 0, [3]);
-  ok(riverNull == null, 'the custom multiway estimator returns null on the river (no custom river multiway model yet — the coach keeps the tier price there)');
+  var riverAmogh = EQ.estimateEquityVsBettingRangeCustomMulti(hand('Qh Jc'), hand('Qd 7h 2s 5c 9h'), 'amogh', 1.0, 0.15, [3]);
+  ok(riverAmogh > 0.24 && riverAmogh < 0.28, 'the custom multiway estimator prices the river too: top pair vs Amogh + tier-3 caller ~26% (real-bot river-multiway truth 26.3%; the tier price quoted 36.6%), got ' + riverAmogh.toFixed(3));
+  var riverAlice = EQ.estimateEquityVsBettingRangeCustomMulti(hand('Qh Jc'), hand('Qd 7h 2s 5c 9h'), 'alice', 0.35, 0, [3]);
+  ok(riverAlice > 0.10 && riverAlice < 0.15, 'top pair vs Alice + tier-3 caller on the river ~13% (truth 11.7%; the tier price quoted 36.6% and called), got ' + riverAlice.toFixed(3));
+  var riverDonald = EQ.estimateEquityVsBettingRangeCustomMulti(hand('Qh Jc'), hand('Qd 7h 2s 5c 9h'), 'donald', 0.45, 0.5, [3]);
+  ok(riverDonald > 0.21 && riverDonald < 0.26, 'top pair vs Donald + tier-3 caller on the river ~24% (truth 23.7%; the pre-fix replica read 36.3%), got ' + riverDonald.toFixed(3));
+  var riverNathan = EQ.estimateEquityVsBettingRangeCustomMulti(hand('Qh Jc'), hand('Qd 7h 2s 5c 9h'), 'nathan', 0.05, 0.02, [3]);
+  ok(riverNathan == null, 'Nathan still returns null on the river multiway: his monster-only range is empty on Q7259, so the coach keeps the tier price there');
   var mCallerA = EQ.estimateEquityVsBettingRangeCustomMulti(hand('8s 7s'), boardQ, 'alice', 0.35, 0, [3]);
   ok(mCallerA < huA - 0.10, 'the caller dilutes the custom heads-up price by more than 10 points (37% heads-up, ~18% multiway)');
 })();

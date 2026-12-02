@@ -1393,8 +1393,8 @@ console.log('\n108. v1.8.317: multiway estimators price the bettor on multiway e
 {
   ok(equitySrc.indexOf("var nOpp = Math.min(3, (extraTiers || []).length + 1);") !== -1 &&
      equitySrc.indexOf("var need = boardNeed + 2 * nOpp;") !== -1 &&
-     equitySrc.indexOf("customBetProb(villainId, h, ms, eq1, community, aggression, bluff, false, nOpp > 1)") !== -1,
-    'the custom multiway estimator prices the bettor\'s decision on shared-runout equity vs every live opponent (nOpp, capped at 3 like the bot\'s Math.min(3, liveOpp)), not the HU eq1 — the bot\'s eq is vs all live opponents, so a mid pair\'s 2-opp eq is ~0.35 against a 0.50 line where the HU eq1 read ~0.55 and credited p=1; the bot-universe and multiway-bluff changes apply only when nOpp > 1, so the multi([]) == HU identity still holds (v1.8.317)');
+     equitySrc.indexOf("customBetProb(villainId, h, ms, eq1, community, aggression, bluff, community.length === 5, nOpp > 1)") !== -1,
+    'the custom multiway estimator prices the bettor\'s decision on shared-runout equity vs every live opponent (nOpp, capped at 3 like the bot\'s Math.min(3, liveOpp)), not the HU eq1 — the bot\'s eq is vs all live opponents, so a mid pair\'s 2-opp eq is ~0.35 against a 0.50 line where the HU eq1 read ~0.55 and credited p=1; the bot-universe and multiway-bluff changes apply only when nOpp > 1, so the multi([]) == HU identity still holds (v1.8.317); v1.8.335: the river flag is community.length === 5, so the estimator prices the river too instead of returning null');
   ok(equitySrc.indexOf("var bluffP = bluff * (isMulti ? 0.12 : 0.30) * (isRiver ? 1 : 0.55);") !== -1,
     'Amogh\'s multiway bluff rate is 0.12, not 0.30 — the bot uses bluff * 0.12 when liveOpp > 1 (v1.8.317)');
   ok(labSrc.indexOf("name: 'secondpair-amogh-multiway-turn-dry-fold'") !== -1 &&
@@ -1521,6 +1521,18 @@ console.log('\n119. v1.8.334: Donald\'s multiway bluff rate is the generic fallb
     'Donald\'s weak-hand bluff rate is the generic fallback rate in both worlds: bluff*0.10 multiway, bluff*(0.22+bluff*0.25) heads-up — the old line credited the heads-up rate multiway too, stuffing his betting range with weak hands hero beats (v1.8.334: weak holdings bet 4.9% in the real bot vs 17.2% in the model)');
   ok(labSrc.indexOf("name: 'multiway-secondpair-donald-behind-fold'") !== -1,
     'the second-pair multiway Donald spot re-decides to a fold on the corrected price: the honest price is ~25% vs a 25% need, below the 28% call line (real-bot multiway truth 24.7% — the old 32% quote was the buggy model\'s own output) (v1.8.334)');
+}
+
+console.log('\n120. v1.8.335: the custom multiway estimator prices the river too');
+{
+  ok(equitySrc.indexOf("(community.length !== 3 && community.length !== 4 && community.length !== 5)") !== -1 &&
+     equitySrc.indexOf("customBetProb(villainId, h, ms, eq1, community, aggression, bluff, community.length === 5, nOpp > 1)") !== -1,
+    'the custom multiway estimator accepts a 5-card board and passes the river flag to customBetProb, so Amogh\'s river bet line (+0.04) and full bluff rate, Nathan\'s 0.75 river rate, and Donald\'s river bluff rate all apply (v1.8.335 — the old guard returned null on the river and the coach fell back to the tier price)');
+  ok(labSrc.indexOf("name: 'river-multiway-toppair-alice-fold'") !== -1 &&
+     labSrc.indexOf("name: 'river-multiway-toppair-amogh-call'") !== -1 &&
+     labSrc.indexOf("name: 'river-multiway-toppair-donald-caller-fold'") !== -1 &&
+     labSrc.indexOf("name: 'river-multiway-secondpair-amogh-fold'") !== -1,
+    'the lab pins four river-multiway cells: top pair folds to Alice quoting 17% vs a 21% need (the tier price quoted 20% and also folded — the quote is the fix), calls Amogh quoting 37% (tier 66%), folds to Donald with a caller ahead quoting 25% vs a 23% need (the tier price folded with no number at all), and second pair folds to Amogh quoting 0% (the tier price quoted 34% and called — the flip) (v1.8.335); gross-check coverage goes to 146 of 237 spots');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
