@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.335';
+  var APP_VERSION = '1.8.336';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -2394,8 +2394,10 @@
     if (villainBluffy(c.V.archetype) > 0.1) return null;
     if (!villainCalledBig(c.vIdx) || !villainFirstRiverAggro(c.vIdx)) return null;
     var nOpp = liveOpponents().length;
-    var eq = nOpp > 1
-      ? estimateEquityVsMadePoolMulti(c.hero.hole, table.community, 3, nOpp)
+    var eq = nOpp === 2
+      ? estimateEquityVsMadePoolMixedExact(c.hero.hole, table.community, 3)
+      : nOpp > 2
+      ? estimateEquityVsMadePoolMixed(c.hero.hole, table.community, 3, nOpp)
       : estimateEquityVsMadePool(c.hero.hole, table.community, 3);
     if (eq == null) return null;
     return { eq: eq, need: c.toCall / (c.pot + c.toCall), multi: nOpp > 1 };

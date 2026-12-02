@@ -1242,8 +1242,8 @@ var SPOTS = [
     timeline: betTimeline('turn', 100, 500) },
   { name: 'veto-multiway-blank', kind: 'facing-exact', villain: 'nathan',
     hero: [C(4, 1), C(9, 0)], board: RIVER_2, street: 'river',
-    potBefore: 887, bet: 669, heroStack: 669, villainStack: 0, nLive: 3, expect: 'fold',
-    timeline: riverTimeline(266, 355, 669, 887), exactPool: true, multiOpp: 2 },
+    potBefore: 887, bet: 669, heroStack: 669, villainStack: 0, nLive: 3, expect: 'call',
+    timeline: riverTimeline(266, 355, 669, 887), exactPool: true, multiOpp: 2, mixedPool: true },
   { name: 'fake-nut-straight-veto-call', kind: 'facing-exact', villain: 'nathan',
     hero: [C(10, 0), C(5, 0)], board: [C(9, 1), C(8, 1), C(7, 2), C(6, 3), C(3, 1)],
     street: 'river', potBefore: 887, bet: 669, heroStack: 2000, villainStack: 2000,
@@ -1522,7 +1522,9 @@ setTimeout(function () {
     }
     if (spot.kind === 'facing-exact') {
       var pot = spot.potBefore + spot.bet;
-      var eq = spot.multiOpp
+      var eq = spot.mixedPool
+        ? EQ.estimateEquityVsMadePoolMixedExact(spot.hero, spot.board, 3)
+        : spot.multiOpp
         ? EQ.estimateEquityVsMadePoolMulti(spot.hero, spot.board, 3, spot.multiOpp)
         : EQ.estimateEquityVsMadePool(spot.hero, spot.board, 3);
       var need = spot.bet / (pot + spot.bet);

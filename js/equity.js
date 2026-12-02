@@ -1177,6 +1177,91 @@ function estimateEquityVsMadePoolMulti(hole, community, minCat, nOpp) {
   return sScore / sTotal;
 }
 
+function estimateEquityVsMadePoolMixed(hole, community, minCat, nOpp) {
+  if (!hole || !community || community.length < 5) return null;
+  nOpp = nOpp || 1;
+  if (nOpp <= 1) return estimateEquityVsMadePool(hole, community, minCat);
+  minCat = minCat || 3;
+  var known = {};
+  hole.concat(community).forEach(function (c) { known[_key(c)] = 1; });
+  var rest = [];
+  for (var s = 0; s < 4; s++)
+    for (var r = 2; r <= 14; r++)
+      if (!known[_key({ r: r, s: s })]) rest.push({ r: r, s: s });
+  var made = [], madeScores = [], all = [], allScores = [];
+  for (var i = 0; i < rest.length; i++)
+    for (var j = i + 1; j < rest.length; j++) {
+      var vh = [rest[i], rest[j]];
+      var op = evaluate7Fast(vh.concat(community));
+      all.push(vh); allScores.push(op.score);
+      if (op.cat >= minCat) { made.push(vh); madeScores.push(op.score); }
+    }
+  if (!made.length) return null;
+  var myScore = evaluate7Fast(hole.concat(community)).score;
+  var seed = 1234567;
+  hole.concat(community).forEach(function (c) { seed = (seed * 31 + c.r * 7 + c.s) % 2147483647; });
+  seed = (seed * 31 + nOpp) % 2147483647;
+  var rnd = seededRnd(seed);
+  var sims = 20000, sTotal = 0, sScore = 0;
+  for (var n = 0; n < sims; n++) {
+    var used = {};
+    var bi = Math.floor(rnd() * made.length);
+    used[_key(made[bi][0])] = 1; used[_key(made[bi][1])] = 1;
+    var beaten = true, tied = false, okHand = true;
+    if (madeScores[bi] > myScore) beaten = false;
+    else if (madeScores[bi] === myScore) tied = true;
+    for (var o = 1; o < nOpp && beaten; o++) {
+      var h = null;
+      for (var t = 0; t < 200; t++) {
+        var cand = Math.floor(rnd() * all.length);
+        if (!used[_key(all[cand][0])] && !used[_key(all[cand][1])]) { h = cand; break; }
+      }
+      if (h == null) { okHand = false; break; }
+      used[_key(all[h][0])] = 1; used[_key(all[h][1])] = 1;
+      if (allScores[h] > myScore) beaten = false;
+      else if (allScores[h] === myScore) tied = true;
+    }
+    if (!okHand) continue;
+    sTotal++;
+    if (beaten) sScore += tied ? 0.5 : 1;
+  }
+  if (!sTotal) return null;
+  return sScore / sTotal;
+}
+
+function estimateEquityVsMadePoolMixedExact(hole, community, minCat) {
+  if (!hole || !community || community.length < 5) return null;
+  minCat = minCat || 3;
+  var known = {};
+  hole.concat(community).forEach(function (c) { known[_key(c)] = 1; });
+  var rest = [];
+  for (var s = 0; s < 4; s++)
+    for (var r = 2; r <= 14; r++)
+      if (!known[_key({ r: r, s: s })]) rest.push({ r: r, s: s });
+  var made = [], madeScores = [], all = [], allScores = [];
+  for (var i = 0; i < rest.length; i++)
+    for (var j = i + 1; j < rest.length; j++) {
+      var vh = [rest[i], rest[j]];
+      var op = evaluate7Fast(vh.concat(community));
+      all.push(vh); allScores.push(op.score);
+      if (op.cat >= minCat) { made.push(vh); madeScores.push(op.score); }
+    }
+  if (!made.length) return null;
+  var myScore = evaluate7Fast(hole.concat(community)).score;
+  var total = 0, score = 0;
+  for (var a = 0; a < made.length; a++) {
+    for (var b = 0; b < all.length; b++) {
+      if (_key(all[b][0]) === _key(made[a][0]) || _key(all[b][0]) === _key(made[a][1]) ||
+          _key(all[b][1]) === _key(made[a][0]) || _key(all[b][1]) === _key(made[a][1])) continue;
+      total++;
+      if (madeScores[a] > myScore || allScores[b] > myScore) continue;
+      score += (madeScores[a] === myScore || allScores[b] === myScore) ? 0.5 : 1;
+    }
+  }
+  if (!total) return null;
+  return score / total;
+}
+
 function madeStrengthEv(ev, hole, community) {
   var base = 0;
   if (ev) {
@@ -1404,6 +1489,8 @@ if (typeof module !== 'undefined' && module.exports) {
     estimateEquityVsRanges: estimateEquityVsRanges,
     estimateEquityVsMadePool: estimateEquityVsMadePool,
     estimateEquityVsMadePoolMulti: estimateEquityVsMadePoolMulti,
+    estimateEquityVsMadePoolMixed: estimateEquityVsMadePoolMixed,
+    estimateEquityVsMadePoolMixedExact: estimateEquityVsMadePoolMixedExact,
     madeStrength: madeStrength, madeStrengthEv: madeStrengthEv,
     detectDraws: detectDraws, holeTier: holeTier, tierName: tierName, TIER_NAMES: TIER_NAMES,
     bluffBE: bluffBE, villainFoldy: villainFoldy, villainBluffy: villainBluffy,

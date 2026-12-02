@@ -318,13 +318,22 @@ setTimeout(function () {
 
   var vMulti = setup('nathan', 2, 0, 266, 355, 669, 887, 669, null, true);
   console.log('  nathan blank-river multiway says: ' + strip(vMulti.html).slice(0, 220));
-  ok(vMulti.advice === 'fold', 'nathan blank-river folds multiway: beating everyone still in kills the heads-up call (got ' + vMulti.advice + ', v1.8.157)');
+  ok(vMulti.advice === 'call', 'nathan blank-river CALLS multiway: only the bettor is narrowed to made hands — the other player still in holds a random hand, so trips 4s win about 33% against the mixed pool vs a 30% need (got ' + vMulti.advice + ', v1.8.336 — the old all-made pool priced it 0% and folded)');
   ok(strip(vMulti.html).indexOf('beating everyone still in') !== -1,
     'multiway veto message names the beat-everyone requirement (v1.8.157)');
   var eqMulti = eq.estimateEquityVsMadePoolMulti(hero, board2, 3, 2);
   console.log('  multiway narrowed equity: ' + eqMulti);
   ok(eqMulti != null && eqMulti < eq2,
     'multiway made-pool equity is below the heads-up figure (got ' + eqMulti + ' vs ' + eq2 + ')');
+  var eqMixed = eq.estimateEquityVsMadePoolMixed(hero, board2, 3, 2);
+  var eqMixedExact = eq.estimateEquityVsMadePoolMixedExact(hero, board2, 3);
+  console.log('  multiway mixed equity: seeded ' + eqMixed + ', exact ' + eqMixedExact);
+  ok(eqMixed != null && eqMixed > eqMulti && eqMixed < eq2 + 0.01,
+    'multiway mixed equity sits between the all-made floor and the heads-up figure (got ' + eqMixed + ' vs ' + eqMulti + ' and ' + eq2 + ')');
+  ok(eqMixedExact != null && Math.abs(eqMixedExact - eqMixed) < 0.01,
+    'the exact mixed enumeration agrees with the seeded sampler within a point (got ' + eqMixedExact + ' vs ' + eqMixed + ')');
+  ok(eqMixedExact != null && eqMixedExact > 0.30,
+    'the mixed pool clears the 30% call line on the blank river (got ' + eqMixedExact + ')');
 
   console.log(fails === 0 ? 'COACH RIVER TRAP TEST PASSED' : 'COACH RIVER TRAP TEST FAILED (' + fails + ')');
   process.exit(fails ? 1 : 0);

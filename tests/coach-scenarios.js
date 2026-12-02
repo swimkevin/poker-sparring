@@ -1535,5 +1535,18 @@ console.log('\n120. v1.8.335: the custom multiway estimator prices the river too
     'the lab pins four river-multiway cells: top pair folds to Alice quoting 17% vs a 21% need (the tier price quoted 20% and also folded — the quote is the fix), calls Amogh quoting 37% (tier 66%), folds to Donald with a caller ahead quoting 25% vs a 23% need (the tier price folded with no number at all), and second pair folds to Amogh quoting 0% (the tier price quoted 34% and called — the flip) (v1.8.335); gross-check coverage goes to 146 of 237 spots');
 }
 
+console.log('\n121. v1.8.336: the river veto prices the other opponents on a mixed pool');
+{
+  ok(equitySrc.indexOf('function estimateEquityVsMadePoolMixed(') !== -1 &&
+     equitySrc.indexOf('function estimateEquityVsMadePoolMixedExact(') !== -1,
+    'the mixed made-pool estimators exist: the bettor is drawn from the made pool, the other opponents from all remaining hands — seeded (20,000 sims) for three-plus opponents, exact enumeration for two (v1.8.336)');
+  ok(src.indexOf('estimateEquityVsMadePoolMixedExact(c.hero.hole, table.community, 3)') !== -1 &&
+     src.indexOf('estimateEquityVsMadePoolMixed(c.hero.hole, table.community, 3, nOpp)') !== -1,
+    'riverMonsterVeto prices two opponents exactly and three-plus by sampling; heads-up keeps the exact made-pool price (v1.8.336 — the old veto priced every opponent still in from the made pool, so trips 4s on a blank river read 0% against a 33% heads-up figure)');
+  ok(labSrc.indexOf("name: 'veto-multiway-blank'") !== -1 &&
+     labSrc.indexOf("expect: 'call',\n    timeline: riverTimeline(266, 355, 669, 887), exactPool: true, multiOpp: 2, mixedPool: true") !== -1,
+    'the lab spot flips to a call on the mixed pool: trips 4s win 32.7% exactly against the mixed pool vs a 30.1% need (the all-made pool read 0.0%), and the facing-exact check uses the exact mixed enumeration as its ground truth — a 2.7-point margin the changelog records as marginal, since the uniform-random others are an upper bound on a selected caller (v1.8.336)');
+}
+
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
 process.exit(fail ? 1 : 0);
