@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.337';
+  var APP_VERSION = '1.8.338';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -998,6 +998,9 @@
                   vAggrL, villainBluffy(V.archetype), vStubbornL, raiseInfoL.needV, vStationL);
               } else if (customL && raiseL && table.street === 'river') {
                 betEqL = estimateEquityVsRaiseRangeCustom(hero.hole, table.community,
+                  V.archetype.id, vAggrL, villainBluffy(V.archetype), vStubbornL, raiseInfoL.needV);
+              } else if (customL && raiseL) {
+                betEqL = estimateEquityVsRaiseRangeCustomPostflop(hero.hole, table.community,
                   V.archetype.id, vAggrL, villainBluffy(V.archetype), vStubbornL, raiseInfoL.needV);
               } else if (customL && !raiseInfoL) {
                 betEqL = table.street === 'river'
@@ -2725,6 +2728,10 @@
         if (genericBettor && raiseInfo && raiseInfo.deep) {
           eqMade = estimateEquityVsRaiseRangePostflop(hero.hole, table.community,
             vAggr2, villainBluffy(V.archetype), vStubborn, raiseInfo.needV, vStation);
+          if (eqMade != null) raisePriced = true;
+        } else if (customBettor && raiseInfo && raiseInfo.deep) {
+          eqMade = estimateEquityVsRaiseRangeCustomPostflop(hero.hole, table.community,
+            V.archetype.id, vAggr2, villainBluffy(V.archetype), vStubborn, raiseInfo.needV);
           if (eqMade != null) raisePriced = true;
         } else if (genericBettor) {
           eqMade = estimateEquityVsBettingRangePostflop(hero.hole, table.community,

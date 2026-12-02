@@ -201,7 +201,7 @@ function hand(str) {
 // Q7259 board has no ms > 0.78 holding at all — Alice's raise range is
 // empty there and the estimator honestly returns null.
 (function () {
-  var boardP = hand('Qd 7h 7s 5c 9h');
+  var boardP = hand('Qd 7h 7d 5c 9h');
   var rAlice2p = EQ.estimateEquityVsRaiseRangeCustom(hand('Qh Ac'), boardP, 'alice', 0.35, 0, 0.85, 0.25);
   ok(rAlice2p === 0, 'two pair vs Alice\'s river raise is 0% — her range is monsters only (got ' + rAlice2p + ')');
   var rAliceQF = EQ.estimateEquityVsRaiseRangeCustom(hand('Qs Qh'), boardP, 'alice', 0.35, 0, 0.85, 0.25);
@@ -214,6 +214,23 @@ function hand(str) {
   ok(rNathan == null, 'Nathan\'s river raise range is empty — he never raises, so the estimator returns null and the coach keeps the tier price');
   var rAliceUnpaired = EQ.estimateEquityVsRaiseRangeCustom(hand('Qh Ac'), hand('Qd 7h 2s 5c 9h'), 'alice', 0.35, 0, 0.85, 0.25);
   ok(rAliceUnpaired == null, 'Alice\'s raise range is empty on the unpaired Q7259 board — no holding clears her ms > 0.78 monster line there (two pair 0.569, set 0.671, straight 0.720)');
+})();
+
+// ---------- Custom raise range, postflop (v1.8.338) ----------
+(function () {
+  var boardT = hand('Qd 7h 7d 5c');
+  var pAlice2p = EQ.estimateEquityVsRaiseRangeCustomPostflop(hand('Qh Ac'), boardT, 'alice', 0.35, 0, 0.85, 0.25);
+  ok(pAlice2p > 0.01 && pAlice2p < 0.05, 'two pair vs Alice\'s turn raise ~3% (got ' + pAlice2p.toFixed(3) + ')');
+  var pAmogh2p = EQ.estimateEquityVsRaiseRangeCustomPostflop(hand('Qh Ac'), boardT, 'amogh', 1.0, 0.15, 0.7, 0.25);
+  ok(pAmogh2p > 0.38 && pAmogh2p < 0.44, 'two pair vs Amogh\'s turn raise ~41% (got ' + pAmogh2p.toFixed(3) + ')');
+  var pDonald2p = EQ.estimateEquityVsRaiseRangeCustomPostflop(hand('Qh Ac'), boardT, 'donald', 0.45, 0.5, 0.9, 0.25);
+  ok(pDonald2p > 0.42 && pDonald2p < 0.48, 'two pair vs Donald\'s turn raise ~45% (got ' + pDonald2p.toFixed(3) + ')');
+  var pAliceQF = EQ.estimateEquityVsRaiseRangeCustomPostflop(hand('Qs Qh'), boardT, 'alice', 0.35, 0, 0.85, 0.25);
+  ok(pAliceQF > 0.85 && pAliceQF < 0.91, 'Queens-full vs Alice\'s turn raise ~88% (got ' + pAliceQF.toFixed(3) + ')');
+  var pNathan = EQ.estimateEquityVsRaiseRangeCustomPostflop(hand('Qh Ac'), boardT, 'nathan', 0.05, 0.02, 0.9, 0.25);
+  ok(pNathan == null, 'Nathan\'s postflop raise range is empty too');
+  var pFlop = EQ.estimateEquityVsRaiseRangeCustomPostflop(hand('Qh Ac'), hand('Qd 7h 7d'), 'alice', 0.35, 0, 0.85, 0.25);
+  ok(pFlop > 0.0 && pFlop < 0.05, 'two pair vs Alice\'s flop raise ~2% (got ' + pFlop.toFixed(3) + ')');
 })();
 
 // ---------- seeded RNG: one mulberry32, shared (v1.8.285) ----------

@@ -808,6 +808,34 @@ setTimeout(function () {
     ok(raiseRiverAliceQF.advice === 'raise' && stripAdvice(raiseRiverAliceQF.html).indexOf('All-in to ~ 2,200') !== -1,
       'Queens-full raises Alice\'s river raise all-in to ~2,200 (estimator 95% vs her monster-only range — the raise price feeds the value-raise branch, not just call/fold)');
 
+    // The same raise rule applies off the river (v1.8.338): the postflop
+    // custom raise estimator is the seeded mirror of the river one, and
+    // the coach, tracker and gross check route postflop custom raises
+    // through it. Turn board Q775, flop board Q77 — paired, so Alice's
+    // monster line is reachable there too.
+    var Q775 = [{ r: 12, s: 0 }, { r: 7, s: 1 }, { r: 7, s: 0 }, { r: 5, s: 3 }];
+    var Q77 = [{ r: 12, s: 0 }, { r: 7, s: 1 }, { r: 7, s: 0 }];
+    var raiseTurnAlice2p = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 3 }], 'alice', 'turn', 600, 400,
+      Q775, 2000, 2000, raiseTimeline('turn'), 2, 0, 200);
+    ok(raiseTurnAlice2p.advice === 'fold' && qEq(raiseTurnAlice2p) >= 1 && qEq(raiseTurnAlice2p) <= 6,
+      'two pair folds to Alice\'s turn raise quoting 1-6% (estimator 3% — her raise range is monsters only; the old coach folded bare)');
+    var raiseTurnAmogh2p = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 3 }], 'amogh', 'turn', 600, 400,
+      Q775, 2000, 2000, raiseTimeline('turn'), 2, 0, 200);
+    ok(raiseTurnAmogh2p.advice === 'call' && qEq(raiseTurnAmogh2p) >= 38 && qEq(raiseTurnAmogh2p) <= 44,
+      'two pair calls Amogh\'s turn raise quoting 38-44% (estimator 41%)');
+    var raiseTurnDonald2p = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 3 }], 'donald', 'turn', 600, 400,
+      Q775, 2000, 2000, raiseTimeline('turn'), 2, 0, 200);
+    ok(raiseTurnDonald2p.advice === 'call' && qEq(raiseTurnDonald2p) >= 42 && qEq(raiseTurnDonald2p) <= 48,
+      'two pair calls Donald\'s turn raise quoting 42-48% (estimator 45%)');
+    var raiseTurnAliceQF = postflopVerdict([{ r: 12, s: 3 }, { r: 12, s: 1 }], 'alice', 'turn', 600, 400,
+      Q775, 2000, 2000, raiseTimeline('turn'), 2, 0, 200);
+    ok(raiseTurnAliceQF.advice === 'raise' && stripAdvice(raiseTurnAliceQF.html).indexOf('All-in to ~ 2,200') !== -1,
+      'Queens-full raises Alice\'s turn raise all-in to ~2,200 (estimator 88%)');
+    var raiseFlopAlice2p = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 3 }], 'alice', 'flop', 600, 400,
+      Q77, 2000, 2000, raiseTimeline('flop'), 2, 0, 200);
+    ok(raiseFlopAlice2p.advice === 'fold' && qEq(raiseFlopAlice2p) >= 0 && qEq(raiseFlopAlice2p) <= 5,
+      'two pair folds to Alice\'s flop raise quoting 0-5% (estimator 2%)');
+
     // A big river bet is NOT value-only heads-up (v1.8.270 corrects v1.8.264):
     // the v1.8.264 veto rested on a 22-holding sample that omitted the
     // worse-pair mass, so it quoted third pair 0.0% and top pair ~18% vs

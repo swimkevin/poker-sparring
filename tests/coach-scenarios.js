@@ -1236,7 +1236,7 @@ console.log('\n96. v1.8.290: custom villains are priced vs their own betting rul
      src.indexOf('estimateEquityVsBettingRangeCustomPostflop(hero.hole, table.community,') !== -1,
     'the coach and the leak tracker both price customs with the custom pricers when the villain bets — the F5 contradiction (coach folds quoting the made pool while the tracker flags both the fold and the call) is gone (v1.8.290)');
   ok(src.indexOf('} else if (!raiseInfo) {') !== -1,
-    'a custom villain\'s RAISE still falls back to the tier price off the river: the generic raise rule does not model Alice\'s monster shoves or Amogh\'s tier-1 shoves (v1.8.290); v1.8.337 closes the river half with the custom raise estimator — the postflop half is still open');
+    'a custom villain\'s BET (not raise) still uses the custom betting-range price: the generic raise rule does not model Alice\'s monster shoves or Amogh\'s tier-1 shoves (v1.8.290); v1.8.337 closed the river raise half and v1.8.338 the postflop half with the custom raise estimators — the F1 gap is closed on every street');
   ok(labSrc.indexOf("name: 'twopair-KK9-vs-alice-call'") !== -1 &&
      labSrc.indexOf("name: 'twopair-KK9-vs-nathan-fold'") !== -1 &&
      labSrc.indexOf("name: 'toppair-vs-alice-call'") !== -1 &&
@@ -1565,6 +1565,21 @@ console.log('\n122. v1.8.337: a custom villain\'s river raise is priced vs his o
      labSrc.indexOf("name: 'madehand-turn-shove-call'") !== -1 &&
      labSrc.indexOf("name: 'flush-facing-raise-shove-call'") !== -1,
     'the canRaise guard gains three spots from the Dec 2 audit: a nut straight calls a covering river shove (99% vs 38%), a made straight calls a covering turn shove (62% vs 31%), and a flush calls a covering raise-shove (96% vs 25%) — each flips to a raise with a deep stack, proving the spots pin the legal.canRaise guard (v1.8.337)');
+}
+
+console.log('\n123. v1.8.338: a custom villain\'s postflop raise is priced vs his own raise rule');
+{
+  ok(equitySrc.indexOf('function estimateEquityVsRaiseRangeCustomPostflop(') !== -1,
+    'the postflop custom raise-range estimator exists — the seeded mirror of the river one, same customRaiseProb (v1.8.338)');
+  ok(src.indexOf('} else if (customBettor && raiseInfo && raiseInfo.deep) {') !== -1 &&
+     src.indexOf('estimateEquityVsRaiseRangeCustomPostflop(hero.hole, table.community,') !== -1,
+    'the coach prices a custom villain\'s deep postflop raise with the postflop estimator (v1.8.338 — the F1 gap is now closed on every street)');
+  ok(labSrc.indexOf("name: 'turn-twopair-vs-alice-raise-fold'") !== -1 &&
+     labSrc.indexOf("name: 'turn-twopair-vs-amogh-raise-call'") !== -1 &&
+     labSrc.indexOf("name: 'turn-twopair-vs-donald-raise-call'") !== -1 &&
+     labSrc.indexOf("name: 'turn-queensfull-vs-alice-raise-raise'") !== -1 &&
+     labSrc.indexOf("name: 'flop-twopair-vs-alice-raise-fold'") !== -1,
+    'the lab pins five postflop custom-raise cells: two pair folds to Alice on the turn quoting 3% and on the flop quoting 2%, calls Amogh quoting 41% and Donald quoting 45%, and Queens-full raises Alice all-in to 2,200 on the turn (v1.8.338); gross-check coverage goes to 156 of 249 spots');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
