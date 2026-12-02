@@ -783,6 +783,31 @@ setTimeout(function () {
       raiseTimeline('river'), 2, 0, 200);
     ok(raiseRiverTop.advice === 'call', 'river top pair calls the Maniac raise — the raise price is ~51% vs a 25% need (got ' + raiseRiverTop.advice + ')');
 
+    // A custom villain's RAISE is priced vs his own raise rule, not the tier
+    // price (v1.8.337): Alice raises monsters only (40% shove), Amogh
+    // monsters at 60% plus the generic fallback, Donald is the generic
+    // fallback, Nathan never raises. On the paired Q7759 board the same
+    // two pair folds to Alice (0%) and calls Amogh (40%) and Donald (42%),
+    // and Queens-full raises Alice all-in.
+    var Q7759 = [{ r: 12, s: 0 }, { r: 7, s: 1 }, { r: 7, s: 0 }, { r: 5, s: 3 }, { r: 9, s: 1 }];
+    var qEq = function (v) { var m = /You win about (\d+)%/.exec(stripAdvice(v.html)); return m ? parseInt(m[1], 10) : null; };
+    var raiseRiverAlice2p = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 3 }], 'alice', 'river', 600, 400,
+      Q7759, 2000, 2000, raiseTimeline('river'), 2, 0, 200);
+    ok(raiseRiverAlice2p.advice === 'fold' && qEq(raiseRiverAlice2p) >= 0 && qEq(raiseRiverAlice2p) <= 3,
+      'two pair folds to Alice\'s river raise quoting 0-3% (estimator 0% — her raise range is monsters only at 40%; the old coach folded bare with no price)');
+    var raiseRiverAmogh2p = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 3 }], 'amogh', 'river', 600, 400,
+      Q7759, 2000, 2000, raiseTimeline('river'), 2, 0, 200);
+    ok(raiseRiverAmogh2p.advice === 'call' && qEq(raiseRiverAmogh2p) >= 37 && qEq(raiseRiverAmogh2p) <= 43,
+      'two pair calls Amogh\'s river raise quoting 37-43% (estimator 40% — monsters at 60% plus the generic fallback\'s raises; the old coach folded bare)');
+    var raiseRiverDonald2p = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 3 }], 'donald', 'river', 600, 400,
+      Q7759, 2000, 2000, raiseTimeline('river'), 2, 0, 200);
+    ok(raiseRiverDonald2p.advice === 'call' && qEq(raiseRiverDonald2p) >= 39 && qEq(raiseRiverDonald2p) <= 45,
+      'two pair calls Donald\'s river raise quoting 39-45% (estimator 42% — his raise range is the generic fallback\'s; the old coach folded bare)');
+    var raiseRiverAliceQF = postflopVerdict([{ r: 12, s: 3 }, { r: 12, s: 1 }], 'alice', 'river', 600, 400,
+      Q7759, 2000, 2000, raiseTimeline('river'), 2, 0, 200);
+    ok(raiseRiverAliceQF.advice === 'raise' && stripAdvice(raiseRiverAliceQF.html).indexOf('All-in to ~ 2,200') !== -1,
+      'Queens-full raises Alice\'s river raise all-in to ~2,200 (estimator 95% vs her monster-only range — the raise price feeds the value-raise branch, not just call/fold)');
+
     // A big river bet is NOT value-only heads-up (v1.8.270 corrects v1.8.264):
     // the v1.8.264 veto rested on a 22-holding sample that omitted the
     // worse-pair mass, so it quoted third pair 0.0% and top pair ~18% vs

@@ -234,7 +234,6 @@ function raiseGrossEq(spot, msg) {
     ? w.ARCHETYPES.filter(function (a) { return a.id === spot.villain; })[0]
     : null;
   if (!arch) return null;
-  if (['alice', 'amogh', 'donald', 'nathan'].indexOf(arch.id) !== -1) return null;
   if (isNarrowedSpot(spot)) return null;
   var aggr = (typeof arch.aggression === 'number') ? arch.aggression : 0.5;
   var bluff = EQ.villainBluffy(arch);
@@ -246,6 +245,10 @@ function raiseGrossEq(spot, msg) {
         (t.action === 'bet' || t.action === 'raise') && t.pot) heroPot = t.pot;
   });
   var needV = heroBet / (heroPot + heroBet);
+  if (['alice', 'amogh', 'donald', 'nathan'].indexOf(arch.id) !== -1) {
+    if (spot.street !== 'river') return null;
+    return EQ.estimateEquityVsRaiseRangeCustom(spot.hero, spot.board, arch.id, aggr, bluff, stubborn, needV);
+  }
   var station = arch.id === 'station';
   return spot.street === 'river'
     ? EQ.estimateEquityVsRaiseRange(spot.hero, spot.board, aggr, bluff, stubborn, needV, station)
@@ -419,6 +422,51 @@ var SPOTS = [
     hero: [C(12, 1), C(11, 0)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 1)],
     street: 'river', potBefore: 400, bet: 600, heroBet: 200, heroStack: 2000, nLive: 2, expect: 'call',
     grossCheck: true, expectWord: 'raises with on the river',
+    timeline: [
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }] },
+  { name: 'river-twopair-vs-alice-raise-fold', kind: 'facing', villain: 'alice',
+    hero: [C(12, 1), C(14, 3)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 600, heroBet: 200, heroStack: 2000, nLive: 2, expect: 'fold',
+    grossCheck: true, expectWord: 'raises with on the river',
+    timeline: [
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }] },
+  { name: 'river-queensfull-vs-alice-raise-raise', kind: 'facing-raise', villain: 'alice',
+    hero: [C(12, 3), C(12, 1)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 600, heroBet: 200, heroStack: 2000, nLive: 2, expect: 'raise',
+    expectRaiseTo: 2200, expectWord: 'All-in',
+    timeline: [
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }] },
+  { name: 'river-twopair-vs-amogh-raise-call', kind: 'facing', villain: 'amogh',
+    hero: [C(12, 1), C(14, 3)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 600, heroBet: 200, heroStack: 2000, nLive: 2, expect: 'call',
+    grossCheck: true, expectWord: 'raises with on the river',
+    timeline: [
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }] },
+  { name: 'river-twopair-vs-donald-raise-call', kind: 'facing', villain: 'donald',
+    hero: [C(12, 1), C(14, 3)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 600, heroBet: 200, heroStack: 2000, nLive: 2, expect: 'call',
+    grossCheck: true, expectWord: 'raises with on the river',
+    timeline: [
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }] },
+  { name: 'nut-river-shove-call', kind: 'facing', villain: 'lag',
+    hero: [C(14, 0), C(13, 0)], board: [C(12, 2), C(11, 3), C(10, 1), C(9, 0), C(2, 1)],
+    street: 'river', potBefore: 400, bet: 669, heroStack: 669, villainStack: 0, nLive: 2, expect: 'call',
+    grossCheck: true, expectWord: 'bets on the river',
+    timeline: betTimeline('river', 669, 400) },
+  { name: 'madehand-turn-shove-call', kind: 'facing', villain: 'lag',
+    hero: [C(5, 0), C(2, 1)], board: [C(9, 0), C(8, 1), C(7, 2), C(6, 3)],
+    street: 'turn', potBefore: 500, bet: 400, heroStack: 400, villainStack: 0, nLive: 2, expect: 'call',
+    grossCheck: true, expectWord: 'bets on the turn',
+    timeline: betTimeline('turn', 400, 500) },
+  { name: 'flush-facing-raise-shove-call', kind: 'facing', villain: 'lag',
+    hero: [C(11, 2), C(10, 2)], board: [C(12, 2), C(7, 2), C(2, 0), C(5, 3), C(9, 2)],
+    street: 'river', potBefore: 400, bet: 600, heroBet: 200, heroStack: 400, villainStack: 0, nLive: 2, expect: 'call',
+    grossCheck: true,
     timeline: [
       { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }] },

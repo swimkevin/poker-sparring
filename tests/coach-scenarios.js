@@ -1236,7 +1236,7 @@ console.log('\n96. v1.8.290: custom villains are priced vs their own betting rul
      src.indexOf('estimateEquityVsBettingRangeCustomPostflop(hero.hole, table.community,') !== -1,
     'the coach and the leak tracker both price customs with the custom pricers when the villain bets — the F5 contradiction (coach folds quoting the made pool while the tracker flags both the fold and the call) is gone (v1.8.290)');
   ok(src.indexOf('} else if (!raiseInfo) {') !== -1,
-    'a custom villain\'s RAISE still falls back to the tier price: the generic raise rule does not model Alice\'s monster shoves or Amogh\'s tier-1 shoves (v1.8.290)');
+    'a custom villain\'s RAISE still falls back to the tier price off the river: the generic raise rule does not model Alice\'s monster shoves or Amogh\'s tier-1 shoves (v1.8.290); v1.8.337 closes the river half with the custom raise estimator — the postflop half is still open');
   ok(labSrc.indexOf("name: 'twopair-KK9-vs-alice-call'") !== -1 &&
      labSrc.indexOf("name: 'twopair-KK9-vs-nathan-fold'") !== -1 &&
      labSrc.indexOf("name: 'toppair-vs-alice-call'") !== -1 &&
@@ -1502,7 +1502,7 @@ console.log('\n117. v1.8.332: the raise estimators use the bot\'s equity univers
   ok(equitySrc.indexOf("if (heroKnown[keys[a][0]] || heroKnown[keys[a][1]]) continue;") !== -1,
     'the weighting stage still excludes hero\'s cards from the villain pool: a real opponent cannot hold them (v1.8.332)');
   ok(labSrc.indexOf("name: 'river-toppair-vs-maniac-raise-call'") !== -1,
-    'the river top-pair raise call now quotes 28% against a 28% call line (100-rep botDecide truth 27.8%) — a knife-edge the changelog records honestly, not a confident call (v1.8.332)');
+    'the river top-pair raise call now quotes 28% against a 28% call line (100-rep botDecide truth 27.8%) — a knife-edge the changelog records honestly, not a confident call (v1.8.332); the Dec 2 200-rep re-measurement puts the truth at 27.1% ± 0.25pp with no systematic bias across five cells (worst error 1.2pt either way), so the call stands — it clears the 25% break-even need by 2.1pt and only the +0.03 judgment margin is breached');
 }
 
 console.log('\n118. v1.8.333: the gross check extends to three more facing spots');
@@ -1546,6 +1546,25 @@ console.log('\n121. v1.8.336: the river veto prices the other opponents on a mix
   ok(labSrc.indexOf("name: 'veto-multiway-blank'") !== -1 &&
      labSrc.indexOf("expect: 'call',\n    timeline: riverTimeline(266, 355, 669, 887), exactPool: true, multiOpp: 2, mixedPool: true") !== -1,
     'the lab spot flips to a call on the mixed pool: trips 4s win 32.7% exactly against the mixed pool vs a 30.1% need (the all-made pool read 0.0%), and the facing-exact check uses the exact mixed enumeration as its ground truth — a 2.7-point margin the changelog records as marginal, since the uniform-random others are an upper bound on a selected caller (v1.8.336)');
+}
+
+console.log('\n122. v1.8.337: a custom villain\'s river raise is priced vs his own raise rule');
+{
+  ok(equitySrc.indexOf('function customRaiseProb(') !== -1 &&
+     equitySrc.indexOf('function estimateEquityVsRaiseRangeCustom(') !== -1,
+    'the custom raise-range estimator exists: Alice raises monsters only at 40%, Amogh monsters at 60% plus the generic fallback, Donald is the generic fallback, Nathan returns null (v1.8.337)');
+  ok(src.indexOf('} else if (customBettor && raiseInfo && raiseInfo.deep) {') !== -1 &&
+     src.indexOf('estimateEquityVsRaiseRangeCustom(hero.hole, table.community,') !== -1,
+    'the coach prices a custom villain\'s deep river raise with the custom estimator and marks it raisePriced (v1.8.337 — the old branch fell through to nothing and the guard folded bare, 24 cells in the hunt probe)');
+  ok(labSrc.indexOf("name: 'river-twopair-vs-alice-raise-fold'") !== -1 &&
+     labSrc.indexOf("name: 'river-queensfull-vs-alice-raise-raise'") !== -1 &&
+     labSrc.indexOf("name: 'river-twopair-vs-amogh-raise-call'") !== -1 &&
+     labSrc.indexOf("name: 'river-twopair-vs-donald-raise-call'") !== -1,
+    'the lab pins four river custom-raise cells on the paired Q7759 board: two pair folds to Alice quoting 0% (her range is monsters only), Queens-full raises her all-in to 2,200, the same two pair calls Amogh quoting 40% and Donald quoting 42% (v1.8.337); gross-check coverage goes to 152 of 244 spots');
+  ok(labSrc.indexOf("name: 'nut-river-shove-call'") !== -1 &&
+     labSrc.indexOf("name: 'madehand-turn-shove-call'") !== -1 &&
+     labSrc.indexOf("name: 'flush-facing-raise-shove-call'") !== -1,
+    'the canRaise guard gains three spots from the Dec 2 audit: a nut straight calls a covering river shove (99% vs 38%), a made straight calls a covering turn shove (62% vs 31%), and a flush calls a covering raise-shove (96% vs 25%) — each flips to a raise with a deep stack, proving the spots pin the legal.canRaise guard (v1.8.337)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

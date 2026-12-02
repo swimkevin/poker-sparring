@@ -191,6 +191,31 @@ function hand(str) {
   ok(Math.abs(weakHU - 0.5 * (0.22 + 0.5 * 0.25) * 0.55) < 1e-12, 'Donald bluffs a weak hand heads-up at the heads-up rate (got ' + weakHU + ')');
 })();
 
+// ---------- Custom raise range, river (v1.8.337) ----------
+// alicePostflop raises only with monsters (ms > 0.78) at 40% and never
+// falls through to the generic fallback; amoghPostflop shoves monsters
+// at 60% and returns null otherwise, so the generic fallback decides the
+// rest; donaldPostflop returns null facing a bet, so his raise range IS
+// the generic fallback's; nathanRiver never raises. On the paired Q7759
+// board the monster line is reachable (full houses), where the unpaired
+// Q7259 board has no ms > 0.78 holding at all — Alice's raise range is
+// empty there and the estimator honestly returns null.
+(function () {
+  var boardP = hand('Qd 7h 7s 5c 9h');
+  var rAlice2p = EQ.estimateEquityVsRaiseRangeCustom(hand('Qh Ac'), boardP, 'alice', 0.35, 0, 0.85, 0.25);
+  ok(rAlice2p === 0, 'two pair vs Alice\'s river raise is 0% — her range is monsters only (got ' + rAlice2p + ')');
+  var rAliceQF = EQ.estimateEquityVsRaiseRangeCustom(hand('Qs Qh'), boardP, 'alice', 0.35, 0, 0.85, 0.25);
+  ok(rAliceQF > 0.93 && rAliceQF < 0.97, 'Queens-full vs Alice\'s river raise ~95% (got ' + rAliceQF.toFixed(3) + ')');
+  var rAmogh2p = EQ.estimateEquityVsRaiseRangeCustom(hand('Qh Ac'), boardP, 'amogh', 1.0, 0.15, 0.7, 0.25);
+  ok(rAmogh2p > 0.38 && rAmogh2p < 0.42, 'two pair vs Amogh\'s river raise ~40% — monsters at 60% plus the generic fallback (got ' + rAmogh2p.toFixed(3) + ')');
+  var rDonald2p = EQ.estimateEquityVsRaiseRangeCustom(hand('Qh Ac'), boardP, 'donald', 0.45, 0.5, 0.9, 0.25);
+  ok(rDonald2p > 0.40 && rDonald2p < 0.44, 'two pair vs Donald\'s river raise ~42% — the generic fallback\'s range (got ' + rDonald2p.toFixed(3) + ')');
+  var rNathan = EQ.estimateEquityVsRaiseRangeCustom(hand('Qh Ac'), boardP, 'nathan', 0.05, 0.02, 0.9, 0.25);
+  ok(rNathan == null, 'Nathan\'s river raise range is empty — he never raises, so the estimator returns null and the coach keeps the tier price');
+  var rAliceUnpaired = EQ.estimateEquityVsRaiseRangeCustom(hand('Qh Ac'), hand('Qd 7h 2s 5c 9h'), 'alice', 0.35, 0, 0.85, 0.25);
+  ok(rAliceUnpaired == null, 'Alice\'s raise range is empty on the unpaired Q7259 board — no holding clears her ms > 0.78 monster line there (two pair 0.569, set 0.671, straight 0.720)');
+})();
+
 // ---------- seeded RNG: one mulberry32, shared (v1.8.285) ----------
 (function () {
   var a = EQ.seededRnd(424242), b = EQ.seededRnd(424242);

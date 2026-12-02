@@ -559,6 +559,55 @@ function estimateEquityVsRaiseRange(hole, community, aggression, bluff, stubborn
   if (!wTot) return null;
   return wEq / wTot;
 }
+function customRaiseProb(villainId, holding, ms, eq1, community, aggression, bluff, margin, needV) {
+  if (villainId === 'nathan') return 0;
+  if (villainId === 'alice') return ms > 0.78 ? 0.40 : 0;
+  var pGen = raiseProb(holding, ms, eq1, community, aggression, bluff, margin, needV, false);
+  if (villainId === 'amogh') return ms > 0.78 ? 0.6 + 0.4 * pGen : pGen;
+  return pGen;
+}
+function estimateEquityVsRaiseRangeCustom(hole, community, villainId, aggression, bluff, stubborn, needV) {
+  if (!hole || !community || community.length !== 5) return null;
+  if (typeof aggression !== 'number' || typeof bluff !== 'number' || typeof stubborn !== 'number' || typeof needV !== 'number') return null;
+  if (villainId === 'nathan') return null;
+  var boardKnown = {};
+  community.forEach(function (c) { boardKnown[_key(c)] = 1; });
+  var heroKnown = {};
+  hole.forEach(function (c) { heroKnown[_key(c)] = 1; });
+  var deck = [];
+  for (var s = 0; s < 4; s++)
+    for (var r = 2; r <= 14; r++)
+      if (!boardKnown[_key({ r: r, s: s })]) deck.push({ r: r, s: s });
+  var pool = [];
+  for (var i = 0; i < deck.length; i++)
+    for (var j = i + 1; j < deck.length; j++) pool.push([deck[i], deck[j]]);
+  var scores = pool.map(function (h) { return evaluate7Fast(h.concat(community)).score; });
+  var mss = pool.map(function (h) { return madeStrength(h, community); });
+  var keys = pool.map(function (h) { return [_key(h[0]), _key(h[1])]; });
+  var margin = (0.5 - stubborn) * 0.12 + 0.03;
+  var myScore = evaluate7Fast(hole.concat(community)).score;
+  var wTot = 0, wEq = 0;
+  for (var a = 0; a < pool.length; a++) {
+    if (heroKnown[keys[a][0]] || heroKnown[keys[a][1]]) continue;
+    var tot = 0, sc = 0;
+    for (var b = 0; b < pool.length; b++) {
+      if (b === a) continue;
+      if (keys[b][0] === keys[a][0] || keys[b][0] === keys[a][1] ||
+          keys[b][1] === keys[a][0] || keys[b][1] === keys[a][1]) continue;
+      tot++;
+      if (scores[a] > scores[b]) sc += 1;
+      else if (scores[a] === scores[b]) sc += 0.5;
+    }
+    var eq1 = tot ? sc / tot : 0;
+    var p = customRaiseProb(villainId, pool[a], mss[a], eq1, community, aggression, bluff, margin, needV);
+    if (p <= 0) continue;
+    wTot += p;
+    if (myScore > scores[a]) wEq += p;
+    else if (myScore === scores[a]) wEq += p * 0.5;
+  }
+  if (!wTot) return null;
+  return wEq / wTot;
+}
 function estimateEquityVsRaiseRangePostflop(hole, community, aggression, bluff, stubborn, needV, station) {
   if (!hole || !community || (community.length !== 3 && community.length !== 4)) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number' || typeof stubborn !== 'number' || typeof needV !== 'number') return null;
@@ -1481,6 +1530,7 @@ if (typeof module !== 'undefined' && module.exports) {
     estimateEquityVsBettingRangePostflop: estimateEquityVsBettingRangePostflop,
     estimateEquityVsRaiseRange: estimateEquityVsRaiseRange,
     estimateEquityVsRaiseRangePostflop: estimateEquityVsRaiseRangePostflop,
+    estimateEquityVsRaiseRangeCustom: estimateEquityVsRaiseRangeCustom,
     estimateEquityVsBettingRangeCustom: estimateEquityVsBettingRangeCustom,
     estimateEquityVsBettingRangeCustomPostflop: estimateEquityVsBettingRangeCustomPostflop,
     estimateEquityVsBettingRangeCustomMulti: estimateEquityVsBettingRangeCustomMulti,
