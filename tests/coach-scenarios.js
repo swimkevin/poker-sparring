@@ -976,8 +976,8 @@ console.log('\n81. v1.8.264: a big river bet folds one pair or less from any vil
   ok(src.indexOf("var riverBigValue = table.street === 'river' && tell && tell.unit === 'pot' &&") !== -1 &&
      src.indexOf("tell.ratio >= 0.7 && onePairOrLess && hc !== 'nut';") !== -1,
     'the river big-bet fold is gated on the river, a pot-ratio of 0.7+, and one pair or less — not on the villain being tight: the Maniac bets large 100% with made hands and ~0% with air on the river, and the LAG/Amogh/Station/Rock bluff air 0-4% there (v1.8.264)');
-  ok(src.indexOf("if ((tightBigBet || riverBigValue) && !loneRiverPriced && !pricedEscape && !alicePricedCall)") !== -1,
-    'the river fold joins the tight-player guard in one return, but stands down for a lone river bet priced against the betting range, and for any betting-range-priced spot whose equity clears need by 10 points (v1.8.288 equity escape), and for Alice when her priced equity clears the call line (v1.8.330: her sizing is random — a size-truth probe puts her big-bet equity at 43.8% vs 44.1% for her average bet — so her big bet carries no size tell and the 44% price vs a 35% need is a call, not a guard fold): heads-up the Maniac bets every top pair, so a 0.75x bet is not value-only (v1.8.270 corrects the v1.8.264 veto, whose ~18% came from a 22-holding sample that omitted the worse-pair mass)');
+  ok(src.indexOf("if ((tightBigBet || riverBigValue) && !loneRiverPriced && !pricedEscape && !alicePricedCall && !lagPricedCall)") !== -1,
+    'the river fold joins the tight-player guard in one return, but stands down for a lone river bet priced against the betting range, and for any betting-range-priced spot whose equity clears need by 10 points (v1.8.288 equity escape), and for Alice when her priced equity clears the call line (v1.8.330: her sizing is random — a size-truth probe puts her big-bet equity at 43.8% vs 44.1% for her average bet — so her big bet carries no size tell and the 44% price vs a 35% need is a call, not a guard fold), and for the LAG when his priced equity clears need by 10 points (v1.8.340: his friendly 1.25x multiplier makes big his default size, so his big-bet range is not the value-heavy slice the guard assumes — the size-adjusted truth clears need on every measured cell): heads-up the Maniac bets every top pair, so a 0.75x bet is not value-only (v1.8.270 corrects the v1.8.264 veto, whose ~18% came from a 22-holding sample that omitted the worse-pair mass)');
   ok(src.indexOf("var pricedEscape = (riverBetPriced || betRangePriced || multiBetPriced) && tell && tell.size !== 'overbet' && adjEq > need2 + 0.10;") !== -1,
     'the escape fires only on a betting-range price, never on an overbet: a >1.2x bet is outside every bot\'s normal sizing (Rock bets 0.55x), so a 2x shove keeps the guard — the bypass-overbet spot still folds (v1.8.288; the multiway betting-range price joins the escape in v1.8.301, same rule, still never on an overbet)');
   ok(src.indexOf('even loose players rarely bluff the river with air') !== -1,
@@ -1580,6 +1580,21 @@ console.log('\n123. v1.8.338: a custom villain\'s postflop raise is priced vs hi
      labSrc.indexOf("name: 'turn-queensfull-vs-alice-raise-raise'") !== -1 &&
      labSrc.indexOf("name: 'flop-twopair-vs-alice-raise-fold'") !== -1,
     'the lab pins five postflop custom-raise cells: two pair folds to Alice on the turn quoting 3% and on the flop quoting 2%, calls Amogh quoting 41% and Donald quoting 45%, and Queens-full raises Alice all-in to 2,200 on the turn (v1.8.338); gross-check coverage goes to 156 of 249 spots');
+}
+
+console.log('\n124. v1.8.340: the LAG\'s big river bet does not override a strong priced call');
+{
+  ok(src.indexOf("V.archetype.id === 'lag' && riverBetPriced && adjEq > need2 + 0.10") !== -1,
+    'the LAG priced-call escape exists — river, riverBigValue, lag, priced, and the quote clears need by more than 0.10 (v1.8.340 — the 0.03 Alice margin is too thin for the LAG, whose size discount runs 6-18 points)');
+  ok(src.indexOf('!pricedEscape && !alicePricedCall && !lagPricedCall') !== -1,
+    'the river-big-value guard skips the LAG priced call alongside the Alice one (v1.8.340 — the old guard folded top pair quoting 59% against a 37% need)');
+  ok(labSrc.indexOf("name: 'toppair-river-overbet-vs-lag-call'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-kicker-river-overbet-vs-lag-call'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-jack-river-overbet-vs-lag-call'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-river-overbet-vs-lag-call-wet'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-kicker-river-overbet-vs-lag-call-wet'") !== -1 &&
+     labSrc.indexOf("name: 'secondpair-river-bigbet-vs-lag-fold'") !== -1,
+    'the lab pins six LAG big-bet cells: top pair calls the 1.4x overbet quoting 59%/57%/54% on Q7259 and 57%/57% on the wet QJ759 board, and second pair still folds to the 1.2x bet quoting 39% vs a 35% need (v1.8.340); gross-check coverage goes to 162 of 255 spots');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
