@@ -1654,5 +1654,20 @@ console.log('\n127. v1.8.343: the last facing-preflop fold gets a gross check');
     'the changelog records the new gross-check floor (v1.8.343)');
 }
 
+console.log('\n128. v1.8.344: the gross check covers facing-raise spots too');
+{
+  ok(labSrc.indexOf('function grossCheckSpot(spot, msg, v, needF, problems)') !== -1,
+    'the gross check is a shared helper (v1.8.344 — it was inline inside the facing/facing-preflop block, so a facing-raise spot carrying grossCheck was silently ignored)');
+  ok(labSrc.indexOf("if (spot.kind === 'facing-raise' && spot.grossCheck)") !== -1,
+    'the gross check runs for flagged facing-raise spots (v1.8.344 — the quoted-vs-advice check stays off for this kind, it is unvetted there; the facing-raise gross check falls back to the tier-range model at 0.20 tolerance, since the betting-range model does not apply to this kind)');
+  ok(['trips-low-flop-call', 'trips-flushboard-flop-call', 'trips-straightboard-flop-call', 'trips-turn-higherset-call'].every(function (n) {
+    return labSrc.indexOf("name: '" + n + "'") !== -1 &&
+      new RegExp("name: '" + n + "'[\\s\\S]{0,400}grossCheck: true").test(labSrc);
+  }),
+    'the four trips facing-raise calls carry grossCheck (v1.8.344 — trips vs the LAG\'s bet, seeded tier-range eq 92.8%/82.4%/90.1%/96.5% vs a 25% need, so a future coach change that folds trips here fails the lab; a forced -0.90 tolerance makes all four fail, proving the gate is live)');
+  ok(/gross-check coverage goes to 191 of 279 spots/i.test(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8')),
+    'the changelog records the new gross-check floor (v1.8.344)');
+}
+
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
 process.exit(fail ? 1 : 0);

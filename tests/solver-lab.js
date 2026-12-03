@@ -185,6 +185,21 @@ function isNarrowedSpot(spot) {
   });
   return called;
 }
+function grossCheckSpot(spot, msg, v, needF, problems) {
+  var raiseGross = raiseGrossEq(spot, msg);
+  var betGross = raiseGross != null ? null : bettingGrossEq(spot, msg);
+  var madeGross = (raiseGross == null && betGross == null) ? madeGrossEq(spot, msg) : null;
+  var grossEq = raiseGross != null ? raiseGross : (betGross != null ? betGross : (madeGross != null ? madeGross : seededGrossEq(spot)));
+  var grossTol = (raiseGross != null || betGross != null || madeGross != null) ? 0.10 : 0.20;
+  var grossLabel = raiseGross != null ? 'raise range' : (betGross != null ? 'betting range' : (madeGross != null ? 'made range' : 'tier range'));
+  var grossTag = raiseGross != null ? 'raise-range' : (betGross != null ? 'betting-range' : (madeGross != null ? 'made-range' : 'tier'));
+  if (v.advice === 'call' && grossEq < needF - grossTol)
+    problems.push('gross EV failure: ' + grossTag + ' seeded eq ' + (grossEq * 100).toFixed(1) + '% vs need ' + Math.round(needF * 100) + '% on a call');
+  if (v.advice === 'fold' && grossEq > needF + grossTol)
+    problems.push('gross EV failure: ' + grossTag + ' seeded eq ' + (grossEq * 100).toFixed(1) + '% vs need ' + Math.round(needF * 100) + '% on a fold');
+  return 'seeded eq ' + (grossEq * 100).toFixed(1) + '% (' + grossLabel + ')';
+}
+
 function bettingGrossEq(spot, msg) {
   if (spot.kind !== 'facing') return null;
   if (msg.indexOf('bets on the ' + spot.street) === -1) return null;
@@ -1392,22 +1407,22 @@ var SPOTS = [
     hero: [C(2, 1), C(2, 0)], board: [C(12, 2), C(7, 1), C(2, 3)],
     street: 'flop', potBefore: 500, bet: 250, heroStack: 2000, nLive: 2,
     expect: 'call',
-    timeline: betTimeline('flop', 250, 500) },
+    timeline: betTimeline('flop', 250, 500), grossCheck: true },
   { name: 'trips-flushboard-flop-call', kind: 'facing-raise', villain: 'lag',
     hero: [C(7, 1), C(7, 0)], board: [C(7, 2), C(2, 2), C(5, 2)],
     street: 'flop', potBefore: 500, bet: 250, heroStack: 2000, nLive: 2,
     expect: 'call',
-    timeline: betTimeline('flop', 250, 500) },
+    timeline: betTimeline('flop', 250, 500), grossCheck: true },
   { name: 'trips-straightboard-flop-call', kind: 'facing-raise', villain: 'lag',
     hero: [C(7, 1), C(7, 0)], board: [C(7, 2), C(6, 1), C(5, 3)],
     street: 'flop', potBefore: 500, bet: 250, heroStack: 2000, nLive: 2,
     expect: 'call',
-    timeline: betTimeline('flop', 250, 500) },
+    timeline: betTimeline('flop', 250, 500), grossCheck: true },
   { name: 'trips-turn-higherset-call', kind: 'facing-raise', villain: 'lag',
     hero: [C(7, 1), C(7, 0)], board: [C(7, 2), C(2, 0), C(5, 3), C(9, 1)],
     street: 'turn', potBefore: 500, bet: 250, heroStack: 2000, nLive: 2,
     expect: 'call',
-    timeline: betTimeline('turn', 250, 500) },
+    timeline: betTimeline('turn', 250, 500), grossCheck: true },
   { name: 'air-vs-maniac-river-fold', kind: 'facing-exact', villain: 'maniac',
     hero: [C(14, 1), C(13, 0)], board: [C(12, 2), C(7, 2), C(2, 0), C(5, 3), C(9, 1)],
     street: 'river', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'fold',
@@ -1889,20 +1904,18 @@ setTimeout(function () {
       var overbetCaveat = /overstates your chances here/.test(msg);
       if (pct != null && v.advice === 'fold' && pct > needF + 0.03 && !overbetCaveat)
         problems.push('quoted eq ' + Math.round(pct * 100) + '% above need ' + Math.round(needF * 100) + '% on a fold');
-      if (spot.grossCheck) {
-        var raiseGross = raiseGrossEq(spot, msg);
-        var betGross = raiseGross != null ? null : bettingGrossEq(spot, msg);
-        var madeGross = (raiseGross == null && betGross == null) ? madeGrossEq(spot, msg) : null;
-        var grossEq = raiseGross != null ? raiseGross : (betGross != null ? betGross : (madeGross != null ? madeGross : seededGrossEq(spot)));
-        var grossTol = (raiseGross != null || betGross != null || madeGross != null) ? 0.10 : 0.20;
-        var grossLabel = raiseGross != null ? 'raise range' : (betGross != null ? 'betting range' : (madeGross != null ? 'made range' : 'tier range'));
-        var grossTag = raiseGross != null ? 'raise-range' : (betGross != null ? 'betting-range' : (madeGross != null ? 'made-range' : 'tier'));
-        evNote += ' | seeded eq ' + (grossEq * 100).toFixed(1) + '% (' + grossLabel + ')';
-        if (v.advice === 'call' && grossEq < needF - grossTol)
-          problems.push('gross EV failure: ' + grossTag + ' seeded eq ' + (grossEq * 100).toFixed(1) + '% vs need ' + Math.round(needF * 100) + '% on a call');
-        if (v.advice === 'fold' && grossEq > needF + grossTol)
-          problems.push('gross EV failure: ' + grossTag + ' seeded eq ' + (grossEq * 100).toFixed(1) + '% vs need ' + Math.round(needF * 100) + '% on a fold');
-      }
+      if (spot.grossCheck) evNote += (evNote ? ' | ' : '') + grossCheckSpot(spot, msg, v, needF, problems);
+    }
+    // Facing-raise spots carry the same gross check when flagged (v1.8.344):
+    // the flag was silently ignored before, because the block above only
+    // runs for facing/facing-preflop — the four trips calls now pin their
+    // EV against the tier-range fallback (0.20 tolerance; the betting-range
+    // model does not apply to this kind). The quoted-vs-advice check stays
+    // off for this kind — it is unvetted there.
+    if (spot.kind === 'facing-raise' && spot.grossCheck) {
+      var toCallR = spot.bet - (spot.heroBet || 0);
+      var potR = spot.potBefore + spot.bet + (spot.heroBet || 0) + callAheadTotal(spot);
+      evNote += (evNote ? ' | ' : '') + grossCheckSpot(spot, msg, v, toCallR / (potR + toCallR), problems);
     }
     if (spot.expectWord && msg.indexOf(spot.expectWord) === -1)
       problems.push('message missing "' + spot.expectWord + '"');
