@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.340';
+  var APP_VERSION = '1.8.341';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -2807,6 +2807,8 @@
     var pricedEscape = (riverBetPriced || betRangePriced || multiBetPriced) && tell && tell.size !== 'overbet' && adjEq > need2 + 0.10;
     var alicePricedCall = table.street === 'river' && riverBigValue && V && V.archetype && V.archetype.id === 'alice' && riverBetPriced && adjEq > need2 + 0.03 + tourneyRiskPremium(effBB);
     var lagPricedCall = table.street === 'river' && riverBigValue && V && V.archetype && V.archetype.id === 'lag' && riverBetPriced && adjEq > need2 + 0.10 + tourneyRiskPremium(effBB);
+    var amoghPricedCall = table.street === 'river' && riverBigValue && V && V.archetype && V.archetype.id === 'amogh' && riverBetPriced && adjEq > need2 + 0.03 + tourneyRiskPremium(effBB);
+    var donaldPricedCall = table.street === 'river' && riverBigValue && V && V.archetype && V.archetype.id === 'donald' && riverBetPriced && adjEq > need2 + 0.10 + tourneyRiskPremium(effBB);
     var guardPriced = '';
     if (riverBetPriced || betRangePriced || multiBetPriced) {
       var guardSource = (riverBetPriced && raisePriced) ? 'raises with on the river'
@@ -2823,7 +2825,7 @@
         guardPriced = ' You win about ' + pct(adjEq) + ' against every hand ' + vName + ' ' + guardSource + ' — but a big bet on the river is a stronger slice than his average bet, so that ' + pct(adjEq) + ' overstates your chances here. Calling ' + fmt(toCall) + ' to win ' + fmt(pot) + ' needs ' + pct(need2) + '.';
       }
     }
-    if ((tightBigBet || riverBigValue) && !loneRiverPriced && !pricedEscape && !alicePricedCall && !lagPricedCall)
+    if ((tightBigBet || riverBigValue) && !loneRiverPriced && !pricedEscape && !alicePricedCall && !lagPricedCall && !amoghPricedCall && !donaldPricedCall)
       return mkVerdict('fold', 'strong',
         '<b>Fold</b> — ' + (tightBigBet && tell.size === 'overbet'
           ? 'an overbet from a tight player is almost always the nuts. Don\'t pay it off.'

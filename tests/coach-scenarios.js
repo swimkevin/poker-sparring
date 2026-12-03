@@ -976,8 +976,8 @@ console.log('\n81. v1.8.264: a big river bet folds one pair or less from any vil
   ok(src.indexOf("var riverBigValue = table.street === 'river' && tell && tell.unit === 'pot' &&") !== -1 &&
      src.indexOf("tell.ratio >= 0.7 && onePairOrLess && hc !== 'nut';") !== -1,
     'the river big-bet fold is gated on the river, a pot-ratio of 0.7+, and one pair or less — not on the villain being tight: the Maniac bets large 100% with made hands and ~0% with air on the river, and the LAG/Amogh/Station/Rock bluff air 0-4% there (v1.8.264)');
-  ok(src.indexOf("if ((tightBigBet || riverBigValue) && !loneRiverPriced && !pricedEscape && !alicePricedCall && !lagPricedCall)") !== -1,
-    'the river fold joins the tight-player guard in one return, but stands down for a lone river bet priced against the betting range, and for any betting-range-priced spot whose equity clears need by 10 points (v1.8.288 equity escape), and for Alice when her priced equity clears the call line (v1.8.330: her sizing is random — a size-truth probe puts her big-bet equity at 43.8% vs 44.1% for her average bet — so her big bet carries no size tell and the 44% price vs a 35% need is a call, not a guard fold), and for the LAG when his priced equity clears need by 10 points (v1.8.340: his friendly 1.25x multiplier makes big his default size, so his big-bet range is not the value-heavy slice the guard assumes — the size-adjusted truth clears need on every measured cell): heads-up the Maniac bets every top pair, so a 0.75x bet is not value-only (v1.8.270 corrects the v1.8.264 veto, whose ~18% came from a 22-holding sample that omitted the worse-pair mass)');
+  ok(src.indexOf("if ((tightBigBet || riverBigValue) && !loneRiverPriced && !pricedEscape && !alicePricedCall && !lagPricedCall && !amoghPricedCall && !donaldPricedCall)") !== -1,
+    'the river fold joins the tight-player guard in one return, but stands down for a lone river bet priced against the betting range, and for any betting-range-priced spot whose equity clears need by 10 points (v1.8.288 equity escape), and for Alice when her priced equity clears the call line (v1.8.330: her sizing is random — a size-truth probe puts her big-bet equity at 43.8% vs 44.1% for her average bet — so her big bet carries no size tell and the 44% price vs a 35% need is a call, not a guard fold), and for the LAG when his priced equity clears need by 10 points (v1.8.340: his friendly 1.25x multiplier makes big his default size, so his big-bet range is not the value-heavy slice the guard assumes — the size-adjusted truth clears need on every measured cell), and for Amogh when his priced equity clears the call line (v1.8.341: he never bets small — his overbet rule makes every river bet big, so his big-bet range IS his betting range and the size discount is exactly zero), and for Donald when his priced equity clears need by 10 points (v1.8.341: his small bets are the monsters — second pair wins 4% vs his small-bet range and 49% vs his big-bet range — so his big bet is a weaker slice, not a stronger one): heads-up the Maniac bets every top pair, so a 0.75x bet is not value-only (v1.8.270 corrects the v1.8.264 veto, whose ~18% came from a 22-holding sample that omitted the worse-pair mass)');
   ok(src.indexOf("var pricedEscape = (riverBetPriced || betRangePriced || multiBetPriced) && tell && tell.size !== 'overbet' && adjEq > need2 + 0.10;") !== -1,
     'the escape fires only on a betting-range price, never on an overbet: a >1.2x bet is outside every bot\'s normal sizing (Rock bets 0.55x), so a 2x shove keeps the guard — the bypass-overbet spot still folds (v1.8.288; the multiway betting-range price joins the escape in v1.8.301, same rule, still never on an overbet)');
   ok(src.indexOf('even loose players rarely bluff the river with air') !== -1,
@@ -1595,6 +1595,29 @@ console.log('\n124. v1.8.340: the LAG\'s big river bet does not override a stron
      labSrc.indexOf("name: 'toppair-kicker-river-overbet-vs-lag-call-wet'") !== -1 &&
      labSrc.indexOf("name: 'secondpair-river-bigbet-vs-lag-fold'") !== -1,
     'the lab pins six LAG big-bet cells: top pair calls the 1.4x overbet quoting 59%/57%/54% on Q7259 and 57%/57% on the wet QJ759 board, and second pair still folds to the 1.2x bet quoting 39% vs a 35% need (v1.8.340); gross-check coverage goes to 162 of 255 spots');
+}
+
+console.log('\n125. v1.8.341: Amogh and Donald get priced-call escapes from the river-big-value guard');
+{
+  ok(src.indexOf("V.archetype.id === 'amogh' && riverBetPriced && adjEq > need2 + 0.03") !== -1,
+    'the Amogh priced-call escape exists — river, riverBigValue, amogh, priced, and the quote clears need by more than 0.03 (v1.8.341 — the Alice margin, because Amogh never bets small: his overbet rule makes every river bet big, so the size discount is exactly zero)');
+  ok(src.indexOf("V.archetype.id === 'donald' && riverBetPriced && adjEq > need2 + 0.10") !== -1,
+    'the Donald priced-call escape exists — river, riverBigValue, donald, priced, and the quote clears need by more than 0.10 (v1.8.341 — the LAG margin: his size discount runs to +6.5 points on the wet board, and his small bets are the monsters for marginal hands)');
+  ok(src.indexOf('!pricedEscape && !alicePricedCall && !lagPricedCall && !amoghPricedCall && !donaldPricedCall') !== -1,
+    'the river-big-value guard skips the Amogh and Donald priced calls alongside the Alice and LAG ones (v1.8.341 — the old guard folded top pair vs Amogh quoting 73% and vs Donald quoting 65%, both against a 37% need)');
+  ok(labSrc.indexOf("name: 'toppair-river-overbet-vs-amogh-call'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-kicker-river-overbet-vs-amogh-call'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-jack-river-overbet-vs-amogh-call'") !== -1 &&
+     labSrc.indexOf("name: 'thirdpair-river-bigbet-vs-amogh-call'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-river-overbet-vs-amogh-call-wet'") !== -1 &&
+     labSrc.indexOf("name: 'secondpair-river-bigbet-vs-amogh-call-wet'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-river-overbet-vs-donald-call'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-kicker-river-overbet-vs-donald-call'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-jack-river-overbet-vs-donald-call'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-river-overbet-vs-donald-call-wet'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-kicker-river-overbet-vs-donald-call-wet'") !== -1 &&
+     labSrc.indexOf("name: 'secondpair-river-bigbet-vs-donald-fold'") !== -1,
+    'the lab pins twelve Amogh/Donald big-bet cells: Amogh top pair calls quoting 73%/71%/69% on Q7259 and 66% on the wet board, third pair calls quoting 38%, second pair calls the wet board quoting 43%; Donald top pair calls quoting 65%/63%/61% on Q7259 and 60%/59% on the wet board; second pair still folds to Donald quoting 35% vs a 29% need (v1.8.341); gross-check coverage goes to 174 of 267 spots');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
