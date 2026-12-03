@@ -924,7 +924,7 @@ var SPOTS = [
     potBefore: 15, bet: 80, heroStack: 100, villainStack: 1920, nLive: 2, expect: 'fold',
     timeline: [
       { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 80, pot: 95 }
-    ] },
+    ], grossCheck: true },
   { name: 'bluff-3bet-rock-fold', kind: 'facing-preflop', villain: 'rock',
     hero: [C(14, 0), C(5, 0)], board: [], street: 'preflop',
     potBefore: 15, bet: 30, heroStack: 100, villainStack: 2970, nLive: 2, expect: 'fold',

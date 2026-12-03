@@ -119,17 +119,30 @@ function titleText() {
   // on the hero, queued events never run. Must run BEFORE the fold-win
   // block below — that block calls onHandEnd directly, which paints a
   // Next-hand button for a hand that is not over and would fool this loop
-  // into exiting at once. Guard is 500 (v1.8.307): the 250 bound expired
-  // in CI twice (v1.8.297 locally, v1.8.306 CI) on slow timer-driven
-  // play-outs — the hand still finishes, the loop just needs more wall
-  // time on a loaded runner.
+  // into exiting at once. Guard is 800 (v1.8.343): the 250 bound expired
+  // in CI twice (v1.8.297 locally, v1.8.306 CI) and the 500 bound expired
+  // once more in CI on v1.8.342 — on a loaded runner the timer-driven
+  // play-out just needs more wall time. The guard expiry now logs the
+  // stuck state (status text, which action buttons are enabled, board
+  // size) so the next expiry is diagnosable instead of a bare FAIL.
   var guard2 = 0, over = false;
-  while (!over && guard2++ < 500) {
+  while (!over && guard2++ < 800) {
     if ($('btn-next-hand')) { over = true; break; }
     var st2 = ($('turn-status') || {}).textContent || '';
     var cc2 = $('btn-checkcall');
     if (st2.indexOf('Your turn') === 0 && cc2 && !cc2.disabled) { cc2.click(); await sleep(120); }
     else await sleep(100);
+  }
+  if (!over) {
+    var stuck = {
+      status: ($('turn-status') || {}).textContent || '',
+      checkcall: $('btn-checkcall') ? !$('btn-checkcall').disabled : 'missing',
+      fold: $('btn-fold') ? !$('btn-fold').disabled : 'missing',
+      raise: $('btn-betraise') ? !$('btn-betraise').disabled : 'missing',
+      boardCards: d.querySelectorAll('#community .card').length,
+      nextHand: !!$('btn-next-hand')
+    };
+    console.log('  stuck state: ' + JSON.stringify(stuck));
   }
   ok(over, 'in-flight hand played out before rigged scenarios');
 

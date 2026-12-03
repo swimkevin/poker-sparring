@@ -1645,5 +1645,14 @@ console.log('\n126. v1.8.342: Bully and Gambler get priced-call escapes from the
     'the lab pins twelve Bully/Gambler big-bet cells in tourney mode: Bully top pair calls quoting 57%/54%/52% on Q7259 and 56%/55% on the wet board, second pair still folds quoting 37% vs a 29% need; Gambler top pair calls quoting 63%/62%/59% on Q7259 and 61%/60% on the wet board, third pair still folds quoting 38% vs a 29% need (v1.8.342); gross-check coverage goes to 186 of 279 spots');
 }
 
+console.log('\n127. v1.8.343: the last facing-preflop fold gets a gross check');
+{
+  ok(labSrc.indexOf("name: 'bluff-3bet-big-open-fold'") !== -1 &&
+     /name: 'bluff-3bet-big-open-fold'[\s\S]{0,400}grossCheck: true/.test(labSrc),
+    'bluff-3bet-big-open-fold carries grossCheck (v1.8.343 — the last facing-preflop fold without one: A5s vs the Rock\'s 3-bet to 80, seeded tier-range eq 34.4% vs a 46% need, so the fold is pinned against a gross EV failure; the other 15 facing-preflop spots without grossCheck all expect raise, and the gross check does not fire on raise advice, so they gain nothing from it)');
+  ok(/gross-check coverage goes to 187 of 279 spots/.test(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8')),
+    'the changelog records the new gross-check floor (v1.8.343)');
+}
+
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
 process.exit(fail ? 1 : 0);
