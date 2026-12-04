@@ -262,6 +262,80 @@ function estimateEquityVsBettingRange(hole, community, aggression, bluff, nOpp) 
   if (!wTot) return null;
   return wEq / wTot;
 }
+function estimateEquityVsBettingRangeBig(hole, community, aggression, bluff, friendly) {
+  if (!hole || !community || community.length !== 5) return null;
+  if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
+  var boardKnown = {};
+  community.forEach(function (c) { boardKnown[_key(c)] = 1; });
+  var heroKnown = {};
+  hole.forEach(function (c) { heroKnown[_key(c)] = 1; });
+  var deck = [];
+  for (var s = 0; s < 4; s++)
+    for (var r = 2; r <= 14; r++)
+      if (!boardKnown[_key({ r: r, s: s })]) deck.push({ r: r, s: s });
+  var pool = [];
+  for (var i = 0; i < deck.length; i++)
+    for (var j = i + 1; j < deck.length; j++) pool.push([deck[i], deck[j]]);
+  var scores = pool.map(function (h) { return evaluate7Fast(h.concat(community)).score; });
+  var mss = pool.map(function (h) { return madeStrength(h, community); });
+  var keys = pool.map(function (h) { return [_key(h[0]), _key(h[1])]; });
+  var betLine = 0.62 - aggression * 0.22 + 0.04;
+  var bluffP = bluff * (0.22 + bluff * 0.25);
+  var myScore = evaluate7Fast(hole.concat(community)).score;
+  function bigProbRaw(frac) {
+    if (!(frac > 0)) return 0;
+    var x = 0.7 / frac;
+    if (x <= 0.85) return 1;
+    if (x >= 1.15) return 0;
+    return (1.15 - x) / 0.3;
+  }
+  function bigProb(frac) {
+    if (friendly) frac = Math.min(1.2, frac * 1.25);
+    return bigProbRaw(frac);
+  }
+  function bigProbRange(lo, hi) {
+    if (friendly) { lo = Math.min(1.2, lo * 1.25); hi = Math.min(1.2, hi * 1.25); }
+    var steps = 100, tot = 0;
+    for (var q = 0; q < steps; q++) tot += bigProbRaw(lo + (hi - lo) * (q + 0.5) / steps);
+    return tot / steps;
+  }
+  var bigValue = bigProb(0.65 + aggression * 0.25);
+  var bigMid = bigProb(0.5 + aggression * 0.25);
+  var bigWeak = bigProbRange(0.4, 0.6);
+  var bigBluff = bigProb(0.65);
+  var wTot = 0, wEq = 0;
+  for (var a = 0; a < pool.length; a++) {
+    if (heroKnown[keys[a][0]] || heroKnown[keys[a][1]]) continue;
+    var tot = 0, sc = 0;
+    for (var b = 0; b < pool.length; b++) {
+      if (b === a) continue;
+      if (keys[b][0] === keys[a][0] || keys[b][0] === keys[a][1] ||
+          keys[b][1] === keys[a][0] || keys[b][1] === keys[a][1]) continue;
+      tot++;
+      if (scores[a] > scores[b]) sc += 1;
+      else if (scores[a] === scores[b]) sc += 0.5;
+    }
+    var eq1 = tot ? sc / tot : 0;
+    var p = 0, pBig = 0;
+    if (mss[a] > 0.74) { p = 1; pBig = bigValue; }
+    else if (mss[a] >= 0.55) { p = normCdf((eq1 - betLine) / 0.043); pBig = bigMid; }
+    else if (mss[a] >= 0.40 && mss[a] < 0.55) {
+      var ph = normCdf((eq1 - betLine) / 0.043);
+      var pWeak = ph * (0.45 + aggression * 0.25);
+      var pBluff = (1 - ph) * bluffP;
+      p = pWeak + pBluff;
+      pBig = p > 0 ? (pWeak * bigWeak + pBluff * bigBluff) / p : 0;
+    }
+    else if (mss[a] < 0.55) { p = bluffP; pBig = bigBluff; }
+    var w = p * pBig;
+    if (w <= 0) continue;
+    wTot += w;
+    if (myScore > scores[a]) wEq += w;
+    else if (myScore === scores[a]) wEq += w * 0.5;
+  }
+  if (!wTot) return null;
+  return wEq / wTot;
+}
 function estimateEquityVsBettingRangePostflop(hole, community, aggression, bluff) {
   if (!hole || !community || (community.length !== 3 && community.length !== 4)) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
@@ -1602,6 +1676,7 @@ if (typeof module !== 'undefined' && module.exports) {
     estimateEquityVsMadeRange: estimateEquityVsMadeRange,
     estimateEquityVsMadePairPlus: estimateEquityVsMadePairPlus,
     estimateEquityVsBettingRange: estimateEquityVsBettingRange,
+    estimateEquityVsBettingRangeBig: estimateEquityVsBettingRangeBig,
     estimateEquityVsBettingRangePostflop: estimateEquityVsBettingRangePostflop,
     estimateEquityVsRaiseRange: estimateEquityVsRaiseRange,
     estimateEquityVsRaiseRangePostflop: estimateEquityVsRaiseRangePostflop,

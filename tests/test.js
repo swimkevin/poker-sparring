@@ -108,6 +108,41 @@ function hand(str) {
   ok(mCaller < hu - 0.10, 'the caller dilutes the heads-up price by more than 10 points (24% heads-up, ~14% multiway; v1.8.324 moves both down from the old 40%/20% — the old heads-up price was the p=1 fall-through inflating it)');
 })();
 
+// ---------- big-slice betting-range estimator (v1.8.345) ----------
+// Prices hero's equity vs only the holdings the villain bets BIG
+// (>= 0.7 pot), weighting each holding by P(bet) * P(size >= 0.7 | bet)
+// from the bot's size rule (branch frac, friendly 1.25x capped at 1.2,
+// jitter uniform [0.85, 1.15]). The coach's guard escapes priced big
+// bets off the all-bet range, which overstates the big slice by 26-40
+// points for the Maniac (all-bet 64% vs big-slice 24% on QJ759) and
+// called a -EV river bet. Validated against botDecide frequency-vector
+// truth (30 reps/holding): worst gap 1.9 points over 14 Maniac/LAG
+// cells, mean -0.6 (slightly low-biased, errs toward folds).
+(function () {
+  var q7259 = hand('Qd 7h 2s 5c 9h');
+  var qj759 = hand('Qh Jh 7s 5d 9c');
+  var mTop = EQ.estimateEquityVsBettingRangeBig(hand('Qh Ac'), q7259, 0.95, 0.55, false);
+  ok(mTop > 0.35 && mTop < 0.41, 'big-slice top pair vs Maniac on Q7259 ~38% (truth 37.4%), got ' + mTop.toFixed(3));
+  var mWet = EQ.estimateEquityVsBettingRangeBig(hand('Qc Ac'), qj759, 0.95, 0.55, false);
+  ok(mWet > 0.21 && mWet < 0.27, 'big-slice top pair vs Maniac on wet QJ759 ~24% (truth 23.9%), got ' + mWet.toFixed(3));
+  var mSecond = EQ.estimateEquityVsBettingRangeBig(hand('9c 3h'), q7259, 0.95, 0.55, false);
+  ok(mSecond > 0.31 && mSecond < 0.37, 'big-slice second pair vs Maniac on Q7259 ~34% (truth 34.6%), got ' + mSecond.toFixed(3));
+  var mThird = EQ.estimateEquityVsBettingRangeBig(hand('7c 6c'), q7259, 0.95, 0.55, false);
+  ok(mThird > 0.28 && mThird < 0.34, 'big-slice third pair vs Maniac on Q7259 ~31% (truth 30.2%), got ' + mThird.toFixed(3));
+  var lTop = EQ.estimateEquityVsBettingRangeBig(hand('Qh Ac'), q7259, 0.80, 0.35, true);
+  ok(lTop > 0.47 && lTop < 0.53, 'big-slice top pair vs LAG on Q7259 ~50% (truth 50.6%), got ' + lTop.toFixed(3));
+  var lWet = EQ.estimateEquityVsBettingRangeBig(hand('Qs Ac'), qj759, 0.80, 0.35, true);
+  ok(lWet > 0.37 && lWet < 0.43, 'big-slice top pair vs LAG on wet QJ759 ~40% (truth 40.8%), got ' + lWet.toFixed(3));
+  var lTop2 = EQ.estimateEquityVsBettingRangeBig(hand('Qh Ac'), q7259, 0.80, 0.35, true);
+  ok(lTop === lTop2, 'big-slice estimator is deterministic per hand');
+  var lNoFriend = EQ.estimateEquityVsBettingRangeBig(hand('Qh Ac'), q7259, 0.80, 0.35, false);
+  ok(lTop > lNoFriend + 0.05, 'the friendly flag matters: the LAG\'s 1.25x sizing puts more of his range in the big slice, got friendly ' + lTop.toFixed(3) + ' vs plain ' + lNoFriend.toFixed(3));
+  var mAll = EQ.estimateEquityVsBettingRange(hand('Qc Ac'), qj759, 0.95, 0.55, 1);
+  ok(mWet < mAll - 0.20, 'the big slice is far below the all-bet price for the Maniac on a wet board (all-bet ~64%, big-slice ~24%): the discount the guard ignored, got all ' + mAll.toFixed(3) + ' vs big ' + mWet.toFixed(3));
+  ok(EQ.estimateEquityVsBettingRangeBig(hand('Qh Ac'), hand('Qd 7h 2s'), 0.95, 0.55, false) === null, 'big-slice estimator returns null off the river');
+  ok(EQ.estimateEquityVsBettingRangeBig(null, q7259, 0.95, 0.55, false) === null, 'big-slice estimator returns null without a hero hand');
+})();
+
 // ---------- custom multiway betting-range estimator (v1.8.303) ----------
 (function () {
   var boardQ = hand('Qd 7h 2s 5c');
