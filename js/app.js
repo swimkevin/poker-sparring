@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.345';
+  var APP_VERSION = '1.8.346';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -2754,6 +2754,11 @@
         madePriced = true;
       }
     }
+    var bigEq = null;
+    if (table.street === 'river' && riverBetPriced && !raisePriced && genericBettor && tell && tell.unit === 'pot' && tell.ratio >= 0.7) {
+      var vAggrB = (typeof V.archetype.aggression === 'number') ? V.archetype.aggression : 0.5;
+      bigEq = estimateEquityVsBettingRangeBig(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly));
+    }
 
     var veto = riverMonsterVeto(c);
     var vetoMultiNote = veto && veto.multi ? ', beating everyone still in' : '';
@@ -2803,8 +2808,9 @@
     var riverBigValue = table.street === 'river' && tell && tell.unit === 'pot' &&
       tell.ratio >= 0.7 && onePairOrLess && hc !== 'nut';
     var loneRiverPriced = riverBetPriced && table.street === 'river' &&
-      villainFirstRiverAggro(vIdx) && adjEq > need2;
-    var pricedEscape = (riverBetPriced || betRangePriced || multiBetPriced) && tell && tell.size !== 'overbet' && adjEq > need2 + 0.10;
+      villainFirstRiverAggro(vIdx) && (bigEq != null ? bigEq > need2 : adjEq > need2);
+    var pricedEscape = (riverBetPriced || betRangePriced || multiBetPriced) && tell && tell.size !== 'overbet' &&
+      (bigEq != null && table.street === 'river' ? bigEq > need2 + 0.03 : adjEq > need2 + 0.10);
     var alicePricedCall = table.street === 'river' && riverBigValue && V && V.archetype && V.archetype.id === 'alice' && riverBetPriced && adjEq > need2 + 0.03 + tourneyRiskPremium(effBB);
     var lagPricedCall = table.street === 'river' && riverBigValue && V && V.archetype && V.archetype.id === 'lag' && riverBetPriced && adjEq > need2 + 0.10 + tourneyRiskPremium(effBB);
     var amoghPricedCall = table.street === 'river' && riverBigValue && V && V.archetype && V.archetype.id === 'amogh' && riverBetPriced && adjEq > need2 + 0.03 + tourneyRiskPremium(effBB);

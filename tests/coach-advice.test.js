@@ -247,6 +247,49 @@ setTimeout(function () {
     ok(nutRaise.advice === 'raise', 'true nut flush still raises for value (got ' + nutRaise.advice + ')');
     ok(nutRaise.lesson.indexOf('near-nuts') !== -1, 'true-nut raise lesson keeps the near-nuts wording');
 
+    // The big-slice price rescues priced calls from the river guards
+    // (v1.8.346): the guard's priced escape now reads the big-bet slice
+    // instead of the all-bet average, so top pair vs the Rock's 0.85x river
+    // bet calls quoting 36% vs a 31% need — his big bets on a board where
+    // no holding reaches madeStrength 0.74 are only rare bluffs
+    // (hidden_files/rock-big-verify-probe.js: large bucket 0.0007-0.0009,
+    // hero wins 100% of it at 30 and 100 reps). The flop-bet timeline
+    // matters: a river-only timeline would call via loneRiverPriced instead.
+    var rockBigCall = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 1 }], 'rock', 'river', 340, 740,
+      [{ r: 12, s: 2 }, { r: 7, s: 1 }, { r: 2, s: 0 }, { r: 5, s: 3 }, { r: 9, s: 0 }], 2000, 2000,
+      [{ t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
+       { t: 'action', street: 'flop', player: 0, action: 'call' },
+       { t: 'action', street: 'river', player: 1, action: 'bet', bet: 340, pot: 740 }], 2);
+    ok(!rockBigCall.error, 'rock big-bet call verdict has no error' + (rockBigCall.error ? ' (' + rockBigCall.error + ')' : ''));
+    ok(rockBigCall.advice === 'call', 'top pair vs the Rock\'s 0.85x river bet calls on the big-slice price (got ' + rockBigCall.advice + ')');
+    ok(stripAdvice(rockBigCall.html).indexOf('You win about 36%') !== -1, 'rock big-bet call quotes the 36% all-bet price (got: ' + stripAdvice(rockBigCall.html) + ')');
+    // The same escape closes the v1.8.342 arc's deferred cell: third pair
+    // vs the Gambler's 0.7x river bet calls quoting 38% vs a 29% need —
+    // the 342 changelog called it a +16.7-point -EV fold "a future
+    // size-aware price would call", and the big-slice price reads 46%
+    // against a 45.9% size-truth probe. The old gamblerPricedCall gate
+    // (38% < 29% + 0.10) still fails, so the call must come from the
+    // big-slice pricedEscape.
+    var gamblerBigCall = postflopVerdict([{ r: 9, s: 0 }, { r: 4, s: 0 }], 'gambler', 'river', 280, 680,
+      [{ r: 12, s: 2 }, { r: 7, s: 1 }, { r: 2, s: 0 }, { r: 5, s: 3 }, { r: 9, s: 1 }], 2000, 2000,
+      [{ t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
+       { t: 'action', street: 'flop', player: 0, action: 'call' },
+       { t: 'action', street: 'river', player: 1, action: 'bet', bet: 280, pot: 680 }], 2);
+    ok(!gamblerBigCall.error, 'gambler big-bet call verdict has no error' + (gamblerBigCall.error ? ' (' + gamblerBigCall.error + ')' : ''));
+    ok(gamblerBigCall.advice === 'call', 'third pair vs the Gambler\'s 0.7x river bet calls on the big-slice price (got ' + gamblerBigCall.advice + ')');
+    ok(stripAdvice(gamblerBigCall.html).indexOf('You win about 38%') !== -1, 'gambler big-bet call quotes the 38% all-bet price (got: ' + stripAdvice(gamblerBigCall.html) + ')');
+    // The flagship fold the escape does NOT rescue (v1.8.346): top pair on
+    // the wet QJ759 board vs the Maniac's 1.0x river bet still folds — the
+    // big-slice price reads 24% vs a 33% need, so neither the zero-margin
+    // lone-river escape nor the +0.03 priced escape fires, and the fold
+    // quotes the 64% all-bet price with the size tell.
+    var maniacWetFold = postflopVerdict([{ r: 12, s: 0 }, { r: 14, s: 0 }], 'maniac', 'river', 400, 800,
+      [{ r: 12, s: 1 }, { r: 11, s: 1 }, { r: 7, s: 0 }, { r: 5, s: 2 }, { r: 9, s: 3 }], 2000, 2000,
+      [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 400, pot: 800 }], 2);
+    ok(!maniacWetFold.error, 'maniac wet fold verdict has no error' + (maniacWetFold.error ? ' (' + maniacWetFold.error + ')' : ''));
+    ok(maniacWetFold.advice === 'fold', 'top pair vs the Maniac\'s 1.0x wet-board river bet folds (got ' + maniacWetFold.advice + ')');
+    ok(stripAdvice(maniacWetFold.html).indexOf('overstates your chances here') !== -1, 'maniac wet fold carries the size-tell caveat (got: ' + stripAdvice(maniacWetFold.html) + ')');
+
     // Trips that are the effective nuts count as the nuts (v1.8.260): top
     // trips on an unpaired, rainbow, straight-free board — no higher set,
     // flush or straight is possible — so the coach raises for value instead

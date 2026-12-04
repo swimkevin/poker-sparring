@@ -978,8 +978,9 @@ console.log('\n81. v1.8.264: a big river bet folds one pair or less from any vil
     'the river big-bet fold is gated on the river, a pot-ratio of 0.7+, and one pair or less — not on the villain being tight: the Maniac bets large 100% with made hands and ~0% with air on the river, and the LAG/Amogh/Station/Rock bluff air 0-4% there (v1.8.264)');
   ok(src.indexOf("if ((tightBigBet || riverBigValue) && !loneRiverPriced && !pricedEscape && !alicePricedCall && !lagPricedCall && !amoghPricedCall && !donaldPricedCall && !bullyPricedCall && !gamblerPricedCall)") !== -1,
     'the river fold joins the tight-player guard in one return, but stands down for a lone river bet priced against the betting range, and for any betting-range-priced spot whose equity clears need by 10 points (v1.8.288 equity escape), and for Alice when her priced equity clears the call line (v1.8.330: her sizing is random — a size-truth probe puts her big-bet equity at 43.8% vs 44.1% for her average bet — so her big bet carries no size tell and the 44% price vs a 35% need is a call, not a guard fold), and for the LAG when his priced equity clears need by 10 points (v1.8.340: his friendly 1.25x multiplier makes big his default size, so his big-bet range is not the value-heavy slice the guard assumes — the size-adjusted truth clears need on every measured cell), and for Amogh when his priced equity clears the call line (v1.8.341: he never bets small — his overbet rule makes every river bet big, so his big-bet range IS his betting range and the size discount is exactly zero), and for Donald when his priced equity clears need by 10 points (v1.8.341: his small bets are the monsters — second pair wins 4% vs his small-bet range and 49% vs his big-bet range — so his big bet is a weaker slice, not a stronger one), and for the Bully and the Gambler when their priced equity clears need by 10 points (v1.8.342: tourney mode, same friendly-sizing mechanism — the Bully\'s wet-board top pairs clear need by only 0.5-0.6 points on the size-adjusted truth, the thinnest flips in this arc, confirmed at 100 reps): heads-up the Maniac bets every top pair, so a 0.75x bet is not value-only (v1.8.270 corrects the v1.8.264 veto, whose ~18% came from a 22-holding sample that omitted the worse-pair mass)');
-  ok(src.indexOf("var pricedEscape = (riverBetPriced || betRangePriced || multiBetPriced) && tell && tell.size !== 'overbet' && adjEq > need2 + 0.10;") !== -1,
-    'the escape fires only on a betting-range price, never on an overbet: a >1.2x bet is outside every bot\'s normal sizing (Rock bets 0.55x), so a 2x shove keeps the guard — the bypass-overbet spot still folds (v1.8.288; the multiway betting-range price joins the escape in v1.8.301, same rule, still never on an overbet)');
+  ok(src.indexOf("var pricedEscape = (riverBetPriced || betRangePriced || multiBetPriced) && tell && tell.size !== 'overbet' &&") !== -1 &&
+     src.indexOf("(bigEq != null && table.street === 'river' ? bigEq > need2 + 0.03 : adjEq > need2 + 0.10);") !== -1,
+    'the escape fires only on a betting-range price, never on an overbet: a >1.2x bet is outside every bot\'s normal sizing (Rock bets 0.55x), so a 2x shove keeps the guard — the bypass-overbet spot still folds (v1.8.288; the multiway betting-range price joins the escape in v1.8.301, same rule, still never on an overbet). The size guard is unchanged in v1.8.346; only the price it reads changes — the big-slice price with a 0.03 margin on the river, falling back to the all-bet price with the old 0.10 margin off-river or when the big slice is null');
   ok(src.indexOf('even loose players rarely bluff the river with air') !== -1,
     'the river fold message says why it applies to loose players too, not just tight ones (v1.8.264)');
   ok(labSrc.indexOf("name: 'thirdpair-vs-maniac-river-call'") !== -1 &&
@@ -1066,8 +1067,8 @@ console.log('\n87. v1.8.270: river one-pair hands are priced vs the betting rang
      src.indexOf('!V.archetype.neverRaise') !== -1,
     'the analytic price applies only to generic-rule villains: Alice/Amogh/Donald/Nathan have custom river logic and Rohan/Station never raise, so their river bets are not the generic rule (v1.8.270)');
   ok(src.indexOf('var loneRiverPriced = riverBetPriced') !== -1 &&
-     src.indexOf('villainFirstRiverAggro(vIdx) && adjEq > need2') !== -1,
-    'the big-bet veto stands down only for a lone river bet whose betting-range price clears need — a turn bet before the river bet keeps the veto (v1.8.270)');
+     src.indexOf('villainFirstRiverAggro(vIdx) && (bigEq != null ? bigEq > need2 : adjEq > need2)') !== -1,
+    'the big-bet veto stands down only for a lone river bet whose price clears need — a turn bet before the river bet keeps the veto (v1.8.270). The price it reads is now the big-slice price on the river (v1.8.346), falling back to the all-bet price when the big slice is null');
   ok(src.indexOf('bluffy <= 0.55 && !riverBetPriced') !== -1,
     'the +0.03 river prior is zeroed for betting-range-priced spots: the under-bluffing is already in the price, and keeping it kept second pair vs LAG 200 a fold (v1.8.270)');
   ok(labSrc.indexOf("name: 'toppair-river-vs-rock-fold'") !== -1 &&
@@ -1476,10 +1477,10 @@ console.log('\n115. v1.8.328: river-large tight folds quote the price with the s
 {
   ok(appSrc.indexOf("} else if (tightBigBet && tell && table.street === 'river' && tell.size === 'large') {") !== -1 &&
      appSrc.indexOf("but a large bet on the river from a tight player is a much stronger slice than his average bet, so that") !== -1,
-    'a tight player\'s large (0.8–1.2x pot) river bet folds with the price quoted and the size tell — v1.8.321 covered only overbets, so a priced river-large fold in the bare window (adjEq in (need+0.03, need+0.10]) folded with no numbers at all: top pair AQ vs the Rock\'s 0.85x-pot river bet quotes 36% vs a 31% need and folded bare (hidden_files/river-large-hunt-probe.js). The caveat uses the same \'overstates your chances here\' phrase the lab\'s quoted-vs-advice check already excepts, and the new lab spot toppair-river-large-vs-rock-fold pins it with expectWord (v1.8.328)');
-  ok(labSrc.indexOf("name: 'toppair-river-large-vs-rock-fold'") !== -1 &&
-     labSrc.indexOf("expectWord: 'overstates your chances here'") !== -1,
-    'the lab gains the river-large spot: top pair AQ vs the Rock\'s large river bet folds quoting 36% vs a 31% need (seeded eq 36.4%), with the caveat as the required word — the spot needs a flop-bet in the timeline, because a river-only timeline makes villainFirstRiverAggro true and the coach calls instead (loneRiverPriced)');
+    'a tight player\'s large (0.8–1.2x pot) river bet folds with the price quoted and the size tell — v1.8.321 covered only overbets, so a priced river-large fold in the bare window (adjEq in (need+0.03, need+0.10]) folded with no numbers at all (hidden_files/river-large-hunt-probe.js). The branch and its caveat survive in code, but the v1.8.328 pin cell now calls: top pair AQ vs the Rock\'s 0.85x river bet quotes 36% vs a 31% need and the big-slice pricedEscape rescues it (v1.8.346), so the \'overstates your chances here\' phrase is now pinned by the river-big-value fold spots instead (v1.8.328)');
+  ok(labSrc.indexOf("name: 'toppair-river-large-vs-rock-call'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-river-large-vs-rock-fold'") === -1,
+    'the lab spot flips fold -> call: top pair AQ vs the Rock\'s large river bet calls quoting 36% vs a 31% need (seeded big-range eq 100% — hidden_files/rock-big-verify-probe.js, 30 and 100 reps: Rock\'s large bucket weighs 0.0007-0.0009 and hero wins all of it, because no holding reaches madeStrength 0.74 on that board — a straight tops out at 0.72 — so his value bets cap at 0.55 x 1.15 = 0.63x and only rare bluffs/semi-bluffs ever land big; the tight guard\'s "big = stronger" premise fails on this board). The spot still needs a flop-bet in the timeline, because a river-only timeline makes villainFirstRiverAggro true and the coach calls instead (loneRiverPriced) (v1.8.346)');
 }
 
 console.log('\n116. v1.8.330: river-big-value folds quote the price, and Alice\'s big bet is a call');
@@ -1641,8 +1642,8 @@ console.log('\n126. v1.8.342: Bully and Gambler get priced-call escapes from the
      labSrc.indexOf("name: 'toppair-jack-river-overbet-vs-gambler-call'") !== -1 &&
      labSrc.indexOf("name: 'toppair-river-overbet-vs-gambler-call-wet'") !== -1 &&
      labSrc.indexOf("name: 'toppair-kicker-river-overbet-vs-gambler-call-wet'") !== -1 &&
-     labSrc.indexOf("name: 'thirdpair-river-bigbet-vs-gambler-fold'") !== -1,
-    'the lab pins twelve Bully/Gambler big-bet cells in tourney mode: Bully top pair calls quoting 57%/54%/52% on Q7259 and 56%/55% on the wet board, second pair still folds quoting 37% vs a 29% need; Gambler top pair calls quoting 63%/62%/59% on Q7259 and 61%/60% on the wet board, third pair still folds quoting 38% vs a 29% need (v1.8.342); gross-check coverage goes to 186 of 279 spots');
+     labSrc.indexOf("name: 'thirdpair-river-bigbet-vs-gambler-call'") !== -1,
+    'the lab pins twelve Bully/Gambler big-bet cells in tourney mode: Bully top pair calls quoting 57%/54%/52% on Q7259 and 56%/55% on the wet board, second pair still folds quoting 37% vs a 29% need; Gambler top pair calls quoting 63%/62%/59% on Q7259 and 61%/60% on the wet board, third pair now calls quoting 38% vs a 29% need — the v1.8.342 arc\'s deferred "a future size-aware price would call it", closed by the big-slice pricedEscape in v1.8.346 (size-adjusted truth 45.9%, big-slice price 46%); gross-check coverage goes to 186 of 279 spots');
 }
 
 console.log('\n127. v1.8.343: the last facing-preflop fold gets a gross check');

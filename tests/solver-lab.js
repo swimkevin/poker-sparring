@@ -23,7 +23,11 @@
 //     tier-range model, which is the wrong range for a betting-range
 //     price and runs 10-20 points high — v1.8.302; for a villain raise
 //     it is the wrong range too, and fails outright on a second-pair
-//     fold — v1.8.305);
+//     fold — v1.8.305); spots whose decision rests on the big-slice
+//     price carry grossBig instead and are recomputed with the big-range
+//     estimator at the same 10-point line (v1.8.346 — the all-bet model
+//     would false-fail a correct big-bet fold, since it prices the small
+//     bets too);
 //   - any river spot where exact enumeration says calling loses money
 //     and the coach calls anyway -> FAIL, with the EV loss reported.
 // Honesty note: river spots with a made-hand pool get EXACT equity
@@ -186,6 +190,21 @@ function isNarrowedSpot(spot) {
   return called;
 }
 function grossCheckSpot(spot, msg, v, needF, problems) {
+  if (spot.grossBig) {
+    var archB = spot.villain
+      ? w.ARCHETYPES.filter(function (a) { return a.id === spot.villain; })[0]
+      : null;
+    if (!archB) return 'no big-range model (no villain)';
+    var bigEq = EQ.estimateEquityVsBettingRangeBig(spot.hero, spot.board,
+      (typeof archB.aggression === 'number') ? archB.aggression : 0.5,
+      EQ.villainBluffy(archB), !!archB.friendly);
+    if (bigEq == null) return 'big-range model empty';
+    if (v.advice === 'call' && bigEq < needF - 0.10)
+      problems.push('gross EV failure: big-range seeded eq ' + (bigEq * 100).toFixed(1) + '% vs need ' + Math.round(needF * 100) + '% on a call');
+    if (v.advice === 'fold' && bigEq > needF + 0.10)
+      problems.push('gross EV failure: big-range seeded eq ' + (bigEq * 100).toFixed(1) + '% vs need ' + Math.round(needF * 100) + '% on a fold');
+    return 'seeded eq ' + (bigEq * 100).toFixed(1) + '% (big range)';
+  }
   var raiseGross = raiseGrossEq(spot, msg);
   var betGross = raiseGross != null ? null : bettingGrossEq(spot, msg);
   var madeGross = (raiseGross == null && betGross == null) ? madeGrossEq(spot, msg) : null;
@@ -1503,14 +1522,14 @@ var SPOTS = [
     hero: [C(12, 1), C(11, 3)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 0)],
     street: 'river', potBefore: 400, bet: 300, heroStack: 2000, nLive: 2, expect: 'fold',
     timeline: betTimeline('river', 300, 400), grossCheck: true },
-  { name: 'toppair-river-large-vs-rock-fold', kind: 'facing', villain: 'rock',
+  { name: 'toppair-river-large-vs-rock-call', kind: 'facing', villain: 'rock',
     hero: [C(12, 1), C(14, 1)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 0)],
-    street: 'river', potBefore: 400, bet: 340, heroStack: 2000, nLive: 2, expect: 'fold',
+    street: 'river', potBefore: 400, bet: 340, heroStack: 2000, nLive: 2, expect: 'call',
     timeline: [
       { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'flop', player: 0, action: 'call' },
       { t: 'action', street: 'river', player: 1, action: 'bet', bet: 340, pot: 740 }
-    ], grossCheck: true, expectWord: 'overstates your chances here' },
+    ], grossBig: true },
   { name: 'secondpair-river-bigbet-vs-maniac-fold', kind: 'facing', villain: 'maniac',
     hero: [C(7, 0), C(6, 3)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 0)],
     street: 'river', potBefore: 400, bet: 280, heroStack: 2000, nLive: 2, expect: 'fold',
@@ -1519,6 +1538,26 @@ var SPOTS = [
       { t: 'action', street: 'flop', player: 0, action: 'call' },
       { t: 'action', street: 'river', player: 1, action: 'bet', bet: 280, pot: 680 }
     ], grossCheck: true, expectWord: 'overstates your chances here' },
+  { name: 'toppair-maniac-wet-river-fold', kind: 'facing', villain: 'maniac',
+    hero: [C(12, 0), C(14, 0)], board: [C(12, 1), C(11, 1), C(7, 0), C(5, 2), C(9, 3)],
+    street: 'river', potBefore: 400, bet: 400, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: betTimeline('river', 400, 400), grossBig: true, expectWord: 'overstates your chances here' },
+  { name: 'toppair-maniac-wet-river-turnbet-fold', kind: 'facing', villain: 'maniac',
+    hero: [C(12, 0), C(14, 0)], board: [C(12, 1), C(11, 1), C(7, 0), C(5, 2), C(9, 3)],
+    street: 'river', potBefore: 500, bet: 400, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: [
+      { t: 'action', street: 'turn', player: 1, action: 'bet', bet: 50, pot: 450 },
+      { t: 'action', street: 'turn', player: 0, action: 'call' },
+      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 400, pot: 900 }
+    ], grossBig: true, expectWord: 'overstates your chances here' },
+  { name: 'toppair-maniac-dry-river-call', kind: 'facing', villain: 'maniac',
+    hero: [C(12, 1), C(14, 1)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 400, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: betTimeline('river', 400, 400), grossBig: true },
+  { name: 'secondpair-maniac-wet-river-fold', kind: 'facing', villain: 'maniac',
+    hero: [C(11, 0), C(13, 2)], board: [C(12, 1), C(11, 1), C(7, 0), C(5, 2), C(9, 3)],
+    street: 'river', potBefore: 400, bet: 400, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: betTimeline('river', 400, 400), grossBig: true, expectWord: 'overstates your chances here' },
   { name: 'toppair-river-bigbet-vs-alice-call', kind: 'facing', villain: 'alice',
     hero: [C(12, 1), C(11, 3)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 0)],
     street: 'river', potBefore: 400, bet: 480, heroStack: 2000, nLive: 2, expect: 'call',
@@ -1759,14 +1798,14 @@ var SPOTS = [
       { t: 'action', street: 'flop', player: 0, action: 'call' },
       { t: 'action', street: 'river', player: 1, action: 'bet', bet: 560, pot: 960 }
     ], grossCheck: true, expectWord: 'bets on the river' },
-  { name: 'thirdpair-river-bigbet-vs-gambler-fold', kind: 'facing', villain: 'gambler',
+  { name: 'thirdpair-river-bigbet-vs-gambler-call', kind: 'facing', villain: 'gambler',
     hero: [C(9, 0), C(4, 0)], board: Q7259, mode: 'tourney',
-    street: 'river', potBefore: 400, bet: 280, heroStack: 2000, nLive: 2, expect: 'fold',
+    street: 'river', potBefore: 400, bet: 280, heroStack: 2000, nLive: 2, expect: 'call',
     timeline: [
       { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'flop', player: 0, action: 'call' },
       { t: 'action', street: 'river', player: 1, action: 'bet', bet: 280, pot: 680 }
-    ], grossCheck: true, expectWord: 'overstates your chances here' },
+    ], grossBig: true },
   { name: 'overpair-river-vs-rock-call', kind: 'facing', villain: 'rock',
     hero: [C(13, 1), C(13, 3)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 0)],
     street: 'river', potBefore: 400, bet: 300, heroStack: 2000, nLive: 2, expect: 'call',
@@ -1904,7 +1943,7 @@ setTimeout(function () {
       var overbetCaveat = /overstates your chances here/.test(msg);
       if (pct != null && v.advice === 'fold' && pct > needF + 0.03 && !overbetCaveat)
         problems.push('quoted eq ' + Math.round(pct * 100) + '% above need ' + Math.round(needF * 100) + '% on a fold');
-      if (spot.grossCheck) evNote += (evNote ? ' | ' : '') + grossCheckSpot(spot, msg, v, needF, problems);
+      if (spot.grossCheck || spot.grossBig) evNote += (evNote ? ' | ' : '') + grossCheckSpot(spot, msg, v, needF, problems);
     }
     // Facing-raise spots carry the same gross check when flagged (v1.8.344):
     // the flag was silently ignored before, because the block above only
