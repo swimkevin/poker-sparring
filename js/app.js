@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.347';
+  var APP_VERSION = '1.8.348';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -2759,6 +2759,7 @@
       var vAggrB = (typeof V.archetype.aggression === 'number') ? V.archetype.aggression : 0.5;
       bigEq = estimateEquityVsBettingRangeBig(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly));
     }
+    var bigPriced = bigEq != null && tell && tell.size !== 'overbet';
 
     var veto = riverMonsterVeto(c);
     var vetoMultiNote = veto && veto.multi ? ', beating everyone still in' : '';
@@ -2808,7 +2809,7 @@
     var riverBigValue = table.street === 'river' && tell && tell.unit === 'pot' &&
       tell.ratio >= 0.7 && onePairOrLess && hc !== 'nut';
     var loneRiverPriced = riverBetPriced && table.street === 'river' &&
-      villainFirstRiverAggro(vIdx) && (bigEq != null ? bigEq > need2 : adjEq > need2);
+      villainFirstRiverAggro(vIdx) && (bigPriced ? bigEq > need2 : adjEq > need2);
     var pricedEscape = (riverBetPriced || betRangePriced || multiBetPriced) && tell && tell.size !== 'overbet' &&
       (bigEq != null && table.street === 'river' ? bigEq > need2 + 0.03 : adjEq > need2 + 0.10);
     var alicePricedCall = table.street === 'river' && riverBigValue && V && V.archetype && V.archetype.id === 'alice' && riverBetPriced && adjEq > need2 + 0.03 + tourneyRiskPremium(effBB);
@@ -2824,7 +2825,9 @@
         : (riverBetPriced || multiBetPriced) ? 'bets on the river'
         : 'bets on the ' + table.street;
       if (adjEq <= need2 + 0.03) {
-        guardPriced = ' You win about ' + pct(adjEq) + ' against every hand ' + vName + ' ' + guardSource + ' — calling ' + fmt(toCall) + ' to win ' + fmt(pot) + ' needs ' + pct(need2) + '.';
+        guardPriced = bigEq != null && tell.size !== 'overbet'
+          ? ' You win about ' + pct(bigEq) + ' against the big bets ' + vName + ' makes on the river — calling ' + fmt(toCall) + ' to win ' + fmt(pot) + ' needs ' + pct(need2) + '.'
+          : ' You win about ' + pct(adjEq) + ' against every hand ' + vName + ' ' + guardSource + ' — calling ' + fmt(toCall) + ' to win ' + fmt(pot) + ' needs ' + pct(need2) + '.';
       } else if (tightBigBet && tell && tell.size === 'overbet') {
         guardPriced = ' You win about ' + pct(adjEq) + ' against every hand ' + vName + ' ' + guardSource + ' — but an overbet this big is a much stronger slice than his average bet, so that ' + pct(adjEq) + ' overstates your chances here. Calling ' + fmt(toCall) + ' to win ' + fmt(pot) + ' needs ' + pct(need2) + '.';
       } else if (tightBigBet && tell && table.street === 'river' && tell.size === 'large') {
@@ -2918,6 +2921,7 @@
     var rp2 = tourneyRiskPremium(effBB);
     var appliedAdjust = (riverBetPriced || betRangePriced || multiBetPriced) ? 0 : rangeAdjust;
     var threshold = need2 + appliedAdjust + rp2;
+    var decEq = bigPriced ? bigEq : adjEq;
 
     var riverPrior = (table.street === 'river' && bluffy <= 0.55 && !riverBetPriced && !multiBetPriced) ? 0.03 : 0;
     threshold += riverPrior;
@@ -2934,6 +2938,7 @@
     if (diluted) eqSource = eqSource + ', beating everyone still in';
     if (riverBetPriced && raisePriced) eqSource = 'against every hand ' + vName + ' raises with on the river, weighted by how often he raises it';
     else if (betRangePriced && raisePriced) eqSource = 'against every hand ' + vName + ' raises with on the ' + table.street + ', weighted by how often he raises it';
+    else if (riverBetPriced && bigPriced) eqSource = 'against the big bets ' + vName + ' makes on the river, weighted by how often he makes them';
     else if (riverBetPriced) eqSource = 'against every hand ' + vName + ' bets on the river, weighted by how often he bets it';
     else if (betRangePriced) eqSource = 'against every hand ' + vName + ' bets on the ' + table.street + ', weighted by how often he bets it';
     else if (multiBetPriced) eqSource = 'simulated ' + (multiBetCustom ? '6,000' : '24,000') + '× against every hand ' + vName + ' bets on the ' + table.street + ', weighted by how often he bets it, beating everyone still in';
@@ -2944,7 +2949,7 @@
       (strongAdj ? ', <b>' + pct(threshold) + '</b> vs ' + vName + '\'s strong range' : '') +
       (rp2 > 0 ? ' (a bit more in tournaments)' : '') +
       (riverPrior > 0 ? ' (rivers are under-bluffed)' : '') +
-      '. You win about <b>' + pct(adjEq) + '</b>' +
+      '. You win about <b>' + pct(decEq) + '</b>' +
       ' (' + eqSource + '). ' +
       riskPremiumNote(rp2) + (narrowedByCall ? narrowedClause : '') +
       (madePriced ? (hc === 'air' ? ' With no pair, you only win when he is bluffing — and most of his bets are made hands. ' : (riverBetPriced || betRangePriced) ? (raisePriced ? ' That counts the weaker pairs and bluffs he raises with too — not just his best hands. ' : ' That counts the weaker pairs and bluffs he bets too — not just his best hands. ') : hc === 'secondpair' ? ' Second pair is usually behind the top-pair hands he bets with — only his bluffs and worse pairs pay it off. ' : ' Less than top pair mostly loses to the made hands he bets — only his bluffs and worse pairs pay it off. ') : '');
@@ -2953,18 +2958,19 @@
       ? " Bluff-catching = calling hoping they're bluffing — only works vs bluffers."
       : '';
     var callMargin = (betRangePriced && anyDraw) ? 0 : 0.03;
-    if (adjEq > threshold + callMargin)
+    var callBar = bigPriced && loneRiverPriced ? threshold : threshold + callMargin;
+    if (decEq > callBar)
       return mkVerdict('call', 'strong', mathLine + 'The math says <b>call</b>.',
         'Calling when you win often enough is how winning poker works.');
-    if (bluffy > 0.5 && hc !== 'air' && !madePriced && !narrowedByCall && !diluted && adjEq > threshold - 0.10)
+    if (bluffy > 0.5 && hc !== 'air' && !madePriced && !narrowedByCall && !diluted && decEq > threshold - 0.10)
       return mkVerdict('call', 'marginal',
         mathLine + 'Close — but ' + vName + ' bluffs a lot, so lean <b>call</b>.',
         'Against heavy bluffers, call lighter: their range holds more air than usual.');
-    if (debit > 0 && adjEq <= threshold)
+    if (debit > 0 && decEq <= threshold)
       return mkVerdict('fold', 'strong',
         mathLine + 'Math says <b>fold</b> — and even hitting might not win: you could make your hand and still lose to a better one.' + bluffCatchNote,
         'Non-nut draws against tight ranges are trap hands: hitting can still lose.');
-    return mkVerdict('fold', adjEq > threshold - 0.06 ? 'marginal' : 'strong',
+    return mkVerdict('fold', decEq > threshold - 0.06 ? 'marginal' : 'strong',
       mathLine + 'Math says <b>fold</b>.' + bluffCatchNote,
       'Folding when the price is wrong is a skill — most money is saved, not won.');
   }

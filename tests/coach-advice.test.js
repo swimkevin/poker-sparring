@@ -250,10 +250,11 @@ setTimeout(function () {
     // The big-slice price rescues priced calls from the river guards
     // (v1.8.346): the guard's priced escape now reads the big-bet slice
     // instead of the all-bet average, so top pair vs the Rock's 0.85x river
-    // bet calls quoting 36% vs a 31% need — his big bets on a board where
-    // no holding reaches madeStrength 0.74 are only rare bluffs
-    // (hidden_files/rock-big-verify-probe.js: large bucket 0.0007-0.0009,
-    // hero wins 100% of it at 30 and 100 reps). The flop-bet timeline
+    // bet calls — his big bets on a board where no holding reaches
+    // madeStrength 0.74 are only rare bluffs (hidden_files/rock-big-verify-probe.js:
+    // large bucket 0.0007-0.0009, hero wins 100% of it at 30 and 100 reps).
+    // In v1.8.348 the decision itself reads the big-slice price, so the
+    // call quotes 100%, not the 36% all-bet price. The flop-bet timeline
     // matters: a river-only timeline would call via loneRiverPriced instead.
     var rockBigCall = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 1 }], 'rock', 'river', 340, 740,
       [{ r: 12, s: 2 }, { r: 7, s: 1 }, { r: 2, s: 0 }, { r: 5, s: 3 }, { r: 9, s: 0 }], 2000, 2000,
@@ -262,14 +263,14 @@ setTimeout(function () {
        { t: 'action', street: 'river', player: 1, action: 'bet', bet: 340, pot: 740 }], 2);
     ok(!rockBigCall.error, 'rock big-bet call verdict has no error' + (rockBigCall.error ? ' (' + rockBigCall.error + ')' : ''));
     ok(rockBigCall.advice === 'call', 'top pair vs the Rock\'s 0.85x river bet calls on the big-slice price (got ' + rockBigCall.advice + ')');
-    ok(stripAdvice(rockBigCall.html).indexOf('You win about 36%') !== -1, 'rock big-bet call quotes the 36% all-bet price (got: ' + stripAdvice(rockBigCall.html) + ')');
+    ok(stripAdvice(rockBigCall.html).indexOf('You win about 100%') !== -1, 'rock big-bet call quotes the 100% big-slice price (got: ' + stripAdvice(rockBigCall.html) + ')');
     // The same escape closes the v1.8.342 arc's deferred cell: third pair
-    // vs the Gambler's 0.7x river bet calls quoting 38% vs a 29% need —
-    // the 342 changelog called it a +16.7-point -EV fold "a future
-    // size-aware price would call", and the big-slice price reads 46%
-    // against a 45.9% size-truth probe. The old gamblerPricedCall gate
-    // (38% < 29% + 0.10) still fails, so the call must come from the
-    // big-slice pricedEscape.
+    // vs the Gambler's 0.7x river bet calls — the 342 changelog called it a
+    // +16.7-point -EV fold "a future size-aware price would call", and the
+    // big-slice price reads 46% against a 45.9% size-truth probe. The old
+    // gamblerPricedCall gate (38% < 29% + 0.10) still fails, so the call
+    // must come from the big-slice pricedEscape. In v1.8.348 the call
+    // quotes the 46% big-slice price, not the 38% all-bet price.
     var gamblerBigCall = postflopVerdict([{ r: 9, s: 0 }, { r: 4, s: 0 }], 'gambler', 'river', 280, 680,
       [{ r: 12, s: 2 }, { r: 7, s: 1 }, { r: 2, s: 0 }, { r: 5, s: 3 }, { r: 9, s: 1 }], 2000, 2000,
       [{ t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
@@ -277,7 +278,7 @@ setTimeout(function () {
        { t: 'action', street: 'river', player: 1, action: 'bet', bet: 280, pot: 680 }], 2);
     ok(!gamblerBigCall.error, 'gambler big-bet call verdict has no error' + (gamblerBigCall.error ? ' (' + gamblerBigCall.error + ')' : ''));
     ok(gamblerBigCall.advice === 'call', 'third pair vs the Gambler\'s 0.7x river bet calls on the big-slice price (got ' + gamblerBigCall.advice + ')');
-    ok(stripAdvice(gamblerBigCall.html).indexOf('You win about 38%') !== -1, 'gambler big-bet call quotes the 38% all-bet price (got: ' + stripAdvice(gamblerBigCall.html) + ')');
+    ok(stripAdvice(gamblerBigCall.html).indexOf('You win about 46%') !== -1, 'gambler big-bet call quotes the 46% big-slice price (got: ' + stripAdvice(gamblerBigCall.html) + ')');
     // The flagship fold the escape does NOT rescue (v1.8.346): top pair on
     // the wet QJ759 board vs the Maniac's 1.0x river bet still folds — the
     // big-slice price reads 24% vs a 33% need, so neither the zero-margin
@@ -1082,7 +1083,8 @@ setTimeout(function () {
     var riverTopRock = postflopVerdict([{ r: 12, s: 0 }, { r: 11, s: 0 }], 'rock', 'river', 300, 400,
       weakRiverBoard, 2000, 2000,
       [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 300, pot: 700 }], 2);
-    ok(riverTopRock.advice === 'fold', 'top pair folds the Rock 0.75x river bet — real-bot truth 31.6% vs a 30% need, below the 33% call line (v1.8.324: the old "64%" was the old inflated quote; the faithful estimator quotes 32%) (got ' + riverTopRock.advice + ')');
+    ok(riverTopRock.advice === 'call', 'top pair calls the Rock 0.75x river bet — the all-bet truth is 31.6% vs a 30% need, but the big-slice price is 100%: his big bets on this board are only rare bluffs (v1.8.348 re-decides the v1.8.324 fold) (got ' + riverTopRock.advice + ')');
+    ok(stripAdvice(riverTopRock.html).indexOf('You win about 100%') !== -1, 'rock 0.75x call quotes the 100% big-slice price (got: ' + stripAdvice(riverTopRock.html) + ')');
     var riverOverRock = postflopVerdict([{ r: 13, s: 1 }, { r: 13, s: 3 }], 'rock', 'river', 300, 400,
       weakRiverBoard, 2000, 2000,
       [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 300, pot: 700 }], 2);
@@ -1544,8 +1546,8 @@ setTimeout(function () {
         'bottom two pair on the 772 river vs the Rock folds quoting 7-19% (exact 13%; the tier price quoted 39% and called)');
       var two772RockPot = postflopVerdict([{ r: 5, s: 1 }, { r: 2, s: 2 }], 'rock', 'river', 400, 400, R772, 2000, 2000,
         [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 400, pot: 800 }], 2);
-      ok(two772RockPot.advice === 'fold' && quotedEq(two772RockPot) >= 7 && quotedEq(two772RockPot) <= 19,
-        'bottom two pair on the 772 river vs the Rock pot-sized bet folds quoting 7-19% (exact 13%; the tier price quoted 56% and called)');
+      ok(two772RockPot.advice === 'fold' && quotedEq(two772RockPot) >= 5 && quotedEq(two772RockPot) <= 19,
+        'bottom two pair on the 772 river vs the Rock pot-sized bet folds quoting 5-19% (big-slice exact 6%; the all-bet exact is 7% and the tier price quoted 56% and called — v1.8.348: the decision reads the big slice, and his big bets on a paired board are boats)');
       var RWET3 = [{ r: 12, s: 2 }, { r: 11, s: 2 }, { r: 7, s: 2 }, { r: 5, s: 1 }, { r: 2, s: 3 }];
       var secondManiac = postflopVerdict([{ r: 14, s: 2 }, { r: 5, s: 0 }], 'maniac', 'river', 100, 185, RWET3, 2000, 2000,
         [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 100, pot: 285 }], 2);
@@ -1565,8 +1567,8 @@ setTimeout(function () {
         'two pair QJ on the wet QJ7 river vs the Rock calls quoting 30-33% (estimator 32%, truth 32.3%; v1.8.324: the old "exact 46%" was the old model\'s figure; v1.8.329 moves the quote 34% -> 32% onto truth)');
       var setWetRockPot = postflopVerdict([{ r: 7, s: 1 }, { r: 7, s: 3 }], 'rock', 'river', 400, 400, RWET, 2000, 2000,
         [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 400, pot: 800 }], 2);
-      ok(setWetRockPot.advice === 'call' && quotedEq(setWetRockPot) >= 42 && quotedEq(setWetRockPot) <= 46,
-        'set on the wet QJ7 river vs the Rock pot-sized bet calls quoting 42-46% (estimator 44%, truth 43.6%; v1.8.324: the old "exact 57%" was the old model\'s figure — the wet-board residual the ramp left (46.6% -> 43.5%) is closed, and v1.8.329 moves the quote to 44% onto truth)');
+      ok(setWetRockPot.advice === 'fold' && quotedEq(setWetRockPot) >= 7 && quotedEq(setWetRockPot) <= 9,
+        'set on the wet QJ7 river vs the Rock pot-sized bet folds quoting 7-9% (big-slice estimator 8%, size-truth 6.9%/8.3% at 30/100 reps; the all-bet estimator 44% and truth 43.6% are the wrong price for a 1.0x bet — his big bets there are boats only, v1.8.348 re-decides the v1.8.324 call)');
       var twoDryQ2Rock = postflopVerdict([{ r: 12, s: 1 }, { r: 2, s: 2 }], 'rock', 'river', 200, 400, RDRY, 2000, 2000,
         [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 200, pot: 600 }], 2);
       ok(twoDryQ2Rock.advice === 'call' && quotedEq(twoDryQ2Rock) >= 68 && quotedEq(twoDryQ2Rock) <= 74,
