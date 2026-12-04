@@ -282,13 +282,16 @@ setTimeout(function () {
     // the wet QJ759 board vs the Maniac's 1.0x river bet still folds — the
     // big-slice price reads 24% vs a 33% need, so neither the zero-margin
     // lone-river escape nor the +0.03 priced escape fires, and the fold
-    // quotes the 64% all-bet price with the size tell.
+    // quotes the 24% big-slice price directly (v1.8.347: the all-bet 64%
+    // with the size-tell caveat is gone — the number quoted is the price
+    // the fold decided on).
     var maniacWetFold = postflopVerdict([{ r: 12, s: 0 }, { r: 14, s: 0 }], 'maniac', 'river', 400, 800,
       [{ r: 12, s: 1 }, { r: 11, s: 1 }, { r: 7, s: 0 }, { r: 5, s: 2 }, { r: 9, s: 3 }], 2000, 2000,
       [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 400, pot: 800 }], 2);
     ok(!maniacWetFold.error, 'maniac wet fold verdict has no error' + (maniacWetFold.error ? ' (' + maniacWetFold.error + ')' : ''));
     ok(maniacWetFold.advice === 'fold', 'top pair vs the Maniac\'s 1.0x wet-board river bet folds (got ' + maniacWetFold.advice + ')');
-    ok(stripAdvice(maniacWetFold.html).indexOf('overstates your chances here') !== -1, 'maniac wet fold carries the size-tell caveat (got: ' + stripAdvice(maniacWetFold.html) + ')');
+    ok(stripAdvice(maniacWetFold.html).indexOf('You win about 24%') !== -1, 'maniac wet fold quotes the 24% big-slice price (got: ' + stripAdvice(maniacWetFold.html) + ')');
+    ok(stripAdvice(maniacWetFold.html).indexOf('overstates your chances here') === -1, 'maniac wet fold no longer carries the size-tell caveat');
 
     // Trips that are the effective nuts count as the nuts (v1.8.260): top
     // trips on an unpaired, rainbow, straight-free board — no higher set,
