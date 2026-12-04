@@ -256,7 +256,7 @@ setTimeout(function () {
     // In v1.8.348 the decision itself reads the big-slice price, so the
     // call quotes 100%, not the 36% all-bet price. The flop-bet timeline
     // matters: a river-only timeline would call via loneRiverPriced instead.
-    var rockBigCall = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 1 }], 'rock', 'river', 340, 740,
+    var rockBigCall = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 1 }], 'rock', 'river', 340, 400,
       [{ r: 12, s: 2 }, { r: 7, s: 1 }, { r: 2, s: 0 }, { r: 5, s: 3 }, { r: 9, s: 0 }], 2000, 2000,
       [{ t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
        { t: 'action', street: 'flop', player: 0, action: 'call' },
@@ -271,7 +271,7 @@ setTimeout(function () {
     // gamblerPricedCall gate (38% < 29% + 0.10) still fails, so the call
     // must come from the big-slice pricedEscape. In v1.8.348 the call
     // quotes the 46% big-slice price, not the 38% all-bet price.
-    var gamblerBigCall = postflopVerdict([{ r: 9, s: 0 }, { r: 4, s: 0 }], 'gambler', 'river', 280, 680,
+    var gamblerBigCall = postflopVerdict([{ r: 9, s: 0 }, { r: 4, s: 0 }], 'gambler', 'river', 280, 400,
       [{ r: 12, s: 2 }, { r: 7, s: 1 }, { r: 2, s: 0 }, { r: 5, s: 3 }, { r: 9, s: 1 }], 2000, 2000,
       [{ t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
        { t: 'action', street: 'flop', player: 0, action: 'call' },
@@ -286,13 +286,28 @@ setTimeout(function () {
     // quotes the 24% big-slice price directly (v1.8.347: the all-bet 64%
     // with the size-tell caveat is gone — the number quoted is the price
     // the fold decided on).
-    var maniacWetFold = postflopVerdict([{ r: 12, s: 0 }, { r: 14, s: 0 }], 'maniac', 'river', 400, 800,
+    var maniacWetFold = postflopVerdict([{ r: 12, s: 0 }, { r: 14, s: 0 }], 'maniac', 'river', 400, 400,
       [{ r: 12, s: 1 }, { r: 11, s: 1 }, { r: 7, s: 0 }, { r: 5, s: 2 }, { r: 9, s: 3 }], 2000, 2000,
       [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 400, pot: 800 }], 2);
     ok(!maniacWetFold.error, 'maniac wet fold verdict has no error' + (maniacWetFold.error ? ' (' + maniacWetFold.error + ')' : ''));
     ok(maniacWetFold.advice === 'fold', 'top pair vs the Maniac\'s 1.0x wet-board river bet folds (got ' + maniacWetFold.advice + ')');
     ok(stripAdvice(maniacWetFold.html).indexOf('You win about 24%') !== -1, 'maniac wet fold quotes the 24% big-slice price (got: ' + stripAdvice(maniacWetFold.html) + ')');
     ok(stripAdvice(maniacWetFold.html).indexOf('overstates your chances here') === -1, 'maniac wet fold no longer carries the size-tell caveat');
+    // The Shark is the tight-aggressive baseline the big-slice price was
+    // never validated against (v1.8.349): a size-truth probe
+    // (hidden_files/shark-size-truth-probe.js, 30 reps/holding) puts his
+    // big bets well below need on every measured cell — top pairs win
+    // 28.9%/27.2%/25.8% on dry Q7259 and 15.6%/17.1% on wet QJ759 vs a
+    // 33.3% need, while the all-bet price reads 49-54% — so the guard
+    // correctly folds top pair to his 1.0x river bet, quoting the 28%
+    // big-slice price (estimator 28.0%, worst gap 1.4 points over the
+    // five probed cells).
+    var sharkDryFold = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 1 }], 'shark', 'river', 400, 400,
+      [{ r: 12, s: 2 }, { r: 7, s: 1 }, { r: 2, s: 0 }, { r: 5, s: 3 }, { r: 9, s: 1 }], 2000, 2000,
+      [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 400, pot: 800 }], 2);
+    ok(!sharkDryFold.error, 'shark dry fold verdict has no error' + (sharkDryFold.error ? ' (' + sharkDryFold.error + ')' : ''));
+    ok(sharkDryFold.advice === 'fold', 'top pair vs the Shark\'s 1.0x dry-board river bet folds (got ' + sharkDryFold.advice + ')');
+    ok(stripAdvice(sharkDryFold.html).indexOf('You win about 28%') !== -1, 'shark dry fold quotes the 28% big-slice price (got: ' + stripAdvice(sharkDryFold.html) + ')');
 
     // Trips that are the effective nuts count as the nuts (v1.8.260): top
     // trips on an unpaired, rainbow, straight-free board — no higher set,

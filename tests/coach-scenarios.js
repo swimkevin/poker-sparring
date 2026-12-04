@@ -1706,5 +1706,16 @@ console.log('\n130. v1.8.348: the river big-bet decision and its quote read the 
     'overbets never read the big-slice price: the estimator prices P(size >= 0.7), not the overbet slice, so the LAG/Bully/Gambler 1.4x overbet calls and the nut shove call keep their all-bet quotes (59%/57%/63%/99%) and the overbet guard behavior is exactly as in v1.8.345 (v1.8.348)');
 }
 
+console.log('\n131. v1.8.349: the Shark gets solver-lab coverage — his big bets are value-heavy');
+{
+  ok(['toppair-shark-dry-river-fold', 'toppair-shark-wet-river-fold', 'secondpair-shark-dry-river-fold'].every(function (n) {
+    return labSrc.indexOf("name: '" + n + "'") !== -1 &&
+      new RegExp("name: '" + n + "'[\\s\\S]{0,500}grossBig: true").test(labSrc);
+  }),
+    'the lab pins three Shark river folds: top pair dry (bigEq 28.0% vs a 33.3% need), top pair wet (15.1%), second pair dry (22.5%) — all 1.0x river bets, all grossBig (v1.8.349 — the Shark had zero lab spots before this, despite being the tight-aggressive baseline every player is measured against)');
+  ok(/gross-check coverage to 198 of 286 spots/.test(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8')),
+    'the changelog records the new gross-check coverage for the Shark spots (v1.8.349)');
+}
+
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
 process.exit(fail ? 1 : 0);
