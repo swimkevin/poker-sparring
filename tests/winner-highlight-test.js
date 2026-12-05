@@ -55,6 +55,7 @@ function rig(key, players, bets) {
       '; t.players[' + i + '].stack = ' + b.stack + ';');
   });
   lines.push('t._showdown();');
+  lines.push('t.onEvent = function (e) { window.__coachTestHooks.emitEvent(e); };');
   lines.push('window.__end' + key + ' = t.eventQueue.filter(function (e) { return e.t === "handEnd"; })[0];');
   s.textContent = lines.join('\n');
   d.head.appendChild(s);
@@ -77,6 +78,26 @@ function titleText() {
   var el = d.querySelector('#winner-banner .wtitle');
   return el ? el.textContent : '';
 }
+
+// Felted-modal rebuy (v1.8.352): the sweep plays a calling-station hero, so a
+// bot can shove all-in on any hand and the hero calls and loses the lot — the
+// next Next-hand click then opens the "You are felted!" modal instead of
+// dealing, and both guard loops spin until they expire with no Next-hand
+// button and no error (the game is correctly waiting on the modal, not
+// stuck). That is what killed the v1.8.350 CI run: the hero lost hand #1 to
+// a flush, clicked Next, and the modal sat unclicked for the whole 800-tick
+// guard. The guard raises in v1.8.297/306/342/343 chased the same symptom
+// without diagnosing it — the game was never slow, it was modal-blocked.
+// Click Rebuy when the modal is up and the game deals on.
+function rebuyIfFelted() {
+  var m = d.querySelector('#modal-root .modal[aria-label="You are felted!"]');
+  if (!m) return false;
+  var btns = m.querySelectorAll('button');
+  for (var i = 0; i < btns.length; i++) {
+    if (btns[i].textContent === 'Rebuy') { btns[i].click(); return true; }
+  }
+  return false;
+}
 (async function () {
   var fails = 0;
   function ok(c, m) { console.log((c ? 'ok' : 'FAIL') + ': ' + m); if (!c) fails++; }
@@ -86,6 +107,7 @@ function titleText() {
   for (var hand = 0; hand < 6 && !found; hand++) {
     var guard = 0, ended = false;
     while (!ended && guard++ < 250) {
+      if (rebuyIfFelted()) { await sleep(500); continue; }
       if ($('btn-next-hand')) { ended = true; break; }
       var st = ($('turn-status') || {}).textContent || '';
       var cc = $('btn-checkcall');
@@ -127,6 +149,7 @@ function titleText() {
   // size) so the next expiry is diagnosable instead of a bare FAIL.
   var guard2 = 0, over = false;
   while (!over && guard2++ < 800) {
+    if (rebuyIfFelted()) { await sleep(500); continue; }
     if ($('btn-next-hand')) { over = true; break; }
     var st2 = ($('turn-status') || {}).textContent || '';
     var cc2 = $('btn-checkcall');
@@ -203,6 +226,31 @@ function titleText() {
   ok(d.querySelectorAll('.seat.winner').length === 2, 'B exactly two gold rings (' +
     d.querySelectorAll('.seat.winner').length + ')');
   ok(!$('seat-0').classList.contains('winner'), 'B hero seat has no gold ring');
+
+  // Scenario C: the felted rebuy (v1.8.352 — the v1.8.350 CI failure). The
+  // hero went all-in for 100 and lost it all to Alice's aces, so the hero
+  // stack is 0 and the next Next-hand click opens the "You are felted!"
+  // modal instead of dealing. Both totals are 100 so there is no uncalled
+  // take-back to refill the hero — without that the rig would leave the
+  // hero at 500 and the modal would never appear. The guard loops use the
+  // same rebuyIfFelted helper, so this scenario pins the helper itself: if
+  // it stops clicking Rebuy, the modal stays and no new hand starts.
+  var c = rig('C', [{ name: 'You', isHero: true }, { name: 'Alice' }], [
+    { hole: qq, totalBet: 100, stack: 0 },
+    { hole: aa, totalBet: 100, stack: 500 }
+  ]);
+  await drive(c, 3, 1, 0);
+  ok(titleText() === '😤 Alice takes 200', 'C banner names Alice taking 200, got "' + titleText() + '"');
+  var nxC = $('btn-next-hand');
+  ok(!!nxC, 'C next-hand button appears after the rigged felted hand');
+  if (nxC) { nxC.click(); await sleep(250); }
+  var feltedModal = d.querySelector('#modal-root .modal[aria-label="You are felted!"]');
+  ok(!!feltedModal, 'C hero felted (stack 0) shows the felted modal instead of dealing');
+  ok(rebuyIfFelted(), 'C rebuy helper dismisses the felted modal');
+  await sleep(500);
+  ok(!d.querySelector('#modal-root .modal'), 'C modal is gone after rebuy');
+  ok(($('hand-info') || {}).textContent === 'Hand #2',
+    'C a new hand starts after rebuy (got "' + (($('hand-info') || {}).textContent || '') + '")');
   ok(errors.length === 0, 'no JS errors after rigged scenarios' + (errors.length ? ': ' + errors[0] : ''));
   console.log(fails === 0 ? 'WINNER HIGHLIGHT TEST PASSED' : 'WINNER HIGHLIGHT TEST FAILED');
   process.exit(fails ? 1 : 0);
