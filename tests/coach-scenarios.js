@@ -1717,5 +1717,12 @@ console.log('\n131. v1.8.349: the Shark gets solver-lab coverage — his big bet
     'the changelog records the new gross-check coverage for the Shark spots (v1.8.349)');
 }
 
+console.log('\n132. v1.8.354: a bluff-heavy never-raiser reads polarized, not strong');
+{
+  ok(src.indexOf("if (neverRaises && villainBluffy(A) <= 0.10) { label = 'strong'; strength = 0.85; }") !== -1 &&
+     src.indexOf("else if (neverRaises && ratio >= 0.7) { label = 'polarized'; strength = 0.7; }") !== -1,
+    'only true trappers (neverRaise and bluff <= 0.10, the v1.8.350 line) keep the strong label — a bluff-heavy never-raiser\'s big bet reads polarized, so the coach stops pricing Rohan\'s bluff-heavy range at tier 3 (his equity tier drops to his openTier, 4) and the range note reads "either a monster or a bluff" (v1.8.354)');
+}
+
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
 process.exit(fail ? 1 : 0);

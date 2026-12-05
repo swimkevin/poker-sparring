@@ -328,6 +328,24 @@ setTimeout(function () {
     ok(!rohanDryCall.error, 'rohan dry call verdict has no error' + (rohanDryCall.error ? ' (' + rohanDryCall.error + ')' : ''));
     ok(rohanDryCall.advice === 'call', 'top pair vs Rohan\'s 1.0x dry-board river bet calls (got ' + rohanDryCall.advice + ')');
     ok(stripAdvice(rohanDryCall.html).indexOf('You win about 100%') !== -1, 'rohan dry call quotes the 100% big-slice price (got: ' + stripAdvice(rohanDryCall.html) + ')');
+    // v1.8.354: estimateVillainRange labeled every neverRaise villain's
+    // bet 'strong' at 0.85 — right for Nathan the trapper (bluff 0.02),
+    // wrong for Rohan, whose big bets are bluff-heavy (same probe as
+    // v1.8.350: top pair wins 100% dry / 92.7-94.4% wet vs his large
+    // bets). A 'strong' label also priced his range at tier 3 in the
+    // verdict and the leak tracker, understating hero's equity against
+    // him. Only true trappers (neverRaise and bluff <= 0.10, the v1.8.350
+    // line) keep 'strong'; a bluff-heavy never-raiser's big bet reads
+    // 'polarized', which the range note already phrases correctly for
+    // bluffers and drops the equity tier to his openTier (4).
+    var rohanRange = H.estimateVillainRange(1);
+    ok(rohanRange.label === 'polarized', 'Rohan\'s 1.0x river bet reads polarized, not strong (got ' + rohanRange.label + ')');
+    var nathanVerdict = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 1 }], 'nathan', 'river', 400, 400,
+      [{ r: 12, s: 2 }, { r: 7, s: 1 }, { r: 2, s: 0 }, { r: 5, s: 3 }, { r: 9, s: 1 }], 2000, 2000,
+      [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 400, pot: 800 }], 2);
+    ok(!nathanVerdict.error, 'nathan verdict has no error' + (nathanVerdict.error ? ' (' + nathanVerdict.error + ')' : ''));
+    var nathanRange = H.estimateVillainRange(1);
+    ok(nathanRange.label === 'strong', 'Nathan\'s 1.0x river bet still reads strong (got ' + nathanRange.label + ')');
     // The Pro and the Nit are the tourney-only villains, and both had zero
     // solver-lab spots (v1.8.351): a size-truth probe
     // (hidden_files/overbet-truth-probe.js, 30 reps/holding) puts the

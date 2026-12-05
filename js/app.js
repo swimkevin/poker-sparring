@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.353';
+  var APP_VERSION = '1.8.354';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -1329,7 +1329,8 @@
           if (label !== 'strong') { label = 'capped'; strength = Math.min(strength, 0.45); }
         }
       } else if (t.action === 'bet' || t.action === 'raise') {
-        if (neverRaises) { label = 'strong'; strength = 0.85; }
+        if (neverRaises && villainBluffy(A) <= 0.10) { label = 'strong'; strength = 0.85; }
+        else if (neverRaises && ratio >= 0.7) { label = 'polarized'; strength = 0.7; }
         else if (ratio > 1.0) { label = 'polarized'; strength = 0.7; }
         else if (ratio >= 0.7) { label = 'strong'; strength = Math.max(strength, 0.7); }
         else if (ratio <= 0.35) {
