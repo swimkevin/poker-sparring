@@ -328,6 +328,28 @@ setTimeout(function () {
     ok(!rohanDryCall.error, 'rohan dry call verdict has no error' + (rohanDryCall.error ? ' (' + rohanDryCall.error + ')' : ''));
     ok(rohanDryCall.advice === 'call', 'top pair vs Rohan\'s 1.0x dry-board river bet calls (got ' + rohanDryCall.advice + ')');
     ok(stripAdvice(rohanDryCall.html).indexOf('You win about 100%') !== -1, 'rohan dry call quotes the 100% big-slice price (got: ' + stripAdvice(rohanDryCall.html) + ')');
+    // The Pro and the Nit are the tourney-only villains, and both had zero
+    // solver-lab spots (v1.8.351): a size-truth probe
+    // (hidden_files/overbet-truth-probe.js, 30 reps/holding) puts the
+    // Pro's big bets well below need on every measured cell — top pairs win
+    // 27.9%/27.6%/26.7% on dry Q7259 and 23.9%/24.8% on wet QJ759 vs a
+    // 33.3% need, second pair 13.3% dry — while the all-bet price reads
+    // 41–49%, so a coach that trusted the average would call five losing
+    // bets. The big-slice estimator reads them at 28.4%/27.6%/26.3% and
+    // 24.1% (worst gap 0.7 points over the six cells). The Nit's wet large
+    // bucket (weight 0.010–0.011) is monsters — top pair wins 9.5%/8.9%,
+    // estimator 6.8%/9.0% — but his dry large bucket weighs 0.001, a
+    // single bluff event reading 100%, and is NOT pinned (thin-bucket
+    // rule). The coach folds all five correctly already — no coach change
+    // in this release, just the pins.
+    H.setGameMode('tourney');
+    var proDryFold = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 1 }], 'pro', 'river', 400, 400,
+      [{ r: 12, s: 2 }, { r: 7, s: 1 }, { r: 2, s: 0 }, { r: 5, s: 3 }, { r: 9, s: 1 }], 2000, 2000,
+      [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 400, pot: 800 }], 2);
+    H.setGameMode('cash');
+    ok(!proDryFold.error, 'pro dry fold verdict has no error' + (proDryFold.error ? ' (' + proDryFold.error + ')' : ''));
+    ok(proDryFold.advice === 'fold', 'top pair vs the Pro\'s 1.0x dry-board river bet folds (got ' + proDryFold.advice + ')');
+    ok(stripAdvice(proDryFold.html).indexOf('You win about 28%') !== -1, 'pro dry fold quotes the 28% big-slice price (got: ' + stripAdvice(proDryFold.html) + ')');
 
     // Trips that are the effective nuts count as the nuts (v1.8.260): top
     // trips on an unpaired, rainbow, straight-free board — no higher set,
