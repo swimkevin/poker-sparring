@@ -1064,8 +1064,8 @@ console.log('\n87. v1.8.270: river one-pair hands are priced vs the betting rang
      src.indexOf('estimateEquityVsBettingRange(hero.hole, table.community,') !== -1,
     'river one-pair hands are priced by applying the bot\'s own bet rule to every holding, exactly enumerated — the four-player truth probe 7 measured understated every loose-villain range heads-up (QJ 46% vs 76%, KK 55% vs 79%) (v1.8.270)');
   ok(src.indexOf("['alice', 'amogh', 'donald', 'nathan'].indexOf(V.archetype.id) === -1") !== -1 &&
-     src.indexOf('!V.archetype.neverRaise') !== -1,
-    'the analytic price applies only to generic-rule villains: Alice/Amogh/Donald/Nathan have custom river logic and Rohan/Station never raise, so their river bets are not the generic rule (v1.8.270)');
+     src.indexOf('!(V.archetype.neverRaise && villainBluffy(V.archetype) <= 0.10)') !== -1,
+    'the analytic price applies only to generic-rule villains: Alice/Amogh/Donald/Nathan have custom river logic and true trappers (neverRaise and bluff <= 0.10) are excluded — Rohan is a never-raiser but not a trapper (bluff 0.68, his bluffs pass the gate), so his river bets price through the generic rule (v1.8.270, v1.8.350)');
   ok(src.indexOf('var loneRiverPriced = riverBetPriced') !== -1 &&
      src.indexOf('villainFirstRiverAggro(vIdx) && (bigPriced ? bigEq > need2 : adjEq > need2)') !== -1,
     'the big-bet veto stands down only for a lone river bet whose price clears need — a turn bet before the river bet keeps the veto (v1.8.270). The price it reads is now the big-slice price on the river (v1.8.346), falling back to the all-bet price when the big slice is null — and never the big slice on an overbet (v1.8.348)');

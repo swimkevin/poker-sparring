@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.349';
+  var APP_VERSION = '1.8.350';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -952,7 +952,7 @@
         var vIdxM = table.players.indexOf(V);
         var rangeTierOrigM = (vRange.label === 'polarized' && (vTight > 0.6 || vBluffy < 0.25)) ? 2 : (vRange.label === 'strong' ? 3 : 0);
         var narrowedM = !rangeTierOrigM && villainCalledBig(vIdxM);
-        var genericM = V.archetype && !V.archetype.neverRaise &&
+        var genericM = V.archetype && !(V.archetype.neverRaise && villainBluffy(V.archetype) <= 0.10) &&
           ['alice', 'amogh', 'donald', 'nathan'].indexOf(V.archetype.id) === -1;
         var customM = V.archetype &&
           ['alice', 'amogh', 'donald', 'nathan'].indexOf(V.archetype.id) !== -1;
@@ -979,7 +979,7 @@
           var rangeEqTierL = (vRange && vRange.label === 'polarized' && (vTight > 0.6 || vBluffy < 0.25)) ? 2 : (vRange && vRange.label === 'strong' ? 3 : 0);
           var narrowedL = !rangeEqTierL && villainCalledBig(table.players.indexOf(V));
           if (!narrowedL) {
-            var genericL = V.archetype && !V.archetype.neverRaise &&
+            var genericL = V.archetype && !(V.archetype.neverRaise && villainBluffy(V.archetype) <= 0.10) &&
               ['alice', 'amogh', 'donald', 'nathan'].indexOf(V.archetype.id) === -1;
             var customL = V.archetype &&
               ['alice', 'amogh', 'donald', 'nathan'].indexOf(V.archetype.id) !== -1;
@@ -1096,7 +1096,7 @@
       var raiseF = raiseInfoF && raiseInfoF.deep;
       var customF = V && V.archetype &&
         ['alice', 'amogh', 'donald', 'nathan'].indexOf(V.archetype.id) !== -1;
-      var genericF = V && V.archetype && !V.archetype.neverRaise && !customF;
+      var genericF = V && V.archetype && !(V.archetype.neverRaise && villainBluffy(V.archetype) <= 0.10) && !customF;
       if (V && table.street === 'river' && liveOpponents().length === 1 &&
           (hc === 'air' || hc === 'weakpair' || hc === 'secondpair' || hc === 'toppair' || hc === 'overpair' || hc === 'trips' || hc === 'twopair' || hc === 'madehand' || hc === 'nut') &&
           (genericF || customF)) {
@@ -2663,7 +2663,7 @@
     var diluted = false;
     var multiBetPriced = false;
     var multiBetCustom = false;
-    var genericBettor = V && V.archetype && !V.archetype.neverRaise &&
+    var genericBettor = V && V.archetype && !(V.archetype.neverRaise && villainBluffy(V.archetype) <= 0.10) &&
       ['alice', 'amogh', 'donald', 'nathan'].indexOf(V.archetype.id) === -1;
     var customBettor = V && V.archetype &&
       ['alice', 'amogh', 'donald', 'nathan'].indexOf(V.archetype.id) !== -1;
