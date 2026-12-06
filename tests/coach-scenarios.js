@@ -1737,5 +1737,26 @@ console.log('\n133. v1.8.356: the postflop big slice prices flop and turn big be
     'the priced escape reads the big-slice price on every street now, not only the river (v1.8.356 — the river-only condition in v1.8.346 was the last river-only piece of the guard escape)');
 }
 
+console.log('\n134. v1.8.357: the lab prices turn big bets off the big slice too');
+{
+  ok(labSrc.indexOf('EQ.estimateEquityVsBettingRangeBigPostflop(spot.hero, spot.board, aggrB, bluffB, friendlyB)') !== -1 &&
+     labSrc.indexOf('bigEq = Math.max(0, bigEq - EQ.drawRealizationDiscount(w.__coachTestHooks.handClass(spot.hero, spot.board)));') !== -1,
+    'the grossBig check uses the postflop big-range estimator on 3- and 4-card boards (v1.8.357 — the river-only estimator returns null off the river, so the turn flips had no lab price at all) and keeps the same 5-point draw realization discount the coach applies, so a draw spot\'s gross price is the realized one');
+  ok(['weakpair-vs-lag-turn-potbet-call', 'weakpair-vs-lag-wet-turn-potbet-call',
+      'weakpair-vs-shark-turn-potbet-call', 'weakpair-vs-shark-wet-turn-potbet-call',
+      'secondpair-vs-pro-turn-potbet-call', 'weakpair-vs-pro-wet-turn-potbet-call',
+      'toppair-vs-maniac-turn-potbet-call', 'toppair-vs-lag-turn-potbet-call'].every(function (n) {
+    return new RegExp("name: '" + n + "'[\\s\\S]{0,500}grossBig: true").test(labSrc);
+  }),
+    'the lab pins all eight turn flips as grossBig calls: weak pair vs the LAG dry (42.4%) and wet (43.4%), vs the Shark dry (42.6%) and wet (44.2%), second pair vs the Pro dry (43.2%), weak pair vs the Pro wet (38.7%), and the top-pair controls vs the Maniac (56.4%) and the LAG (66.9% — the gross price; the coach quotes 67%) — every one a 1.0x turn bet vs a 33% need, every one a fold on the old all-bet price (v1.8.357; the Pro spots run in tourney mode)');
+  ok(labSrc.indexOf("name: 'air-vs-lag-flop-call'") !== -1 &&
+     /name: 'air-vs-lag-flop-call'[\s\S]{0,500}grossBig: true/.test(labSrc) &&
+     labSrc.indexOf("name: 'facing-2ndpair-rock-call'") !== -1 &&
+     /name: 'facing-2ndpair-rock-call'[\s\S]{0,500}grossBig: true/.test(labSrc),
+    'the two v1.8.356 re-decisions convert to grossBig too: the air flop call is now gross-checked on the big slice (35.8% vs a 30% need) instead of the made range (20.7% vs a 20% floor — it passed by 0.7 points on the wrong price), and the Rock second-pair call on the big slice (82.1%) (v1.8.357)');
+  ok(/gross-check coverage to 214 of 302 spots/.test(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8')),
+    'the changelog records the new gross-check coverage (v1.8.357)');
+}
+
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
 process.exit(fail ? 1 : 0);
