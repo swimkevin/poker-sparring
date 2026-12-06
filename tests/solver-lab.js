@@ -30,7 +30,12 @@
 //     bets too); on flop/turn boards the postflop big-range estimator is
 //     used instead (v1.8.357), and the price keeps the 5-point draw
 //     realization discount the coach applies, so a draw spot's gross
-//     price is the realized one, matching the coach's quote;
+//     price is the realized one, matching the coach's quote; spots whose
+//     decision rests on the small-slice price carry grossSmall instead
+//     and are recomputed with the small-range estimator at the same line
+//     (v1.8.360 — the all-bet model would false-flag a correct small-bet
+//     fold, since it prices the big bets too; river spots cannot carry
+//     grossSmall, there is no small river estimator);
 //   - any river spot where exact enumeration says calling loses money
 //     and the coach calls anyway -> FAIL, with the EV loss reported.
 // Honesty note: river spots with a made-hand pool get EXACT equity
@@ -211,6 +216,24 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
     if (v.advice === 'fold' && bigEq > needF + 0.10)
       problems.push('gross EV failure: big-range seeded eq ' + (bigEq * 100).toFixed(1) + '% vs need ' + Math.round(needF * 100) + '% on a fold');
     return 'seeded eq ' + (bigEq * 100).toFixed(1) + '% (big range)';
+  }
+  if (spot.grossSmall) {
+    var archS = spot.villain
+      ? w.ARCHETYPES.filter(function (a) { return a.id === spot.villain; })[0]
+      : null;
+    if (!archS) return 'no small-range model (no villain)';
+    if (spot.board.length >= 5) return 'no small-range model (river has no small estimator)';
+    var aggrS = (typeof archS.aggression === 'number') ? archS.aggression : 0.5;
+    var bluffS = EQ.villainBluffy(archS);
+    var friendlyS = !!archS.friendly;
+    var smallEq = EQ.estimateEquityVsBettingRangeSmallPostflop(spot.hero, spot.board, aggrS, bluffS, friendlyS);
+    if (smallEq == null) return 'small-range model empty';
+    smallEq = Math.max(0, smallEq - EQ.drawRealizationDiscount(w.__coachTestHooks.handClass(spot.hero, spot.board)));
+    if (v.advice === 'call' && smallEq < needF - 0.10)
+      problems.push('gross EV failure: small-range seeded eq ' + (smallEq * 100).toFixed(1) + '% vs need ' + Math.round(needF * 100) + '% on a call');
+    if (v.advice === 'fold' && smallEq > needF + 0.10)
+      problems.push('gross EV failure: small-range seeded eq ' + (smallEq * 100).toFixed(1) + '% vs need ' + Math.round(needF * 100) + '% on a fold');
+    return 'seeded eq ' + (smallEq * 100).toFixed(1) + '% (small range)';
   }
   var raiseGross = raiseGrossEq(spot, msg);
   var betGross = raiseGross != null ? null : bettingGrossEq(spot, msg);
@@ -795,8 +818,8 @@ var SPOTS = [
     street: 'river', potBefore: 100, heroStack: 140, nLive: 2, expect: 'bet', expectSize: 67 },
   { name: 'archetype-range', kind: 'facing', villain: 'lag',
     hero: [C(7, 0), C(13, 1)], board: Q725, street: 'turn',
-    potBefore: 500, bet: 200, heroStack: 2000, nLive: 2, expect: 'call',
-    timeline: betTimeline('turn', 200, 500), expectWord: 'bets on the turn', grossCheck: true },
+    potBefore: 500, bet: 200, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: betTimeline('turn', 200, 500), expectWord: 'makes on the turn', grossSmall: true },
   { name: 'facing-2ndpair-rock-call', kind: 'facing', villain: 'rock',
     hero: [C(8, 0), C(7, 0)], board: [C(12, 2), C(7, 1), C(2, 0)], street: 'flop',
     potBefore: 100, bet: 100, heroStack: 2000, nLive: 2, expect: 'call',
@@ -1468,27 +1491,27 @@ var SPOTS = [
   { name: 'air-vs-maniac-turn-call', kind: 'facing', villain: 'maniac',
     hero: [C(14, 1), C(13, 0)], board: [C(12, 2), C(7, 2), C(2, 0), C(5, 3)],
     street: 'turn', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'call',
-    timeline: betTimeline('turn', 200, 400), grossCheck: true },
-  { name: 'air-vs-lag-turn-call', kind: 'facing', villain: 'lag',
+    timeline: betTimeline('turn', 200, 400), grossSmall: true, expectWord: 'makes on the turn' },
+  { name: 'air-vs-lag-turn-fold', kind: 'facing', villain: 'lag',
     hero: [C(14, 1), C(13, 0)], board: [C(12, 2), C(7, 2), C(2, 0), C(5, 3)],
-    street: 'turn', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'call',
-    timeline: betTimeline('turn', 200, 400), grossCheck: true },
+    street: 'turn', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: betTimeline('turn', 200, 400), grossSmall: true, expectWord: 'makes on the turn' },
   { name: 'weak-vs-maniac-flop-call', kind: 'facing', villain: 'maniac',
     hero: [C(2, 1), C(6, 0)], board: [C(12, 2), C(7, 2), C(2, 0)],
     street: 'flop', potBefore: 400, bet: 300, heroStack: 2000, nLive: 2, expect: 'call',
     timeline: betTimeline('flop', 300, 400), grossCheck: true },
-  { name: 'weak-vs-lag-flop-call', kind: 'facing', villain: 'lag',
+  { name: 'weak-vs-lag-flop-fold', kind: 'facing', villain: 'lag',
     hero: [C(2, 1), C(6, 0)], board: [C(12, 2), C(7, 2), C(2, 0)],
-    street: 'flop', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'call',
-    timeline: betTimeline('flop', 200, 400), grossCheck: true },
+    street: 'flop', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: betTimeline('flop', 200, 400), grossSmall: true, expectWord: 'makes on the flop' },
   { name: 'weak-vs-maniac-turn-call', kind: 'facing', villain: 'maniac',
     hero: [C(2, 1), C(6, 0)], board: [C(12, 2), C(7, 2), C(2, 0), C(5, 3)],
     street: 'turn', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'call',
     timeline: betTimeline('turn', 200, 400), grossCheck: true },
-  { name: 'weak-vs-lag-turn-call', kind: 'facing', villain: 'lag',
+  { name: 'weak-vs-lag-turn-fold', kind: 'facing', villain: 'lag',
     hero: [C(2, 1), C(6, 0)], board: [C(12, 2), C(7, 2), C(2, 0), C(5, 3)],
-    street: 'turn', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'call',
-    timeline: betTimeline('turn', 200, 400), grossCheck: true },
+    street: 'turn', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: betTimeline('turn', 200, 400), grossSmall: true, expectWord: 'makes on the turn' },
   { name: 'weakpair-vs-lag-turn-potbet-call', kind: 'facing', villain: 'lag',
     hero: [C(2, 3), C(14, 3)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3)],
     street: 'turn', potBefore: 400, bet: 400, heroStack: 2000, nLive: 2, expect: 'call',
@@ -1541,6 +1564,30 @@ var SPOTS = [
     hero: [C(12, 1), C(14, 1)], board: [C(12, 2), C(7, 1), C(2, 0)],
     street: 'flop', potBefore: 400, bet: 400, heroStack: 2000, nLive: 2, expect: 'call',
     timeline: betTimeline('flop', 400, 400), grossBig: true, expectWord: 'makes on the flop' },
+  { name: 'weakpair-vs-lag-turn-halfbet-fold', kind: 'facing', villain: 'lag',
+    hero: [C(2, 3), C(14, 3)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3)],
+    street: 'turn', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: betTimeline('turn', 200, 400), grossSmall: true, expectWord: 'makes on the turn' },
+  { name: 'weakpair-vs-lag-flop-halfbet-fold', kind: 'facing', villain: 'lag',
+    hero: [C(2, 3), C(14, 3)], board: [C(12, 2), C(7, 1), C(2, 0)],
+    street: 'flop', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: betTimeline('flop', 200, 400), grossSmall: true, expectWord: 'makes on the flop' },
+  { name: 'weakpair-vs-pro-turn-halfbet-fold', kind: 'facing', villain: 'pro', mode: 'tourney',
+    hero: [C(2, 3), C(14, 3)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3)],
+    street: 'turn', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: betTimeline('turn', 200, 400), grossSmall: true, expectWord: 'makes on the turn' },
+  { name: 'secondpair-vs-lag-turn-halfbet-fold', kind: 'facing', villain: 'lag',
+    hero: [C(7, 0), C(14, 0)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3)],
+    street: 'turn', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: betTimeline('turn', 200, 400), grossSmall: true, expectWord: 'makes on the turn' },
+  { name: 'secondpair-vs-lag-wet-flop-halfbet-fold', kind: 'facing', villain: 'lag',
+    hero: [C(7, 3), C(14, 2)], board: [C(12, 1), C(11, 1), C(7, 0)],
+    street: 'flop', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: betTimeline('flop', 200, 400), grossSmall: true, expectWord: 'makes on the flop' },
+  { name: 'secondpair-vs-shark-wet-flop-halfbet-call', kind: 'facing', villain: 'shark',
+    hero: [C(7, 3), C(14, 2)], board: [C(12, 1), C(11, 1), C(7, 0)],
+    street: 'flop', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: betTimeline('flop', 200, 400), grossSmall: true, expectWord: 'makes on the flop' },
   { name: 'secondpair-vs-maniac-flop-call', kind: 'facing', villain: 'maniac',
     hero: [C(7, 0), C(6, 3)], board: [C(12, 2), C(7, 2), C(2, 0)],
     street: 'flop', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'call',
@@ -1557,10 +1604,10 @@ var SPOTS = [
     hero: [C(7, 0), C(6, 3)], board: [C(12, 2), C(7, 2), C(2, 0), C(5, 3)],
     street: 'turn', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'call',
     timeline: betTimeline('turn', 200, 400), grossCheck: true },
-  { name: 'secondpair-vs-lag-turn-call', kind: 'facing', villain: 'lag',
+  { name: 'secondpair-vs-lag-turn-fold', kind: 'facing', villain: 'lag',
     hero: [C(7, 0), C(6, 3)], board: [C(12, 2), C(7, 2), C(2, 0), C(5, 3)],
-    street: 'turn', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'call',
-    timeline: betTimeline('turn', 200, 400), grossCheck: true },
+    street: 'turn', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: betTimeline('turn', 200, 400), grossSmall: true, expectWord: 'makes on the turn' },
   { name: 'secondpair-vs-rock-turn-fold', kind: 'facing', villain: 'rock',
     hero: [C(7, 0), C(6, 3)], board: [C(12, 2), C(7, 2), C(2, 0), C(5, 3)],
     street: 'turn', potBefore: 400, bet: 600, heroStack: 2000, nLive: 2, expect: 'fold',
@@ -1933,10 +1980,10 @@ var SPOTS = [
     hero: [C(2, 1), C(6, 0)], board: Q725,
     street: 'turn', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'fold',
     timeline: betTimeline('turn', 200, 400), grossCheck: true },
-  { name: 'weakpair-turn-vs-lag-small-call', kind: 'facing', villain: 'lag',
+  { name: 'weakpair-turn-vs-lag-small-fold', kind: 'facing', villain: 'lag',
     hero: [C(2, 1), C(6, 0)], board: Q725,
-    street: 'turn', potBefore: 400, bet: 75, heroStack: 2000, nLive: 2, expect: 'call',
-    timeline: betTimeline('turn', 75, 400), grossCheck: true },
+    street: 'turn', potBefore: 400, bet: 75, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: betTimeline('turn', 75, 400), grossSmall: true, expectWord: 'makes on the turn' },
   { name: 'toppair-flop-vs-rock-call', kind: 'facing', villain: 'rock',
     hero: [C(12, 1), C(11, 3)], board: [C(12, 2), C(7, 2), C(2, 0)],
     street: 'flop', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'call',

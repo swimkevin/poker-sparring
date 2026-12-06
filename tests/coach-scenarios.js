@@ -979,8 +979,8 @@ console.log('\n81. v1.8.264: a big river bet folds one pair or less from any vil
   ok(src.indexOf("if ((tightBigBet || riverBigValue) && !loneRiverPriced && !pricedEscape && !alicePricedCall && !lagPricedCall && !amoghPricedCall && !donaldPricedCall && !bullyPricedCall && !gamblerPricedCall)") !== -1,
     'the river fold joins the tight-player guard in one return, but stands down for a lone river bet priced against the betting range, and for any betting-range-priced spot whose equity clears need by 10 points (v1.8.288 equity escape), and for Alice when her priced equity clears the call line (v1.8.330: her sizing is random — a size-truth probe puts her big-bet equity at 43.8% vs 44.1% for her average bet — so her big bet carries no size tell and the 44% price vs a 35% need is a call, not a guard fold), and for the LAG when his priced equity clears need by 10 points (v1.8.340: his friendly 1.25x multiplier makes big his default size, so his big-bet range is not the value-heavy slice the guard assumes — the size-adjusted truth clears need on every measured cell), and for Amogh when his priced equity clears the call line (v1.8.341: he never bets small — his overbet rule makes every river bet big, so his big-bet range IS his betting range and the size discount is exactly zero), and for Donald when his priced equity clears need by 10 points (v1.8.341: his small bets are the monsters — second pair wins 4% vs his small-bet range and 49% vs his big-bet range — so his big bet is a weaker slice, not a stronger one), and for the Bully and the Gambler when their priced equity clears need by 10 points (v1.8.342: tourney mode, same friendly-sizing mechanism — the Bully\'s wet-board top pairs clear need by only 0.5-0.6 points on the size-adjusted truth, the thinnest flips in this arc, confirmed at 100 reps): heads-up the Maniac bets every top pair, so a 0.75x bet is not value-only (v1.8.270 corrects the v1.8.264 veto, whose ~18% came from a 22-holding sample that omitted the worse-pair mass)');
   ok(src.indexOf("var pricedEscape = (riverBetPriced || betRangePriced || multiBetPriced) && tell && tell.size !== 'overbet' &&") !== -1 &&
-     src.indexOf("(bigEq != null ? bigEq > need2 + 0.03 : adjEq > need2 + 0.10);") !== -1,
-    'the escape fires only on a betting-range price, never on an overbet: a >1.2x bet is outside every bot\'s normal sizing (Rock bets 0.55x), so a 2x shove keeps the guard — the bypass-overbet spot still folds (v1.8.288; the multiway betting-range price joins the escape in v1.8.301, same rule, still never on an overbet). The size guard is unchanged in v1.8.346; only the price it reads changes — the big-slice price with a 0.03 margin on the river, falling back to the all-bet price with the old 0.10 margin off-river or when the big slice is null. In v1.8.356 the river-only condition drops: the big-slice price with the 0.03 margin now applies on the flop and turn too (the postflop estimator prices those streets), falling back to the all-bet price with the 0.10 margin only when the big slice is null');
+     src.indexOf("(bigEq != null ? bigEq > need2 + 0.03 : smallEq != null ? smallEq > need2 + 0.03 : adjEq > need2 + 0.10);") !== -1,
+    'the escape fires only on a betting-range price, never on an overbet: a >1.2x bet is outside every bot\'s normal sizing (Rock bets 0.55x), so a 2x shove keeps the guard — the bypass-overbet spot still folds (v1.8.288; the multiway betting-range price joins the escape in v1.8.301, same rule, still never on an overbet). The size guard is unchanged in v1.8.346; only the price it reads changes — the big-slice price with a 0.03 margin on the river, falling back to the all-bet price with the old 0.10 margin off-river or when the big slice is null. In v1.8.356 the river-only condition drops: the big-slice price with the 0.03 margin now applies on the flop and turn too (the postflop estimator prices those streets), falling back to the all-bet price with the 0.10 margin only when the big slice is null. In v1.8.360 the small-slice price joins the chain at the same 0.03 margin: big, then small, then the all-bet price at 0.10 (the guard it stands down cannot fire on a small bet, since riverBigValue/tightBigBet require big bets)');
   ok(src.indexOf('even loose players rarely bluff the river with air') !== -1,
     'the river fold message says why it applies to loose players too, not just tight ones (v1.8.264)');
   ok(labSrc.indexOf("name: 'thirdpair-vs-maniac-river-call'") !== -1 &&
@@ -1000,8 +1000,8 @@ console.log('\n82. v1.8.265: air is priced vs the made hands he bets, on every s
      labSrc.indexOf("name: 'air-vs-maniac-flop-call'") !== -1 &&
      labSrc.indexOf("name: 'air-vs-lag-flop-call'") !== -1 &&
      labSrc.indexOf("name: 'air-vs-maniac-turn-call'") !== -1 &&
-     labSrc.indexOf("name: 'air-vs-lag-turn-call'") !== -1,
-    'the lab pins the air spots on flop, turn and river (v1.8.265; the flop folds are re-decided to calls in v1.8.287: the v1.8.265 "true 14.6%/12.7%" was the made-pool price, the betting-range truth is ~40%/36% and sequential EV says calling wins ~111/~29 chips; v1.8.324 re-decides the LAG flop spot back to a fold and both turn spots to calls: the generic betting-range price was overstating by up to 18 points because the estimator credited every eq-clearing holding at p=1, and the corrected real-bot truth is 30.4% flop vs LAG (below the 33% call line), 32.8% turn vs Maniac and 30.1% turn vs LAG (above the 28% line); v1.8.356 re-decides the LAG flop spot to a call again: the 30.4% was the all-bet truth and the 0.75x bet is big — the big-slice truth is 35.6%, estimator 35.8%, above the 33% line)');
+     labSrc.indexOf("name: 'air-vs-lag-turn-fold'") !== -1,
+    'the lab pins the air spots on flop, turn and river (v1.8.265; the flop folds are re-decided to calls in v1.8.287: the v1.8.265 "true 14.6%/12.7%" was the made-pool price, the betting-range truth is ~40%/36% and sequential EV says calling wins ~111/~29 chips; v1.8.324 re-decides the LAG flop spot back to a fold and both turn spots to calls: the generic betting-range price was overstating by up to 18 points because the estimator credited every eq-clearing holding at p=1, and the corrected real-bot truth is 30.4% flop vs LAG (below the 33% call line), 32.8% turn vs Maniac and 30.1% turn vs LAG (above the 28% line); v1.8.356 re-decides the LAG flop spot to a call again: the 30.4% was the all-bet truth and the 0.75x bet is big — the big-slice truth is 35.6%, estimator 35.8%, above the 33% line; v1.8.360 re-decides the LAG turn spot to a fold: the 30.1% was the all-bet truth and the 0.5x bet is small — the small-slice truth is 16.4%, estimator 17%, below the 28% line)');
 }
 
 console.log('\n83. v1.8.266: weak pair is priced vs the made hands he bets too');
@@ -1011,11 +1011,11 @@ console.log('\n83. v1.8.266: weak pair is priced vs the made hands he bets too')
   ok(src.indexOf('madePriced') !== -1 && src.indexOf('airPriced') === -1,
     'the flag is named for what it prices now, not just air (v1.8.266)');
   ok(labSrc.indexOf("name: 'weak-vs-maniac-flop-call'") !== -1 &&
-     labSrc.indexOf("name: 'weak-vs-lag-flop-call'") !== -1 &&
+     labSrc.indexOf("name: 'weak-vs-lag-flop-fold'") !== -1 &&
      labSrc.indexOf("name: 'weak-vs-maniac-turn-call'") !== -1 &&
-     labSrc.indexOf("name: 'weak-vs-lag-turn-call'") !== -1 &&
+     labSrc.indexOf("name: 'weak-vs-lag-turn-fold'") !== -1 &&
      labSrc.indexOf("name: 'secondpair-vs-maniac-flop-call'") !== -1,
-    'the lab pins the weak-pair flop calls and turn folds plus the second-pair small-bet call control (v1.8.266 spots re-decided in v1.8.274: the flop folds were the four-player truth, heads-up they call at 42%/38%; v1.8.283 re-decides the Maniac turn spot to a call: exact truth 28.3% vs a 25% need, the old fold was the hero-cards-in-the-eq1-pool flaw; v1.8.324 re-decides the LAG turn spot to a call: the corrected real-bot truth is 31.2% vs a 25% need, above the 28% call line)');
+    'the lab pins the weak-pair flop calls and turn folds plus the second-pair small-bet call control (v1.8.266 spots re-decided in v1.8.274: the flop folds were the four-player truth, heads-up they call at 42%/38%; v1.8.283 re-decides the Maniac turn spot to a call: exact truth 28.3% vs a 25% need, the old fold was the hero-cards-in-the-eq1-pool flaw; v1.8.324 re-decides the LAG turn spot to a call: the corrected real-bot truth is 31.2% vs a 25% need, above the 28% call line; v1.8.360 re-decides both LAG spots to folds: the 31.2%/29.2% were all-bet truths and the 0.5x bets are small — the small-slice truths are 16.6% turn and 18.8% flop, estimators 17%/19%, below the 28% line)');
 }
 
 console.log('\n84. v1.8.267: second pair is priced vs the made hands at least as good as it');
@@ -1030,10 +1030,10 @@ console.log('\n84. v1.8.267: second pair is priced vs the made hands at least as
   ok(labSrc.indexOf("name: 'secondpair-vs-maniac-flop-call'") !== -1 &&
      labSrc.indexOf("name: 'secondpair-vs-lag-flop-call'") !== -1 &&
      labSrc.indexOf("name: 'secondpair-vs-maniac-turn-call'") !== -1 &&
-     labSrc.indexOf("name: 'secondpair-vs-lag-turn-call'") !== -1 &&
+     labSrc.indexOf("name: 'secondpair-vs-lag-turn-fold'") !== -1 &&
      labSrc.indexOf("name: 'facing-2ndpair-rock-call'") !== -1 &&
      labSrc.indexOf("name: 'secondpair-vs-rock-turn-fold'") !== -1,
-    'the lab pins the second-pair calls at medium bets on flop and turn, the Rock small-bet call, and the Rock big-bet turn fold: the v1.8.267 folds were the four-player truth, heads-up they all call (v1.8.272); v1.8.324 re-decides the Rock flop pot-bet spot to a fold: the corrected real-bot truth is ~20% vs a 33% need, the old call was the p=1 fall-through inflating the price to ~37%; v1.8.356 re-decides it to a call: the ~20% was the all-bet truth and the 1.0x bet is big — the Rock\'s big bets are draws only (his made-hand sizes cap below 0.7x), so second pair wins ~89% of the big slice, estimator 82%, and the lab\'s own seeded tier eq is 44.1%, all above the 33% need');
+    'the lab pins the second-pair calls at medium bets on flop and turn, the Rock small-bet call, and the Rock big-bet turn fold: the v1.8.267 folds were the four-player truth, heads-up they all call (v1.8.272); v1.8.324 re-decides the Rock flop pot-bet spot to a fold: the corrected real-bot truth is ~20% vs a 33% need, the old call was the p=1 fall-through inflating the price to ~37%; v1.8.356 re-decides it to a call: the ~20% was the all-bet truth and the 1.0x bet is big — the Rock\'s big bets are draws only (his made-hand sizes cap below 0.7x), so second pair wins ~89% of the big slice, estimator 82%, and the lab\'s own seeded tier eq is 44.1%, all above the 33% need; v1.8.360 re-decides the LAG turn spot to a fold: the 39.4% was the all-bet truth and the 0.5x bet is small — the small-slice truth is 19.6%, estimator 20%, below the 28% line');
 }
 
 console.log('\n85. v1.8.268: the leak tracker prices bad-chase calls the way the coach does');
@@ -1453,7 +1453,7 @@ console.log('\n112. v1.8.324: the generic betting-range price mirrors the bot\'s
      labSrc.indexOf("name: 'air-vs-maniac-turn-call'") !== -1 &&
      labSrc.indexOf("name: 'draw-vs-rock-strongbet-call'") !== -1 &&
      labSrc.indexOf("name: 'multiway-weakpair-maniac-behind-fold'") !== -1,
-    'the lab re-decides nine spots on the corrected prices: top pair river vs the Rock calls on the big-slice price in v1.8.348 (the v1.8.324 fold rested on the all-bet truth 31.1% vs a 33% need; the big-slice truth is 100%), second pair flop vs the Rock folds (~20% vs 33%), air flop vs the LAG folds (truth 30.4% vs a 33% call line), air turn vs the Maniac/LAG and weak pair turn vs the LAG call (truths 32.8%/30.1%/31.2% vs a 28% line), the nut flush draw vs the Rock\'s strong turn bet calls (truth 37.4% raw, 32.8% realized vs 30%), and the multiway weak pair behind the Maniac folds (multiway truth 22.0% vs a 22.2% need) (v1.8.324). v1.8.356 re-decides two of the nine on the big slice: second pair flop vs the Rock calls (big-slice truth ~89%, estimator 82%) and air flop vs the LAG calls (big-slice truth 35.6%, estimator 35.8%) — both were all-bet truths measured against big bets');
+    'the lab re-decides nine spots on the corrected prices: top pair river vs the Rock calls on the big-slice price in v1.8.348 (the v1.8.324 fold rested on the all-bet truth 31.1% vs a 33% need; the big-slice truth is 100%), second pair flop vs the Rock folds (~20% vs 33%), air flop vs the LAG folds (truth 30.4% vs a 33% call line), air turn vs the Maniac/LAG and weak pair turn vs the LAG call (truths 32.8%/30.1%/31.2% vs a 28% line), the nut flush draw vs the Rock\'s strong turn bet calls (truth 37.4% raw, 32.8% realized vs 30%), and the multiway weak pair behind the Maniac folds (multiway truth 22.0% vs a 22.2% need) (v1.8.324). v1.8.356 re-decides two of the nine on the big slice: second pair flop vs the Rock calls (big-slice truth ~89%, estimator 82%) and air flop vs the LAG calls (big-slice truth 35.6%, estimator 35.8%) — both were all-bet truths measured against big bets. v1.8.360 re-decides three of the nine on the small slice: air turn vs the LAG folds (small-slice truth 16.4%, estimator 17%), weak pair turn vs the LAG folds (small-slice truth 16.6%, estimator 17%) — both were all-bet truths measured against small bets');
 }
 
 console.log('\n113. v1.8.326: the generic multiway estimator prices the bettor on multiway equity');
@@ -1688,9 +1688,9 @@ console.log('\n129. v1.8.347: guard folds quote the big-slice price, not the all
 
 console.log('\n130. v1.8.348: the river big-bet decision and its quote read the big-slice price');
 {
-  ok(appSrc.indexOf('var decEq = bigPriced ? bigEq : adjEq;') !== -1 &&
+  ok(appSrc.indexOf('var decEq = bigPriced ? bigEq : (smallPriced ? smallEq : adjEq);') !== -1 &&
      appSrc.indexOf('var bigPriced = bigEq != null && tell && tell.size !== \'overbet\';') !== -1,
-    'the downstream priced call/fold reads the decision price: decEq is the big-slice price when it exists and the bet is not an overbet, else the all-bet price (v1.8.348 — the guard escapes in v1.8.346 only stood the guard down; a priced call still folded when the all-bet price was below need, so the Rock potbet spot folded a bet it wins 100% of)');
+    'the downstream priced call/fold reads the decision price: decEq is the big-slice price when it exists and the bet is not an overbet, else the small-slice price when it exists, else the all-bet price (v1.8.348 — the guard escapes in v1.8.346 only stood the guard down; a priced call still folded when the all-bet price was below need, so the Rock potbet spot folded a bet it wins 100% of; v1.8.360 adds the small slice to the chain, same rule)');
   ok(appSrc.indexOf('var callBar = bigPriced && loneRiverPriced ? threshold : threshold + callMargin;') !== -1 &&
      appSrc.indexOf('if (decEq > callBar)') !== -1,
     'the call bar matches the escape that fired: zero margin on the lone-river path (third pair vs the Maniac, bigEq 30.7% vs a 30% need), +0.03 otherwise (v1.8.348)');
@@ -1733,8 +1733,8 @@ console.log('\n133. v1.8.356: the postflop big slice prices flop and turn big be
   ok(appSrc.indexOf('else if (betRangePriced && bigPriced) eqSource') !== -1 &&
      appSrc.indexOf('against the big bets \' + vName + \' makes on the \' + table.street + \', weighted by how often he makes them') !== -1,
     'the math line names the big-slice source on the right street (v1.8.356 — without this branch the turn math line said "against every hand he bets" while decEq was the big-slice price)');
-  ok(appSrc.indexOf("(bigEq != null ? bigEq > need2 + 0.03 : adjEq > need2 + 0.10);") !== -1,
-    'the priced escape reads the big-slice price on every street now, not only the river (v1.8.356 — the river-only condition in v1.8.346 was the last river-only piece of the guard escape)');
+  ok(appSrc.indexOf("(bigEq != null ? bigEq > need2 + 0.03 : smallEq != null ? smallEq > need2 + 0.03 : adjEq > need2 + 0.10);") !== -1,
+    'the priced escape reads the big-slice price on every street now, not only the river (v1.8.356 — the river-only condition in v1.8.346 was the last river-only piece of the guard escape; v1.8.360 adds the small-slice price at the same 0.03 margin, between the big slice and the all-bet fallback)');
 }
 
 console.log('\n134. v1.8.357: the lab prices turn big bets off the big slice too');
@@ -1768,6 +1768,37 @@ console.log('\n135. v1.8.358: the flop flips join the lab');
     'the lab pins all five flop spots as grossBig calls: weak pair vs the LAG dry (41.4%) and wet (46.6%), vs the Shark wet (44.8%), vs the Pro wet in tourney mode (37.8%), and the top-pair control vs the Maniac (59.8%) — every one a 1.0x flop bet vs a 33% need, every flip a fold on the old all-bet price (v1.8.358; the Shark dry-flop cell stays unpinned — the estimator sits exactly on the 36.3% call bar, truth 37.6%)');
   ok(/gross-check coverage to 219 of 307 spots/.test(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8')),
     'the changelog records the new gross-check coverage (v1.8.358)');
+}
+
+console.log('\n136. v1.8.360: small bets are priced off the small slice too');
+{
+  ok(src.indexOf('estimateEquityVsBettingRangeSmallPostflop(hero.hole, table.community, vAggrB') !== -1 &&
+     src.indexOf('var decEq = bigPriced ? bigEq : (smallPriced ? smallEq : adjEq);') !== -1 &&
+     src.indexOf("else if (betRangePriced && smallPriced) eqSource = 'against the small bets ' + vName + ' makes on the ' + table.street + ', weighted by how often he makes them';") !== -1,
+    'the coach prices a small flop/turn bet (tell.ratio < 0.7, not tell.size — a 0.5x bet is medium in the tell buckets) off the small-slice estimator, the decision price reads big, then small, then the all-bet price, and the quote names the small-slice source (v1.8.360; the river has no small estimator, so small river bets keep the all-bet river price)');
+  ok(src.indexOf('betEqF2 = estimateEquityVsBettingRangeSmallPostflop(hero.hole, table.community,') !== -1,
+    'the leak tracker mirrors the small slice too: folding to a small bet is priced off the small slice, so a correct fold to the LAG 0.5x turn bet no longer flags weak-fold (the all-bet price 42.7% cleared the 35% line; the small-slice price is 25.1%) (v1.8.360; no bad-chase mirror — the all-bet price only causes false negatives there, never false positives)');
+  ok(['weakpair-vs-lag-turn-halfbet-fold', 'weakpair-vs-lag-flop-halfbet-fold',
+      'weakpair-vs-pro-turn-halfbet-fold', 'secondpair-vs-lag-turn-halfbet-fold',
+      'secondpair-vs-lag-wet-flop-halfbet-fold', 'secondpair-vs-shark-wet-flop-halfbet-call'].every(function (n) {
+    return new RegExp("name: '" + n + "'[\\s\\S]{0,500}grossSmall: true").test(labSrc);
+  }),
+    'the lab pins all six small-slice spots as grossSmall: weak pair vs the LAG turn (16%) and flop (20%), vs the Pro turn in tourney mode (15%), second pair vs the LAG turn (25%) and wet flop (25%), and the Shark wet-flop call control (32%) — every one a 0.5x bet vs a 25% need, every fold a call on the old all-bet price (v1.8.360; the Shark dry-turn cell stays unpinned — the estimator sits 0.3 points over the 28% call bar, truth 27.7%)');
+  ok(labSrc.indexOf("name: 'air-vs-lag-turn-fold'") !== -1 &&
+     /name: 'air-vs-lag-turn-fold'[\s\S]{0,500}grossSmall: true/.test(labSrc) &&
+     labSrc.indexOf("name: 'weak-vs-lag-flop-fold'") !== -1 &&
+     /name: 'weak-vs-lag-flop-fold'[\s\S]{0,500}grossSmall: true/.test(labSrc) &&
+     labSrc.indexOf("name: 'weak-vs-lag-turn-fold'") !== -1 &&
+     /name: 'weak-vs-lag-turn-fold'[\s\S]{0,500}grossSmall: true/.test(labSrc) &&
+     labSrc.indexOf("name: 'secondpair-vs-lag-turn-fold'") !== -1 &&
+     /name: 'secondpair-vs-lag-turn-fold'[\s\S]{0,500}grossSmall: true/.test(labSrc) &&
+     labSrc.indexOf("name: 'weakpair-turn-vs-lag-small-fold'") !== -1 &&
+     /name: 'weakpair-turn-vs-lag-small-fold'[\s\S]{0,500}grossSmall: true/.test(labSrc) &&
+     labSrc.indexOf("name: 'air-vs-maniac-turn-call'") !== -1 &&
+     /name: 'air-vs-maniac-turn-call'[\s\S]{0,500}grossSmall: true/.test(labSrc),
+    'the v1.8.324 spots re-decide on the small slice too: ace-high (17%), weak pair flop (19%) and turn (17%), second pair turn (20%) and the 0.19x weak-pair turn (16%) all fold to the LAG now, the Maniac air turn spot stays a call (33%) — all six convert to grossSmall, since the all-bet gross would false-fail the folds and false-fail the Maniac call on the made range (v1.8.360)');
+  ok(/gross-check coverage to 225 of 313 spots/.test(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8')),
+    'the changelog records the new gross-check coverage (v1.8.360)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

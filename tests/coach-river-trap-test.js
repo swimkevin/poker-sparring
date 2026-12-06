@@ -219,8 +219,8 @@ setTimeout(function () {
   var secondPair = [{ r: 7, s: 0 }, { r: 13, s: 1 }];
   var ar = setupFacing('lag', secondPair, dryBoard, 2, 500, 200);
   console.log('  archetype-range says: ' + strip(ar.html).slice(0, 200));
-  ok(strip(ar.html).indexOf('bets on the turn') !== -1,
-    'archetype-range message names the betting range he plays — second pair is priced vs the betting range off the river now, not the tier range (v1.8.141, v1.8.272, v1.8.275)');
+  ok(strip(ar.html).indexOf('against the small bets V makes on the turn') !== -1,
+    'archetype-range message names the betting range he plays — second pair is priced vs the betting range off the river now, not the tier range (v1.8.141, v1.8.272, v1.8.275); v1.8.360: the 0.4x bet is small, so the message names the small slice of that range (20% vs a 22% need, a fold)');
   ok(strip(ar.html).indexOf('random hands') === -1,
     'archetype-range message never falls back to random hands (v1.8.141)');
 

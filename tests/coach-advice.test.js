@@ -450,6 +450,57 @@ setTimeout(function () {
     ok(sharkWeakDryFlop.advice === 'fold', 'weak pair vs the Shark\'s 1.0x dry flop bet still folds — the estimator sits exactly on the call bar (got ' + sharkWeakDryFlop.advice + ')');
     ok(stripAdvice(sharkWeakDryFlop.html).indexOf('You win about 36%') !== -1, 'shark weak-pair dry flop fold quotes the 36% big-slice price (got: ' + stripAdvice(sharkWeakDryFlop.html) + ')');
 
+    // The small slice prices small flop/turn bets too (v1.8.360): a
+    // 0.5x bet is 'medium' in the tell buckets, so the gate reads
+    // tell.ratio < 0.7, not tell.size — and the decision price is the
+    // small-slice price whenever the bet is small. The coach called
+    // these at the all-bet price (weak pair vs the LAG 0.5x turn bet:
+    // model 32%); the small-slice truth is 15.7% against a 25% need.
+    var turnSmallLead = [{ t: 'action', street: 'flop', player: 1, action: 'check' },
+      { t: 'action', street: 'flop', player: 0, action: 'check' },
+      { t: 'action', street: 'turn', player: 1, action: 'bet', bet: 200, pot: 600 }];
+    var lagWeakSmallTurn = postflopVerdict([{ r: 2, s: 3 }, { r: 14, s: 3 }], 'lag', 'turn', 200, 400,
+      q725, 2000, 2000, turnSmallLead, 2);
+    ok(!lagWeakSmallTurn.error, 'lag weak-pair small turn fold verdict has no error' + (lagWeakSmallTurn.error ? ' (' + lagWeakSmallTurn.error + ')' : ''));
+    ok(lagWeakSmallTurn.advice === 'fold', 'weak pair vs the LAG\'s 0.5x turn bet folds on the small-slice price (got ' + lagWeakSmallTurn.advice + ')');
+    ok(stripAdvice(lagWeakSmallTurn.html).indexOf('You win about 16%') !== -1, 'lag weak-pair small turn fold quotes the 16% small-slice price (got: ' + stripAdvice(lagWeakSmallTurn.html) + ')');
+    ok(stripAdvice(lagWeakSmallTurn.html).indexOf('against the small bets V makes on the turn') !== -1, 'lag weak-pair small turn fold names the small-slice source on the turn (got: ' + stripAdvice(lagWeakSmallTurn.html) + ')');
+    H.setGameMode('tourney');
+    var proWeakSmallTurn = postflopVerdict([{ r: 2, s: 3 }, { r: 14, s: 3 }], 'pro', 'turn', 200, 400,
+      q725, 2000, 2000, turnSmallLead, 2);
+    ok(proWeakSmallTurn.advice === 'fold', 'weak pair vs the Pro\'s 0.5x turn bet folds (got ' + proWeakSmallTurn.advice + ')');
+    ok(stripAdvice(proWeakSmallTurn.html).indexOf('You win about 15%') !== -1, 'pro weak-pair small turn fold quotes the 15% small-slice price (got: ' + stripAdvice(proWeakSmallTurn.html) + ')');
+    var proWeakWetSmallTurn = postflopVerdict([{ r: 5, s: 1 }, { r: 14, s: 2 }], 'pro', 'turn', 200, 400,
+      qj75, 2000, 2000, turnSmallLead, 2);
+    ok(proWeakWetSmallTurn.advice === 'fold', 'weak pair vs the Pro\'s 0.5x wet turn bet folds (got ' + proWeakWetSmallTurn.advice + ')');
+    ok(stripAdvice(proWeakWetSmallTurn.html).indexOf('You win about 16%') !== -1, 'pro weak-pair wet small turn fold quotes the 16% small-slice price (got: ' + stripAdvice(proWeakWetSmallTurn.html) + ')');
+    H.setGameMode('cash');
+    var lagSecondSmallTurn = postflopVerdict([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'lag', 'turn', 200, 400,
+      q725, 2000, 2000, turnSmallLead, 2);
+    ok(lagSecondSmallTurn.advice === 'fold', 'second pair vs the LAG\'s 0.5x turn bet folds (got ' + lagSecondSmallTurn.advice + ')');
+    ok(stripAdvice(lagSecondSmallTurn.html).indexOf('You win about 25%') !== -1, 'lag second-pair small turn fold quotes the 25% small-slice price (got: ' + stripAdvice(lagSecondSmallTurn.html) + ')');
+    var flopSmallLead = [{ t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 }];
+    var lagWeakSmallFlop = postflopVerdict([{ r: 2, s: 3 }, { r: 14, s: 3 }], 'lag', 'flop', 200, 400,
+      q72, 2000, 2000, flopSmallLead, 2);
+    ok(lagWeakSmallFlop.advice === 'fold', 'weak pair vs the LAG\'s 0.5x flop bet folds (got ' + lagWeakSmallFlop.advice + ')');
+    ok(stripAdvice(lagWeakSmallFlop.html).indexOf('You win about 20%') !== -1, 'lag weak-pair small flop fold quotes the 20% small-slice price (got: ' + stripAdvice(lagWeakSmallFlop.html) + ')');
+    var lagWeakWetSmallFlop = postflopVerdict([{ r: 7, s: 3 }, { r: 14, s: 2 }], 'lag', 'flop', 200, 400,
+      qj7, 2000, 2000, flopSmallLead, 2);
+    ok(lagWeakWetSmallFlop.advice === 'fold', 'weak pair vs the LAG\'s 0.5x wet flop bet folds (got ' + lagWeakWetSmallFlop.advice + ')');
+    ok(stripAdvice(lagWeakWetSmallFlop.html).indexOf('You win about 25%') !== -1, 'lag weak-pair wet small flop fold quotes the 25% small-slice price (got: ' + stripAdvice(lagWeakWetSmallFlop.html) + ')');
+    var sharkWeakWetSmallFlop = postflopVerdict([{ r: 7, s: 3 }, { r: 14, s: 2 }], 'shark', 'flop', 200, 400,
+      qj7, 2000, 2000, flopSmallLead, 2);
+    ok(sharkWeakWetSmallFlop.advice === 'call', 'weak pair vs the Shark\'s 0.5x wet flop bet still calls — his small bets are not weak for weak pair there (got ' + sharkWeakWetSmallFlop.advice + ')');
+    ok(stripAdvice(sharkWeakWetSmallFlop.html).indexOf('You win about 32%') !== -1, 'shark weak-pair wet small flop call quotes the 32% small-slice price (got: ' + stripAdvice(sharkWeakWetSmallFlop.html) + ')');
+    // The Shark's dry-turn weak-pair cell is a known knife-edge, not a
+    // pin: the small estimator reads 28.3% against a 28% call bar
+    // (truth 27.7%), so it stays a call by 0.3 points — recorded here
+    // as the one measured cell the wire-in does not flip.
+    var sharkWeakSmallTurn = postflopVerdict([{ r: 2, s: 3 }, { r: 14, s: 3 }], 'shark', 'turn', 200, 400,
+      q725, 2000, 2000, turnSmallLead, 2);
+    ok(sharkWeakSmallTurn.advice === 'call', 'weak pair vs the Shark\'s 0.5x turn bet still calls — the estimator sits 0.3 points over the call bar (got ' + sharkWeakSmallTurn.advice + ')');
+    ok(stripAdvice(sharkWeakSmallTurn.html).indexOf('You win about 28%') !== -1, 'shark weak-pair small turn call quotes the 28% small-slice price (got: ' + stripAdvice(sharkWeakSmallTurn.html) + ')');
+
     // Trips that are the effective nuts count as the nuts (v1.8.260): top
     // trips on an unpaired, rainbow, straight-free board — no higher set,
     // flush or straight is possible — so the coach raises for value instead
@@ -1104,7 +1155,7 @@ setTimeout(function () {
     var airTurnLag = postflopVerdict([{ r: 14, s: 1 }, { r: 13, s: 0 }], 'lag', 'turn', 200, 400,
       turnBoard, 2000, 2000,
       [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 200, pot: 600 }], 2);
-    ok(airTurnLag.advice === 'call', 'ace-high calls the LAG medium turn bet too — real-bot truth 30.1% vs a 25% need, clearing the 28% line by 2 points, a knife-edge (v1.8.324: the faithful estimator quotes 28%) (got ' + airTurnLag.advice + ')');
+    ok(airTurnLag.advice === 'fold', 'ace-high folds the LAG medium turn bet — the small-slice truth is 16.4% (estimator 17%) vs a 28% call line; the old call priced the 30.1% all-bet truth against a small bet (v1.8.360) (got ' + airTurnLag.advice + ')');
 
     // Weak pair is priced vs the villain's actual betting range off the
     // river too (v1.8.274): the pair-plus pool priced a pair of 2s at
@@ -1115,7 +1166,10 @@ setTimeout(function () {
     // wins ~28% vs the Maniac, 31.2% vs the LAG and 22.5% vs the Rock
     // (the old probe12/probe18 turn figures 26%/22%/10% were the old
     // model's). The faithful estimator lands within ~1 point of the
-    // truth on these cells.
+    // truth on these cells. v1.8.360: those are ALL-bet truths — a 0.5x
+    // bet is priced off the small slice instead, and the LAG's small
+    // slice is thin value, so weak pair folds his medium bets now
+    // (small truth 16.6% on the turn, 18.8% on the flop).
     var weakFlopBoard = [{ r: 12, s: 2 }, { r: 7, s: 2 }, { r: 2, s: 0 }];
     var weakFlopManiac = postflopVerdict([{ r: 2, s: 1 }, { r: 6, s: 0 }], 'maniac', 'flop', 300, 400,
       weakFlopBoard, 2000, 2000,
@@ -1126,7 +1180,7 @@ setTimeout(function () {
     var weakFlopLag = postflopVerdict([{ r: 2, s: 1 }, { r: 6, s: 0 }], 'lag', 'flop', 200, 400,
       weakFlopBoard, 2000, 2000,
       [{ t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 }], 2);
-    ok(weakFlopLag.advice === 'call', 'weak pair calls the LAG medium flop bet too — heads-up truth ~38% at a 25% price (got ' + weakFlopLag.advice + ')');
+    ok(weakFlopLag.advice === 'fold', 'weak pair folds the LAG medium flop bet — the small-slice truth is 18.8% (estimator 19%) vs a 28% call line; the old call priced the 29.2% all-bet truth against a small bet (v1.8.360) (got ' + weakFlopLag.advice + ')');
     var weakFlopRock = postflopVerdict([{ r: 2, s: 1 }, { r: 6, s: 0 }], 'rock', 'flop', 200, 400,
       weakFlopBoard, 2000, 2000,
       [{ t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 }], 2);
@@ -1139,7 +1193,7 @@ setTimeout(function () {
     var weakTurnLag = postflopVerdict([{ r: 2, s: 1 }, { r: 6, s: 0 }], 'lag', 'turn', 200, 400,
       weakTurnBoard, 2000, 2000,
       [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 200, pot: 600 }], 2);
-    ok(weakTurnLag.advice === 'call', 'weak pair calls the LAG medium turn bet too — real-bot truth 31.2% vs a 25% need, clearing the 28% call line (v1.8.324: the old "exact 25.0%" was the old model\'s figure; the faithful estimator quotes 30%) (got ' + weakTurnLag.advice + ')');
+    ok(weakTurnLag.advice === 'fold', 'weak pair folds the LAG medium turn bet — the small-slice truth is 16.6% (estimator 17%) vs a 28% call line; the old call priced the 31.1% all-bet truth against a small bet (v1.8.360) (got ' + weakTurnLag.advice + ')');
     var weakTurnManiacSmall = postflopVerdict([{ r: 2, s: 1 }, { r: 6, s: 0 }], 'maniac', 'turn', 100, 400,
       weakTurnBoard, 2000, 2000,
       [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 100, pot: 500 }], 2);
@@ -1157,7 +1211,10 @@ setTimeout(function () {
     // board (16.0% on the flop) — the old probe22 figures (34-58%)
     // were the old model's, and the old "truth ~36% vs the Rock" was
     // the 7d-board figure. The faithful estimator lands within ~1
-    // point of the truth on these cells.
+    // point of the truth on these cells. v1.8.360: those are ALL-bet
+    // truths — a 0.5x bet is priced off the small slice instead, and
+    // the LAG's small slice is thin value, so second pair folds his
+    // medium turn bet now (small truth 19.6%).
     var secondFlopManiac = postflopVerdict([{ r: 7, s: 0 }, { r: 6, s: 3 }], 'maniac', 'flop', 400, 400,
       weakFlopBoard, 2000, 2000,
       [{ t: 'action', street: 'flop', player: 1, action: 'bet', bet: 400, pot: 800 }], 2);
@@ -1175,7 +1232,7 @@ setTimeout(function () {
     var secondTurnLag = postflopVerdict([{ r: 7, s: 0 }, { r: 6, s: 3 }], 'lag', 'turn', 200, 400,
       weakTurnBoard, 2000, 2000,
       [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 200, pot: 600 }], 2);
-    ok(secondTurnLag.advice === 'call', 'second pair calls the LAG medium turn bet too — heads-up truth ~54% (got ' + secondTurnLag.advice + ')');
+    ok(secondTurnLag.advice === 'fold', 'second pair folds the LAG medium turn bet — the small-slice truth is 19.6% (estimator 20%) vs a 28% call line; the old call priced the 39.4% all-bet truth against a small bet (v1.8.360) (got ' + secondTurnLag.advice + ')');
     var secondTurnRock = postflopVerdict([{ r: 7, s: 0 }, { r: 6, s: 3 }], 'rock', 'turn', 200, 400,
       weakTurnBoard, 2000, 2000,
       [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 200, pot: 600 }], 2);
@@ -1503,6 +1560,10 @@ setTimeout(function () {
       // pair of 5s to the LAG's small turn bet is a weak fold (betting-
       // range eq ~35% vs need + 10 = 27%). v1.8.324: the old bad-chase flag
       // fired on the ~11-16% old quote; the corrected price is 22.5%.
+      // v1.8.360: the 5s fold is NOT a weak fold anymore — the bet is
+      // small, so the tracker prices it off the small slice (17.0% truth,
+      // estimator 17.6%) instead of the 35.2% all-bet price, and 17% is
+      // below the 27% flag line.
       // The pair-plus pool priced the first at ~19% (silent) and the tier
       // pool the second at ~55% (the flag fired, but for the wrong price).
       var leakWeakTurnRock = postflopLeak([{ r: 2, s: 1 }, { r: 6, s: 0 }], 'rock', Q725, 'turn', 400, 300, 300,
@@ -1511,8 +1572,8 @@ setTimeout(function () {
         'weak pair calling the Rock\'s big turn bet is NOT a bad chase (betting-range eq 22.5% vs a 30% need — a -7.5% call, above the 18% clear-mistake bar; v1.8.324: the old flag fired on the ~11-16% old quote, the corrected price is 22.5% truth)');
       var leakWeakTurnLagFold = postflopLeak([{ r: 9, s: 1 }, { r: 5, s: 0 }], 'lag', Q725, 'turn', 400, 100, 100,
         [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 100, pot: 500 }], 'fold');
-      ok(leakWeakTurnLagFold && leakWeakTurnLagFold.type === 'weak-fold',
-        'folding a pair of 5s to the LAG\'s small turn bet flags weak-fold (betting-range eq ~35% vs need + 10 = 27%; v1.8.324: the old "~41%" was the p=1 quote)');
+      ok(!leakWeakTurnLagFold,
+        'folding a pair of 5s to the LAG\'s small turn bet does NOT flag weak-fold (small-slice 17.0% vs a 27% flag line; the old flag priced the 35.2% all-bet truth against a small bet, v1.8.360)');
       // Every one-pair hand is priced vs the betting range off the river
       // (v1.8.275): the tier range understated top pair vs the Rock by
       // 11-14 points (53% quoted vs 67% true on the flop) and overstated
@@ -1544,13 +1605,14 @@ setTimeout(function () {
       ok(secondTurnManiac.advice === 'call' && quotedEq(secondTurnManiac) >= 41 && quotedEq(secondTurnManiac) <= 47,
         'second pair vs the Maniac\'s turn bet quotes 41-47% (estimator 44%, truth 44.8%; v1.8.324: the old 57% credited every eq-clearing hand at p=1)');
       // The tracker mirrors the estimator for second pair too (v1.8.275):
-      // folding second pair to the LAG's small turn bet still flags
-      // weak-fold (estimator ~37% vs need + 10 = 27%; v1.8.324: the old
-      // "~55%" was the p=1 quote).
+      // folding second pair to the LAG's small turn bet no longer flags
+      // weak-fold (v1.8.360): the bet is small, so the tracker prices it
+      // off the small slice (17.4% truth, estimator 18.1%) instead of the
+      // 36.7% all-bet price, and 17% is below the 27% flag line.
       var leakSecondTurnLagFold = postflopLeak([{ r: 7, s: 0 }, { r: 6, s: 3 }], 'lag', Q725, 'turn', 400, 100, 100,
         [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 100, pot: 500 }], 'fold');
-      ok(leakSecondTurnLagFold && leakSecondTurnLagFold.type === 'weak-fold',
-        'folding second pair to the LAG\'s small turn bet flags weak-fold (betting-range eq ~55% vs need + 10 = 27%)');
+      ok(!leakSecondTurnLagFold,
+        'folding second pair to the LAG\'s small turn bet does NOT flag weak-fold (small-slice 17.4% vs a 27% flag line; the old flag priced the 36.7% all-bet truth against a small bet, v1.8.360)');
       // Multiway marginal pairs are priced vs the bettor's betting range,
       // not the tier pool (v1.8.301, F8): the tier pool priced weak pair vs
       // the Maniac at 41% against a 23.1% multiway truth, and second pair
@@ -1772,8 +1834,8 @@ setTimeout(function () {
         'gutshot vs the Maniac half-pot flop bet folds quoting 20-28% (realized 24%, raw 29%; the tier price quoted 53% and called)');
       var nutTurnRock = postflopVerdict([{ r: 14, s: 2 }, { r: 13, s: 2 }], 'rock', 'turn', 200, 400, DRY_TURN, 2000, 2000,
         [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 200, pot: 600 }], 2);
-      ok(nutTurnRock.advice === 'call' && quotedEq(nutTurnRock) >= 31 && quotedEq(nutTurnRock) <= 35,
-        'nut flush draw vs the Rock half-pot turn bet calls quoting 31-35% (realized 33%, raw 38% vs a 25% need; v1.8.324: the faithful estimator prices the Rock\'s draw bluffs at the semi-bluff rate — the old 29% raw was the p=1 quote)');
+      ok(nutTurnRock.advice === 'call' && quotedEq(nutTurnRock) >= 28 && quotedEq(nutTurnRock) <= 32,
+        'nut flush draw vs the Rock half-pot turn bet calls quoting 28-32% (realized small-slice 30%, raw 35% vs a 25% need; the old 31-35% band was the realized all-bet price — the Rock\'s small bets are his value range, so the draw prices lower against them, v1.8.360)');
       var nonNutTurnBlankManiac = postflopVerdict([{ r: 8, s: 2 }, { r: 6, s: 2 }], 'maniac', 'turn', 200, 400, WET_TURN_BLANK, 2000, 2000,
         [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 200, pot: 600 }], 2);
       ok(nonNutTurnBlankManiac.advice === 'fold' && quotedEq(nonNutTurnBlankManiac) >= 16 && quotedEq(nonNutTurnBlankManiac) <= 24,
@@ -1799,6 +1861,18 @@ setTimeout(function () {
         [{ t: 'action', street: 'flop', player: 1, action: 'bet', bet: 100, pot: 500 }], 'fold');
       ok(leakNutFlopManiacFold && leakNutFlopManiacFold.type === 'weak-fold',
         'folding a nut flush draw to the Maniac small flop bet flags weak-fold (realized eq ~59% vs need + 10 = 30%)');
+      // The weak-fold flag mirrors the small slice too (v1.8.360):
+      // folding second pair to the LAG's 0.5x turn bet is NOT a leak —
+      // the small-slice price is 25.1% vs a 35% flag line — but the
+      // all-bet price (42.7%) clears it and flagged the fold. The
+      // tracker now prices small bets off the small slice, so the fold
+      // stays silent. (The NFD control above still flags: the Maniac's
+      // small bets are draws and bluffs, so the small-slice price for a
+      // draw there is 61.5% raw, 56.5% realized.)
+      var leakSecondSmallLagFold = postflopLeak([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'lag', Q725, 'turn', 600, 200, 200,
+        [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 200, pot: 600 }], 'fold');
+      ok(!leakSecondSmallLagFold,
+        'folding second pair to the LAG 0.5x turn bet does NOT flag weak-fold (small-slice 25.1% vs a 35% flag line; the all-bet 42.7% falsely flagged it)');
       // The "Didn't raise the nuts" lesson states the raise-to amount
       // (v1.8.276): it used to say "raise to about 4× their bet" with no
       // amount, while the spot line above it had the number. Calling the
