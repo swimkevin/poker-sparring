@@ -1758,5 +1758,17 @@ console.log('\n134. v1.8.357: the lab prices turn big bets off the big slice too
     'the changelog records the new gross-check coverage (v1.8.357)');
 }
 
+console.log('\n135. v1.8.358: the flop flips join the lab');
+{
+  ok(['weakpair-vs-lag-flop-potbet-call', 'weakpair-vs-shark-wet-flop-potbet-call',
+      'weakpair-vs-pro-wet-flop-potbet-call', 'weakpair-vs-lag-wet-flop-potbet-call',
+      'toppair-vs-maniac-flop-potbet-call'].every(function (n) {
+    return new RegExp("name: '" + n + "'[\\s\\S]{0,500}grossBig: true").test(labSrc);
+  }),
+    'the lab pins all five flop spots as grossBig calls: weak pair vs the LAG dry (41.4%) and wet (46.6%), vs the Shark wet (44.8%), vs the Pro wet in tourney mode (37.8%), and the top-pair control vs the Maniac (59.8%) — every one a 1.0x flop bet vs a 33% need, every flip a fold on the old all-bet price (v1.8.358; the Shark dry-flop cell stays unpinned — the estimator sits exactly on the 36.3% call bar, truth 37.6%)');
+  ok(/gross-check coverage to 219 of 307 spots/.test(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8')),
+    'the changelog records the new gross-check coverage (v1.8.358)');
+}
+
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
 process.exit(fail ? 1 : 0);
