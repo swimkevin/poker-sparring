@@ -186,6 +186,49 @@ function hand(str) {
   ok(EQ.estimateEquityVsBettingRangeBigPostflop(null, q725, 0.95, 0.55, false) === null, 'postflop big-slice estimator returns null without a hero hand');
 })();
 
+// ---------- postflop small-slice betting-range estimator (v1.8.359) ----------
+// The mirror of the big slice (v1.8.355): small bets are the thin-value
+// hands that beat weak pairs, so the coach's all-bet price overstates
+// them — weak pair vs the LAG's 0.5x turn bet calls at a 32% model
+// against a 15.7% small-slice truth. Same seeded first stage as the big
+// estimator (same seed, so P(bet) matches exactly) with the complement
+// weight: each branch's P(small | bet) is 1 minus its P(big | bet), and
+// the second stage accepts at P(bet) x P(small). Validated against the
+// same botDecide frequency-vector truth (30 reps/holding; turn exact,
+// flop seeded MC): worst gap 1.5 points over 78 pinnable turn cells and
+// 1.6 over 72 pinnable flop cells, mean 0.35 — tighter than the big
+// slice, because small buckets are heavy (no thin-bucket cells at all).
+(function () {
+  var q725 = hand('Qd 7h 2s 5c');
+  var qj75 = hand('Qh Jh 7s 5d');
+  var q72 = hand('Qd 7h 2s');
+  var qj7 = hand('Qh Jh 7s');
+  var lWeakTurn = EQ.estimateEquityVsBettingRangeSmallPostflop(hand('2c Ac'), q725, 0.80, 0.35, true);
+  ok(lWeakTurn > 0.13 && lWeakTurn < 0.19, 'postflop small-slice weak pair vs LAG on the turn ~16% (truth 15.7%, all-bet 32.5% calls a -EV bet), got ' + lWeakTurn.toFixed(3));
+  var pWeakTurn = EQ.estimateEquityVsBettingRangeSmallPostflop(hand('2c Ac'), q725, 0.65, 0.12, true);
+  ok(pWeakTurn > 0.12 && pWeakTurn < 0.18, 'postflop small-slice weak pair vs Pro on the turn ~16% (truth 15.5%), got ' + pWeakTurn.toFixed(3));
+  var pWeakWetTurn = EQ.estimateEquityVsBettingRangeSmallPostflop(hand('5h Ad'), qj75, 0.65, 0.12, true);
+  ok(pWeakWetTurn > 0.13 && pWeakWetTurn < 0.19, 'postflop small-slice weak pair vs Pro on the wet turn ~16% (truth 16.1%), got ' + pWeakWetTurn.toFixed(3));
+  var lSecondTurn = EQ.estimateEquityVsBettingRangeSmallPostflop(hand('7s As'), q725, 0.80, 0.35, true);
+  ok(lSecondTurn > 0.22 && lSecondTurn < 0.28, 'postflop small-slice second pair vs LAG on the turn ~25% (truth 23.6%), got ' + lSecondTurn.toFixed(3));
+  var mTopTurn = EQ.estimateEquityVsBettingRangeSmallPostflop(hand('Qh Ac'), q725, 0.95, 0.55, false);
+  ok(mTopTurn > 0.76 && mTopTurn < 0.82, 'postflop small-slice top pair vs Maniac on the turn ~79% (truth 79.4%: his small bets are the value hands), got ' + mTopTurn.toFixed(3));
+  var rTopTurn = EQ.estimateEquityVsBettingRangeSmallPostflop(hand('Qh Ac'), q725, 0.20, 0.02, false);
+  ok(rTopTurn > 0.55 && rTopTurn < 0.61, 'postflop small-slice top pair vs Rock on the turn ~58% (truth 58.3%: his small bets are the thin value that beats weak pairs), got ' + rTopTurn.toFixed(3));
+  var lWeakFlop = EQ.estimateEquityVsBettingRangeSmallPostflop(hand('2c Ac'), q72, 0.80, 0.35, true);
+  ok(lWeakFlop > 0.16 && lWeakFlop < 0.22, 'postflop small-slice weak pair vs LAG on the flop ~20% (truth 19.3%), got ' + lWeakFlop.toFixed(3));
+  var lWeakWetFlop = EQ.estimateEquityVsBettingRangeSmallPostflop(hand('7c Ad'), qj7, 0.80, 0.35, true);
+  ok(lWeakWetFlop > 0.22 && lWeakWetFlop < 0.28, 'postflop small-slice weak pair vs LAG on the wet flop ~25% (truth 25.3%), got ' + lWeakWetFlop.toFixed(3));
+  var sWeakWetFlop = EQ.estimateEquityVsBettingRangeSmallPostflop(hand('7c Ad'), qj7, 0.70, 0.25, false);
+  ok(sWeakWetFlop > 0.28 && sWeakWetFlop < 0.34, 'postflop small-slice weak pair vs Shark on the wet flop ~32% (truth 33.3% — his small bets are NOT weak for weak pair there, the control that stays a call), got ' + sWeakWetFlop.toFixed(3));
+  var lWeakTurn2 = EQ.estimateEquityVsBettingRangeSmallPostflop(hand('2c Ac'), q725, 0.80, 0.35, true);
+  ok(lWeakTurn === lWeakTurn2, 'postflop small-slice estimator is deterministic per hand');
+  var lAllTurn = EQ.estimateEquityVsBettingRangePostflop(hand('2c Ac'), q725, 0.80, 0.35);
+  ok(lWeakTurn < lAllTurn - 0.13, 'the small slice is far below the all-bet price for weak pair vs the LAG on the turn (all-bet ~32%, small-slice ~16%), got all ' + lAllTurn.toFixed(3) + ' vs small ' + lWeakTurn.toFixed(3));
+  ok(EQ.estimateEquityVsBettingRangeSmallPostflop(hand('Qh Ac'), hand('Qd 7h 2s 5c 9h'), 0.95, 0.55, false) === null, 'postflop small-slice estimator returns null on the river');
+  ok(EQ.estimateEquityVsBettingRangeSmallPostflop(null, q725, 0.95, 0.55, false) === null, 'postflop small-slice estimator returns null without a hero hand');
+})();
+
 // ---------- custom multiway betting-range estimator (v1.8.303) ----------
 (function () {
   var boardQ = hand('Qd 7h 2s 5c');
