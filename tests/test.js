@@ -143,6 +143,49 @@ function hand(str) {
   ok(EQ.estimateEquityVsBettingRangeBig(null, q7259, 0.95, 0.55, false) === null, 'big-slice estimator returns null without a hero hand');
 })();
 
+// ---------- postflop big-slice betting-range estimator (v1.8.355) ----------
+// The river big-slice estimator (v1.8.345) only prices 5-card boards, so
+// on the flop and turn the coach priced big bets off the all-bet average
+// — and folded +EV weak-pair calls (LAG/Shark weak pair vs a 1.0x turn
+// bet: model 30-33% folds, big-slice truth 42-44% calls) while the small
+// slice is value-heavy (LAG weak pair vs a 0.5x bet: model 32% calls,
+// small-slice truth 16%). Same branch structure as the river estimator
+// (P(bet) * P(size >= 0.7 | bet) per bot branch, friendly 1.25x capped
+// at 1.2, jitter uniform [0.85, 1.15]) layered on the postflop estimator's
+// seeded first stage (draw branches price the semi-bluff size range
+// 0.55-0.75, weak-made mixes the 0.4-0.6 value size with the 0.65 bluff
+// size). Validated against botDecide frequency-vector truth (30
+// reps/holding; turn exact, flop seeded MC): worst gap 2.0 points over
+// 64 pinnable turn cells and 2.4 over 60 pinnable flop cells, mean 0.6.
+(function () {
+  var q725 = hand('Qd 7h 2s 5c');
+  var qj75 = hand('Qh Jh 7s 5d');
+  var q72 = hand('Qd 7h 2s');
+  var qj7 = hand('Qh Jh 7s');
+  var lWeakTurn = EQ.estimateEquityVsBettingRangeBigPostflop(hand('2c Ac'), q725, 0.80, 0.35, true);
+  ok(lWeakTurn > 0.39 && lWeakTurn < 0.45, 'postflop big-slice weak pair vs LAG on the turn ~42% (truth 42.4%, all-bet 32.5% folds it), got ' + lWeakTurn.toFixed(3));
+  var sWeakTurn = EQ.estimateEquityVsBettingRangeBigPostflop(hand('2c Ac'), q725, 0.70, 0.25, false);
+  ok(sWeakTurn > 0.40 && sWeakTurn < 0.45, 'postflop big-slice weak pair vs Shark on the turn ~43% (truth 41.8%, all-bet 30.3% folds it), got ' + sWeakTurn.toFixed(3));
+  var sWeakWetTurn = EQ.estimateEquityVsBettingRangeBigPostflop(hand('5h Ad'), qj75, 0.70, 0.25, false);
+  ok(sWeakWetTurn > 0.42 && sWeakWetTurn < 0.47, 'postflop big-slice weak pair vs Shark on the wet turn ~44% (truth 43.3%, all-bet 31.4% folds it), got ' + sWeakWetTurn.toFixed(3));
+  var pSecondTurn = EQ.estimateEquityVsBettingRangeBigPostflop(hand('7s As'), q725, 0.65, 0.12, true);
+  ok(pSecondTurn > 0.40 && pSecondTurn < 0.46, 'postflop big-slice second pair vs Pro on the turn ~43% (truth 42.6%, all-bet 35.4% folds it), got ' + pSecondTurn.toFixed(3));
+  var mTopTurn = EQ.estimateEquityVsBettingRangeBigPostflop(hand('Qh Ac'), q725, 0.95, 0.55, false);
+  ok(mTopTurn > 0.53 && mTopTurn < 0.59, 'postflop big-slice top pair vs Maniac on the turn ~56% (truth 56.1%, all-bet 74.1% overstates it), got ' + mTopTurn.toFixed(3));
+  var rTopTurn = EQ.estimateEquityVsBettingRangeBigPostflop(hand('Qh Ac'), q725, 0.20, 0.02, false);
+  ok(rTopTurn > 0.84 && rTopTurn < 0.90, 'postflop big-slice top pair vs Rock on the turn ~87% (truth 86.6%: his mid size 0.55 can never reach 0.7, so only draws land big), got ' + rTopTurn.toFixed(3));
+  var lWeakFlop = EQ.estimateEquityVsBettingRangeBigPostflop(hand('2c Ac'), q72, 0.80, 0.35, true);
+  ok(lWeakFlop > 0.38 && lWeakFlop < 0.44, 'postflop big-slice weak pair vs LAG on the flop ~41% (truth 40.2%, all-bet 32.1% folds it), got ' + lWeakFlop.toFixed(3));
+  var sWeakFlop = EQ.estimateEquityVsBettingRangeBigPostflop(hand('7c Ad'), qj7, 0.70, 0.25, false);
+  ok(sWeakFlop > 0.42 && sWeakFlop < 0.47, 'postflop big-slice weak pair vs Shark on the flop ~45% (truth 44.8%, all-bet 33.6% folds it), got ' + sWeakFlop.toFixed(3));
+  var lWeakTurn2 = EQ.estimateEquityVsBettingRangeBigPostflop(hand('2c Ac'), q725, 0.80, 0.35, true);
+  ok(lWeakTurn === lWeakTurn2, 'postflop big-slice estimator is deterministic per hand');
+  var mAllTurn = EQ.estimateEquityVsBettingRangePostflop(hand('Qh Ac'), q725, 0.95, 0.55);
+  ok(mTopTurn < mAllTurn - 0.15, 'the big slice is far below the all-bet price for the Maniac on the turn too (all-bet ~74%, big-slice ~56%), got all ' + mAllTurn.toFixed(3) + ' vs big ' + mTopTurn.toFixed(3));
+  ok(EQ.estimateEquityVsBettingRangeBigPostflop(hand('Qh Ac'), hand('Qd 7h 2s 5c 9h'), 0.95, 0.55, false) === null, 'postflop big-slice estimator returns null on the river');
+  ok(EQ.estimateEquityVsBettingRangeBigPostflop(null, q725, 0.95, 0.55, false) === null, 'postflop big-slice estimator returns null without a hero hand');
+})();
+
 // ---------- custom multiway betting-range estimator (v1.8.303) ----------
 (function () {
   var boardQ = hand('Qd 7h 2s 5c');
