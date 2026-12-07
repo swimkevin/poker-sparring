@@ -337,6 +337,62 @@ function hand(str) {
   ok(EQ.estimateEquityVsBettingRangeSmall(null, q7259, rohan.ag, rohan.bl, rohan.fr, rohan.gt) === null, 'gated river small-slice estimator returns null without a hero hand');
 })();
 
+// ---------- neverRaise-gate postflop estimators (v1.8.364) ----------
+// The gate reaches the flop and turn too: the postflop estimators read
+// Rohan 6-32 points low (weak pair turn QJ75: truth 69.6% vs model
+// 37.2%; air Kc3s QJ75: truth 37.8% vs model 18.9%), because his mid
+// value never bets and his bluffs always do — the same mechanism as
+// the river gate (v1.8.363), now with the draw branches gated too
+// (semi-bluffs pass at bluffThrough, like the bot's bluff flag).
+// Validated against the Rohan postflop size-truth probe
+// (hidden_files/364-rohan-postflop-truth.log: flop seeded MC, turn
+// exact enumeration): flop worst gap 1.2 points over 36 pinnable
+// cells, turn worst gap 1.8 over 39 (mean 0.36/0.45). The over bucket
+// is empty for Rohan on every board (weight 0.000) — he never overbets
+// postflop either, so there is no overbet slice to model.
+(function () {
+  var q72 = hand('Qd 7h 2s');
+  var qj7 = hand('Qh Jh 7s');
+  var q725 = hand('Qd 7h 2s 5c');
+  var qj75 = hand('Qh Jh 7s 5d');
+  var rohan = { ag: 0.05, bl: 0.68, fr: false, gt: 1.0 };
+  var pgTopDry = EQ.estimateEquityVsBettingRangeSmallPostflop(hand('Qh Ah'), q72, rohan.ag, rohan.bl, rohan.fr, rohan.gt);
+  ok(pgTopDry > 0.84 && pgTopDry < 0.88, 'gated flop small-slice top pair vs Rohan on dry Q72 ~86% (truth 86.5%, ungated model 79.7% all-bet), got ' + pgTopDry.toFixed(3));
+  var pgSecondDry = EQ.estimateEquityVsBettingRangeSmallPostflop(hand('7s As'), q72, rohan.ag, rohan.bl, rohan.fr, rohan.gt);
+  ok(pgSecondDry > 0.78 && pgSecondDry < 0.82, 'gated flop small-slice second pair vs Rohan on dry Q72 ~80% (truth 79.9%, ungated 59.4% all-bet), got ' + pgSecondDry.toFixed(3));
+  var pgWeakDry = EQ.estimateEquityVsBettingRangeSmallPostflop(hand('2c Ac'), q72, rohan.ag, rohan.bl, rohan.fr, rohan.gt);
+  ok(pgWeakDry > 0.62 && pgWeakDry < 0.67, 'gated flop small-slice weak pair vs Rohan on dry Q72 ~64% (truth 64.1%, ungated 45.8% all-bet), got ' + pgWeakDry.toFixed(3));
+  var pgAirDry = EQ.estimateEquityVsBettingRangeSmallPostflop(hand('9s Ts'), q72, rohan.ag, rohan.bl, rohan.fr, rohan.gt);
+  ok(pgAirDry > 0.39 && pgAirDry < 0.43, 'gated flop small-slice air vs Rohan on dry Q72 ~41% (truth 41.8%, ungated 29.0% all-bet), got ' + pgAirDry.toFixed(3));
+  var pgAirWet = EQ.estimateEquityVsBettingRangeSmallPostflop(hand('Kc 3s'), qj7, rohan.ag, rohan.bl, rohan.fr, rohan.gt);
+  ok(pgAirWet > 0.40 && pgAirWet < 0.45, 'gated flop small-slice air vs Rohan on wet QJ7 ~43% (truth 43.3%, ungated 27.0% all-bet — the old price folded a +EV bluff-catch), got ' + pgAirWet.toFixed(3));
+  var pgWeakWetT = EQ.estimateEquityVsBettingRangeSmallPostflop(hand('5h Ad'), qj75, rohan.ag, rohan.bl, rohan.fr, rohan.gt);
+  ok(pgWeakWetT > 0.66 && pgWeakWetT < 0.70, 'gated turn small-slice weak pair vs Rohan on wet QJ75 ~68% (truth 68.5%, ungated 37.2% all-bet), got ' + pgWeakWetT.toFixed(3));
+  var pgAirWetT = EQ.estimateEquityVsBettingRangeSmallPostflop(hand('Kc 3s'), qj75, rohan.ag, rohan.bl, rohan.fr, rohan.gt);
+  ok(pgAirWetT > 0.34 && pgAirWetT < 0.38, 'gated turn small-slice air vs Rohan on wet QJ75 ~36% (truth 36.9%, ungated 18.9% all-bet — the old price folded a +EV bluff-catch), got ' + pgAirWetT.toFixed(3));
+  var pgAirDryT = EQ.estimateEquityVsBettingRangeSmallPostflop(hand('9s Ts'), q725, rohan.ag, rohan.bl, rohan.fr, rohan.gt);
+  ok(pgAirDryT > 0.24 && pgAirDryT < 0.29, 'gated turn small-slice air vs Rohan on dry Q725 ~27% (truth 27.2% — the knife-edge control: a 0.5x bet needs 25%, so the small price is a call on truth but the 0.03 margin keeps it a fold), got ' + pgAirDryT.toFixed(3));
+  var pgAllTopDry = EQ.estimateEquityVsBettingRangePostflop(hand('Qh Ah'), q72, rohan.ag, rohan.bl, rohan.gt);
+  ok(pgAllTopDry > 0.85 && pgAllTopDry < 0.89, 'gated flop all-bet top pair vs Rohan on dry Q72 ~87% (truth 87.8%, ungated 79.7%), got ' + pgAllTopDry.toFixed(3));
+  var pgAllWeakDry = EQ.estimateEquityVsBettingRangePostflop(hand('2c Ac'), q72, rohan.ag, rohan.bl, rohan.gt);
+  ok(pgAllWeakDry > 0.63 && pgAllWeakDry < 0.67, 'gated flop all-bet weak pair vs Rohan on dry Q72 ~65% (truth 65.0%, ungated 45.8%), got ' + pgAllWeakDry.toFixed(3));
+  var pgAllWeakWetT = EQ.estimateEquityVsBettingRangePostflop(hand('5h Ad'), qj75, rohan.ag, rohan.bl, rohan.gt);
+  ok(pgAllWeakWetT > 0.68 && pgAllWeakWetT < 0.72, 'gated turn all-bet weak pair vs Rohan on wet QJ75 ~70% (truth 69.6%, ungated 37.2%), got ' + pgAllWeakWetT.toFixed(3));
+  var pgAllAirWetT = EQ.estimateEquityVsBettingRangePostflop(hand('Kc 3s'), qj75, rohan.ag, rohan.bl, rohan.gt);
+  ok(pgAllAirWetT > 0.35 && pgAllAirWetT < 0.40, 'gated turn all-bet air vs Rohan on wet QJ75 ~38% (truth 37.8%, ungated 18.9%), got ' + pgAllAirWetT.toFixed(3));
+  var pgBigSecondDry = EQ.estimateEquityVsBettingRangeBigPostflop(hand('7s As'), q72, rohan.ag, rohan.bl, rohan.fr, rohan.gt);
+  ok(pgBigSecondDry > 0.83 && pgBigSecondDry < 0.88, 'gated flop big-slice second pair vs Rohan on dry Q72 ~85% (truth 85.3%), got ' + pgBigSecondDry.toFixed(3));
+  var pgBigAirWet = EQ.estimateEquityVsBettingRangeBigPostflop(hand('Kc 3s'), qj7, rohan.ag, rohan.bl, rohan.fr, rohan.gt);
+  ok(pgBigAirWet > 0.44 && pgBigAirWet < 0.49, 'gated flop big-slice air vs Rohan on wet QJ7 ~47% (truth 46.9%), got ' + pgBigAirWet.toFixed(3));
+  var pgBigWeakWetT = EQ.estimateEquityVsBettingRangeBigPostflop(hand('5h Ad'), qj75, rohan.ag, rohan.bl, rohan.fr, rohan.gt);
+  ok(pgBigWeakWetT > 0.73 && pgBigWeakWetT < 0.77, 'gated turn big-slice weak pair vs Rohan on wet QJ75 ~75% (truth 73.2%), got ' + pgBigWeakWetT.toFixed(3));
+  var ungatedWeakDry = EQ.estimateEquityVsBettingRangeSmallPostflop(hand('2c Ac'), q72, rohan.ag, rohan.bl, rohan.fr);
+  ok(ungatedWeakDry > 0.40 && ungatedWeakDry < 0.44, 'the postflop gate is opt-in too: without bluffThrough the flop small-slice weak pair vs Rohan still reads ~42% (the old low-biased price), got ' + ungatedWeakDry.toFixed(3));
+  var pgWeakDry2 = EQ.estimateEquityVsBettingRangeSmallPostflop(hand('2c Ac'), q72, rohan.ag, rohan.bl, rohan.fr, rohan.gt);
+  ok(pgWeakDry === pgWeakDry2, 'gated flop small-slice estimator is deterministic per hand');
+  ok(EQ.estimateEquityVsBettingRangeSmallPostflop(null, q72, rohan.ag, rohan.bl, rohan.fr, rohan.gt) === null, 'gated flop small-slice estimator returns null without a hero hand');
+})();
+
 // ---------- custom multiway betting-range estimator (v1.8.303) ----------
 (function () {
   var boardQ = hand('Qd 7h 2s 5c');

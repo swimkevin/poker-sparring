@@ -417,9 +417,10 @@ function estimateEquityVsBettingRangeSmall(hole, community, aggression, bluff, f
   if (!wTot) return null;
   return wEq / wTot;
 }
-function estimateEquityVsBettingRangePostflop(hole, community, aggression, bluff) {
+function estimateEquityVsBettingRangePostflop(hole, community, aggression, bluff, bluffThrough) {
   if (!hole || !community || (community.length !== 3 && community.length !== 4)) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
+  var gated = typeof bluffThrough === 'number';
   var boardNeed = 5 - community.length;
   var seed = 987654321;
   hole.concat(community).forEach(function (c) { seed = (seed * 31 + c.r * 7 + c.s) % 2147483647; });
@@ -461,14 +462,14 @@ function estimateEquityVsBettingRangePostflop(hole, community, aggression, bluff
       }
       var eq1 = wins / 400;
       var p = 0;
-      if (ms > 0.74) p = 1;
-      else if (ms >= 0.55) p = normCdf((eq1 - betLine) / 0.05);
+      if (ms > 0.74) p = gated ? NEVER_RAISE_MONSTER_PASS : 1;
+      else if (ms >= 0.55) p = normCdf((eq1 - betLine) / 0.05) * (gated ? (ms > 0.60 ? NEVER_RAISE_MONSTER_PASS : 0) : 1);
       else if (ms < 0.55) {
         var ld = detectDraws(h, community);
-        if (ld.flushDraw || ld.oesd) p = 0.25 + aggression * 0.35;
-        else if (ld.gutshot) p = 0.12 + aggression * 0.2;
-        else if (ms >= 0.40) { var ph = normCdf((eq1 - betLine) / 0.05); p = ph * (0.45 + aggression * 0.25) + (1 - ph) * bluffP; }
-        else p = bluffP;
+        if (ld.flushDraw || ld.oesd) p = (0.25 + aggression * 0.35) * (gated ? bluffThrough : 1);
+        else if (ld.gutshot) p = (0.12 + aggression * 0.2) * (gated ? bluffThrough : 1);
+        else if (ms >= 0.40) { var ph = normCdf((eq1 - betLine) / 0.05); p = gated ? (1 - ph) * bluffP * bluffThrough : ph * (0.45 + aggression * 0.25) + (1 - ph) * bluffP; }
+        else p = gated ? bluffP * bluffThrough : bluffP;
       }
       pBet.push(p);
     }
@@ -502,9 +503,10 @@ function estimateEquityVsBettingRangePostflop(hole, community, aggression, bluff
   if (!wTot) return null;
   return wEq / wTot;
 }
-function estimateEquityVsBettingRangeBigPostflop(hole, community, aggression, bluff, friendly) {
+function estimateEquityVsBettingRangeBigPostflop(hole, community, aggression, bluff, friendly, bluffThrough) {
   if (!hole || !community || (community.length !== 3 && community.length !== 4)) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
+  var gated = typeof bluffThrough === 'number';
   var boardNeed = 5 - community.length;
   var seed = 987654321;
   hole.concat(community).forEach(function (c) { seed = (seed * 31 + c.r * 7 + c.s) % 2147483647; });
@@ -569,20 +571,21 @@ function estimateEquityVsBettingRangeBigPostflop(hole, community, aggression, bl
       }
       var eq1 = wins / 400;
       var p = 0, pBig = 0;
-      if (ms > 0.74) { p = 1; pBig = bigValue; }
-      else if (ms >= 0.55) { p = normCdf((eq1 - betLine) / 0.05); pBig = bigMid; }
+      if (ms > 0.74) { p = gated ? NEVER_RAISE_MONSTER_PASS : 1; pBig = bigValue; }
+      else if (ms >= 0.55) { p = normCdf((eq1 - betLine) / 0.05) * (gated ? (ms > 0.60 ? NEVER_RAISE_MONSTER_PASS : 0) : 1); pBig = bigMid; }
       else if (ms < 0.55) {
         var ld = detectDraws(h, community);
-        if (ld.flushDraw || ld.oesd) { p = 0.25 + aggression * 0.35; pBig = bigDraw; }
-        else if (ld.gutshot) { p = 0.12 + aggression * 0.2; pBig = bigDraw; }
+        if (ld.flushDraw || ld.oesd) { p = (0.25 + aggression * 0.35) * (gated ? bluffThrough : 1); pBig = bigDraw; }
+        else if (ld.gutshot) { p = (0.12 + aggression * 0.2) * (gated ? bluffThrough : 1); pBig = bigDraw; }
         else if (ms >= 0.40) {
           var ph = normCdf((eq1 - betLine) / 0.05);
           var pWeak = ph * (0.45 + aggression * 0.25);
           var pBluff = (1 - ph) * bluffP;
+          if (gated) { pWeak = 0; pBluff = pBluff * bluffThrough; }
           p = pWeak + pBluff;
           pBig = p > 0 ? (pWeak * bigWeak + pBluff * bigBluff) / p : 0;
         }
-        else { p = bluffP; pBig = bigBluff; }
+        else { p = gated ? bluffP * bluffThrough : bluffP; pBig = bigBluff; }
       }
       pBet.push(p);
       pBigBet.push(pBig);
@@ -617,9 +620,10 @@ function estimateEquityVsBettingRangeBigPostflop(hole, community, aggression, bl
   if (!wTot) return null;
   return wEq / wTot;
 }
-function estimateEquityVsBettingRangeSmallPostflop(hole, community, aggression, bluff, friendly) {
+function estimateEquityVsBettingRangeSmallPostflop(hole, community, aggression, bluff, friendly, bluffThrough) {
   if (!hole || !community || (community.length !== 3 && community.length !== 4)) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
+  var gated = typeof bluffThrough === 'number';
   var boardNeed = 5 - community.length;
   var seed = 987654321;
   hole.concat(community).forEach(function (c) { seed = (seed * 31 + c.r * 7 + c.s) % 2147483647; });
@@ -684,20 +688,21 @@ function estimateEquityVsBettingRangeSmallPostflop(hole, community, aggression, 
       }
       var eq1 = wins / 400;
       var p = 0, pBig = 0;
-      if (ms > 0.74) { p = 1; pBig = bigValue; }
-      else if (ms >= 0.55) { p = normCdf((eq1 - betLine) / 0.05); pBig = bigMid; }
+      if (ms > 0.74) { p = gated ? NEVER_RAISE_MONSTER_PASS : 1; pBig = bigValue; }
+      else if (ms >= 0.55) { p = normCdf((eq1 - betLine) / 0.05) * (gated ? (ms > 0.60 ? NEVER_RAISE_MONSTER_PASS : 0) : 1); pBig = bigMid; }
       else if (ms < 0.55) {
         var ld = detectDraws(h, community);
-        if (ld.flushDraw || ld.oesd) { p = 0.25 + aggression * 0.35; pBig = bigDraw; }
-        else if (ld.gutshot) { p = 0.12 + aggression * 0.2; pBig = bigDraw; }
+        if (ld.flushDraw || ld.oesd) { p = (0.25 + aggression * 0.35) * (gated ? bluffThrough : 1); pBig = bigDraw; }
+        else if (ld.gutshot) { p = (0.12 + aggression * 0.2) * (gated ? bluffThrough : 1); pBig = bigDraw; }
         else if (ms >= 0.40) {
           var ph = normCdf((eq1 - betLine) / 0.05);
           var pWeak = ph * (0.45 + aggression * 0.25);
           var pBluff = (1 - ph) * bluffP;
+          if (gated) { pWeak = 0; pBluff = pBluff * bluffThrough; }
           p = pWeak + pBluff;
           pBig = p > 0 ? (pWeak * bigWeak + pBluff * bigBluff) / p : 0;
         }
-        else { p = bluffP; pBig = bigBluff; }
+        else { p = gated ? bluffP * bluffThrough : bluffP; pBig = bigBluff; }
       }
       pBet.push(p);
       pSmallBet.push(1 - pBig);

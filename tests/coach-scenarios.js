@@ -1428,9 +1428,9 @@ console.log('\n110. v1.8.322: the postflop custom estimators use the bot\'s equi
 
 console.log('\n111. v1.8.323: the generic betting-range price credits the bot\'s draw semi-bluffs');
 {
-  ok(equitySrc.indexOf("if (ld.flushDraw || ld.oesd) p = 0.25 + aggression * 0.35;") !== -1 &&
-     equitySrc.indexOf("else if (ld.gutshot) p = 0.12 + aggression * 0.2;") !== -1,
-    'the generic postflop estimator prices a draw at the bot\'s semi-bluff rate (flush/straight draw 0.25+agg*0.35, gutshot 0.12+agg*0.2) instead of the bluff rate — the bot semi-bluffs draws at those rates and checks when the coin flip misses, so a draw\'s bet probability is exactly semiP, never semiP plus the bluff rate (v1.8.323)');
+  ok(equitySrc.indexOf("if (ld.flushDraw || ld.oesd) p = (0.25 + aggression * 0.35) * (gated ? bluffThrough : 1);") !== -1 &&
+     equitySrc.indexOf("else if (ld.gutshot) p = (0.12 + aggression * 0.2) * (gated ? bluffThrough : 1);") !== -1,
+    'the generic postflop estimator prices a draw at the bot\'s semi-bluff rate (flush/straight draw 0.25+agg*0.35, gutshot 0.12+agg*0.2) instead of the bluff rate — the bot semi-bluffs draws at those rates and checks when the coin flip misses, so a draw\'s bet probability is exactly semiP, never semiP plus the bluff rate (v1.8.323; v1.8.364: the gate scales the semi-bluff rate by bluffThrough for neverRaise villains, since their draws semi-bluff like bluffs)');
   ok(equitySrc.indexOf("if (ld2.flushDraw || ld2.oesd) p2 = 0.25 + aggression * 0.35;") !== -1,
     'the multiway generic estimator prices draws the same way in its postflop branch (v1.8.323). The river estimators need no draw rule (a draw has no river) and the raise estimators keep their own raiseProb — the semi-bluff rule is a bet decision, not a raise decision.');
   ok(labSrc.indexOf("name: 'draw-nutfd-turn-vs-rock-call'") !== -1 &&
@@ -1440,7 +1440,7 @@ console.log('\n111. v1.8.323: the generic betting-range price credits the bot\'s
 
 console.log('\n112. v1.8.324: the generic betting-range price mirrors the bot\'s bet rule (superseded by the v1.8.325 ramp below)');
 {
-  ok(equitySrc.indexOf("else if (ms >= 0.55) p = normCdf((eq1 - betLine) / 0.05);") !== -1 &&
+  ok(equitySrc.indexOf("else if (ms >= 0.55) p = normCdf((eq1 - betLine) / 0.05) * (gated ? (ms > 0.60 ? NEVER_RAISE_MONSTER_PASS : 0) : 1);") !== -1 &&
      equitySrc.indexOf("else if (mss[a] >= 0.55) p = normCdf((eq1 - betLine) / 0.043);") !== -1 &&
      equitySrc.indexOf("p = ph * (0.45 + aggression * 0.25) + (1 - ph) * bluffP;") !== -1,
     'the generic estimators replace the step at the bet line with a probit ramp: the bot decides on a 150-sim equity plus jitter, so a holding near the line is bet only sometimes — the ramp prices it by Phi((eq1 - betLine)/sigma) with sigma 0.043 on the river (exact eq1) and 0.05 postflop (400-sim eq1), fitted on 336 near-line holdings on the 772 board (best sigma 0.040, ramp SSE 0.13 vs step SSE 3.43 on the mid branch); the ramp moves two pair on 772 42% -> 40% (truth 34.4%) and the wet-board river set 47% -> 44% (truth 43.6%), and leaves unpaired-board cells unmoved (v1.8.325)');
@@ -1726,7 +1726,7 @@ console.log('\n132. v1.8.354: a bluff-heavy never-raiser reads polarized, not st
 
 console.log('\n133. v1.8.356: the postflop big slice prices flop and turn big bets');
 {
-  ok(appSrc.indexOf('bigEq = estimateEquityVsBettingRangeBigPostflop(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly));') !== -1,
+  ok(appSrc.indexOf('bigEq = estimateEquityVsBettingRangeBigPostflop(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate);') !== -1,
     'a big flop or turn bet from a generic bettor reads the postflop big-slice estimator (v1.8.356 — the river arc in v1.8.345-349 proved big bets are a different range from the all-bet average; the turn/flop size-truth probes show the same leak: weak pair vs the LAG 1.0x turn bet is 42.4% vs the big slice and 32.5% vs the all-bet model, so the old price folded a +EV call)');
   ok(appSrc.indexOf('if (bigEq != null) bigEq = Math.max(0, bigEq - drawRealizationDiscount(hc));') !== -1,
     'the big-slice price keeps the draw realization discount (v1.8.356 — adjEq subtracts 5 points for draws because a draw that misses has to fold to the next bet; the first wire-in quoted the raw big-slice price and broke the v1.8.324 draw bands, quoting the NFD vs the LAG 50% instead of the realized 45% and the combo draw vs the Rock 56% instead of 51%)');
@@ -1739,7 +1739,7 @@ console.log('\n133. v1.8.356: the postflop big slice prices flop and turn big be
 
 console.log('\n134. v1.8.357: the lab prices turn big bets off the big slice too');
 {
-  ok(labSrc.indexOf('EQ.estimateEquityVsBettingRangeBigPostflop(spot.hero, spot.board, aggrB, bluffB, friendlyB)') !== -1 &&
+  ok(labSrc.indexOf('EQ.estimateEquityVsBettingRangeBigPostflop(spot.hero, spot.board, aggrB, bluffB, friendlyB, gateB)') !== -1 &&
      labSrc.indexOf('bigEq = Math.max(0, bigEq - EQ.drawRealizationDiscount(w.__coachTestHooks.handClass(spot.hero, spot.board)));') !== -1,
     'the grossBig check uses the postflop big-range estimator on 3- and 4-card boards (v1.8.357 — the river-only estimator returns null off the river, so the turn flips had no lab price at all) and keeps the same 5-point draw realization discount the coach applies, so a draw spot\'s gross price is the realized one');
   ok(['weakpair-vs-lag-turn-potbet-call', 'weakpair-vs-lag-wet-turn-potbet-call',
@@ -1839,6 +1839,24 @@ console.log('\n138. v1.8.363: the neverRaise gate is modeled for Rohan');
     'the lab pins both Rohan air flips as grossSmall: ace-high calls his 0.5x river bet dry (gated 44%, truth 44.8%) and wet (gated 41%, truth 40.3%) — the v1.8.361 bet-rule miss is closed (v1.8.363; weak pair still calls but re-bases to 55%, truth 55.1%)');
   ok(/gross-check coverage to 233 of 321 spots/.test(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8')),
     'the changelog records the new gross-check coverage (v1.8.363)');
+}
+
+console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
+{
+  ok(equitySrc.indexOf('function estimateEquityVsBettingRangePostflop(hole, community, aggression, bluff, bluffThrough)') !== -1 &&
+     equitySrc.indexOf('function estimateEquityVsBettingRangeBigPostflop(hole, community, aggression, bluff, friendly, bluffThrough)') !== -1 &&
+     equitySrc.indexOf('function estimateEquityVsBettingRangeSmallPostflop(hole, community, aggression, bluff, friendly, bluffThrough)') !== -1,
+    'the three postflop estimators take an optional bluffThrough and model the neverRaise gate (monsters x0.7, mid value x0, bluffs and semi-bluff draws x bluffThrough), mirroring the river gate (v1.8.364; the gate is opt-in — without bluffThrough the readings are unchanged)');
+  ok(src.indexOf('estimateEquityVsBettingRangeSmallPostflop(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate)') !== -1 &&
+     src.indexOf('estimateEquityVsBettingRangeBigPostflop(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate)') !== -1,
+    'the coach prices small and big flop/turn bets off the gated postflop estimators for neverRaise villains (v1.8.364; the leak tracker mirrors it in both the bad-chase and weak-fold paths)');
+  ok(['rohan-air-flop-wet-call', 'rohan-air-turn-wet-call', 'rohan-weakpair-turn-wet-call',
+      'rohan-weakpair-flop-dry-call', 'rohan-air-turn-dry-fold'].every(function (n) {
+    return new RegExp("name: '" + n + "'[\\s\\S]{0,500}grossSmall: true").test(labSrc);
+  }),
+    'the lab pins the postflop gate flips as grossSmall: ace-high calls his 0.5x bet wet on the flop (43%) and the turn (36%), weak pair re-bases (flop dry 64%, turn wet 68%), and the 9sTs dry-turn air cell stays a knife-edge fold at 27% vs a 28% bar (truth 27.2%) — recorded, not carved out (v1.8.364)');
+  ok(/gross-check coverage to 238 of 326 spots/.test(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8')),
+    'the changelog records the new gross-check coverage (v1.8.364)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

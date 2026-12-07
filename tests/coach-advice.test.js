@@ -501,6 +501,38 @@ setTimeout(function () {
     ok(sharkWeakSmallTurn.advice === 'call', 'weak pair vs the Shark\'s 0.5x turn bet still calls — the estimator sits 0.3 points over the call bar (got ' + sharkWeakSmallTurn.advice + ')');
     ok(stripAdvice(sharkWeakSmallTurn.html).indexOf('You win about 28%') !== -1, 'shark weak-pair small turn call quotes the 28% small-slice price (got: ' + stripAdvice(sharkWeakSmallTurn.html) + ')');
 
+    // The neverRaise gate reaches the flop and turn too (v1.8.364): the
+    // postflop estimators read Rohan 6-32 points low (weak pair turn
+    // QJ75: truth 69.6% vs model 37.2%; air Kc3s QJ75: truth 37.8% vs
+    // model 18.9%), because his mid value never bets and his bluffs
+    // always do. The gated small-slice price flips two air bluff-catches
+    // and re-bases the pairs; the 9sTs turn-dry air cell stays a
+    // knife-edge fold (gated 27% vs a 28% bar, truth 27.2%).
+    var rohanAirWetSmallFlop = postflopVerdict([{ r: 13, s: 3 }, { r: 3, s: 0 }], 'rohan', 'flop', 200, 400,
+      qj7, 2000, 2000, flopSmallLead, 2);
+    ok(rohanAirWetSmallFlop.advice === 'call', 'ace-high calls Rohan\'s 0.5x wet flop bet — the gated small-slice estimator reads 43% (truth 43.3%): the ungated 27% folded a +EV bluff-catch (v1.8.364) (got ' + rohanAirWetSmallFlop.advice + ')');
+    ok(stripAdvice(rohanAirWetSmallFlop.html).indexOf('You win about 43%') !== -1, 'Rohan ace-high wet flop call quotes the 43% gated small-slice price (got: ' + stripAdvice(rohanAirWetSmallFlop.html) + ')');
+    var rohanWeakSmallFlop = postflopVerdict([{ r: 2, s: 3 }, { r: 14, s: 3 }], 'rohan', 'flop', 200, 400,
+      q72, 2000, 2000, flopSmallLead, 2);
+    ok(rohanWeakSmallFlop.advice === 'call', 'weak pair calls Rohan\'s 0.5x dry flop bet — the gated small-slice estimator reads 64% (truth 64.1%, ungated 46%) (v1.8.364) (got ' + rohanWeakSmallFlop.advice + ')');
+    ok(stripAdvice(rohanWeakSmallFlop.html).indexOf('You win about 64%') !== -1, 'Rohan weak-pair dry flop call quotes the 64% gated small-slice price (got: ' + stripAdvice(rohanWeakSmallFlop.html) + ')');
+    var rohanSecondSmallFlop = postflopVerdict([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'rohan', 'flop', 200, 400,
+      q72, 2000, 2000, flopSmallLead, 2);
+    ok(rohanSecondSmallFlop.advice === 'call', 'second pair calls Rohan\'s 0.5x dry flop bet — the gated small-slice estimator reads 80% (truth 79.9%, ungated 59%) (v1.8.364) (got ' + rohanSecondSmallFlop.advice + ')');
+    ok(stripAdvice(rohanSecondSmallFlop.html).indexOf('You win about 80%') !== -1, 'Rohan second-pair dry flop call quotes the 80% gated small-slice price (got: ' + stripAdvice(rohanSecondSmallFlop.html) + ')');
+    var rohanAirWetSmallTurn = postflopVerdict([{ r: 13, s: 3 }, { r: 3, s: 0 }], 'rohan', 'turn', 200, 400,
+      qj75, 2000, 2000, turnSmallLead, 2);
+    ok(rohanAirWetSmallTurn.advice === 'call', 'ace-high calls Rohan\'s 0.5x wet turn bet — the gated small-slice estimator reads 36% (truth 36.9%): the ungated 19% folded a +EV bluff-catch (v1.8.364) (got ' + rohanAirWetSmallTurn.advice + ')');
+    ok(stripAdvice(rohanAirWetSmallTurn.html).indexOf('You win about 36%') !== -1, 'Rohan ace-high wet turn call quotes the 36% gated small-slice price (got: ' + stripAdvice(rohanAirWetSmallTurn.html) + ')');
+    var rohanWeakWetSmallTurn = postflopVerdict([{ r: 5, s: 1 }, { r: 14, s: 2 }], 'rohan', 'turn', 200, 400,
+      qj75, 2000, 2000, turnSmallLead, 2);
+    ok(rohanWeakWetSmallTurn.advice === 'call', 'weak pair calls Rohan\'s 0.5x wet turn bet — the gated small-slice estimator reads 68% (truth 68.5%, ungated 37%) (v1.8.364) (got ' + rohanWeakWetSmallTurn.advice + ')');
+    ok(stripAdvice(rohanWeakWetSmallTurn.html).indexOf('You win about 68%') !== -1, 'Rohan weak-pair wet turn call quotes the 68% gated small-slice price (got: ' + stripAdvice(rohanWeakWetSmallTurn.html) + ')');
+    var rohanAirDrySmallTurn = postflopVerdict([{ r: 9, s: 0 }, { r: 10, s: 0 }], 'rohan', 'turn', 200, 400,
+      q725, 2000, 2000, turnSmallLead, 2);
+    ok(rohanAirDrySmallTurn.advice === 'fold', 'ace-high still folds Rohan\'s 0.5x dry turn bet — the gated small-slice estimator reads 27% against a 28% call bar (truth 27.2%): a real +EV call the coach folds by 0.8 on the margin, recorded as a knife-edge like the Shark cells (v1.8.364) (got ' + rohanAirDrySmallTurn.advice + ')');
+    ok(stripAdvice(rohanAirDrySmallTurn.html).indexOf('You win about 27%') !== -1, 'Rohan ace-high dry turn fold quotes the 27% gated small-slice price (got: ' + stripAdvice(rohanAirDrySmallTurn.html) + ')');
+
     // Trips that are the effective nuts count as the nuts (v1.8.260): top
     // trips on an unpaired, rainbow, straight-free board — no higher set,
     // flush or straight is possible — so the coach raises for value instead
@@ -1676,6 +1708,14 @@ setTimeout(function () {
         [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 100, pot: 500 }], 'fold');
       ok(!leakSecondTurnLagFold,
         'folding second pair to the LAG\'s small turn bet does NOT flag weak-fold (small-slice 17.4% vs a 27% flag line; the old flag priced the 36.7% all-bet truth against a small bet, v1.8.360)');
+      // The tracker mirrors the postflop gate too (v1.8.364): folding air
+      // to Rohan's tiny 0.15x turn bet now flags weak-fold — the gated
+      // small-slice price is 27% vs a 21.5% flag line (truth 27.2%), while
+      // the ungated 15.3% sat below it and let the fold pass.
+      var leakAirTurnRohanFold = postflopLeak([{ r: 9, s: 0 }, { r: 10, s: 0 }], 'rohan', Q725, 'turn', 400, 60, 60,
+        [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 60, pot: 460 }], 'fold');
+      ok(leakAirTurnRohanFold && leakAirTurnRohanFold.type === 'weak-fold',
+        'folding ace-high to Rohan\'s tiny turn bet flags weak-fold (gated small-slice 27% vs a 21.5% flag line; the ungated 15% let it pass, v1.8.364)');
       // Multiway marginal pairs are priced vs the bettor's betting range,
       // not the tier pool (v1.8.301, F8): the tier pool priced weak pair vs
       // the Maniac at 41% against a 23.1% multiway truth, and second pair

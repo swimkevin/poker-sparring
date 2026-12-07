@@ -208,7 +208,7 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
     var friendlyB = !!archB.friendly;
     var gateB = archB.neverRaise ? (archB.bluffThrough || 0) : undefined;
     var bigEq = spot.board.length < 5
-      ? EQ.estimateEquityVsBettingRangeBigPostflop(spot.hero, spot.board, aggrB, bluffB, friendlyB)
+      ? EQ.estimateEquityVsBettingRangeBigPostflop(spot.hero, spot.board, aggrB, bluffB, friendlyB, gateB)
       : EQ.estimateEquityVsBettingRangeBig(spot.hero, spot.board, aggrB, bluffB, friendlyB, gateB);
     if (bigEq == null) return 'big-range model empty';
     bigEq = Math.max(0, bigEq - EQ.drawRealizationDiscount(w.__coachTestHooks.handClass(spot.hero, spot.board)));
@@ -228,7 +228,7 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
     var friendlyS = !!archS.friendly;
     var gateS = archS.neverRaise ? (archS.bluffThrough || 0) : undefined;
     var smallEq = spot.board.length < 5
-      ? EQ.estimateEquityVsBettingRangeSmallPostflop(spot.hero, spot.board, aggrS, bluffS, friendlyS)
+      ? EQ.estimateEquityVsBettingRangeSmallPostflop(spot.hero, spot.board, aggrS, bluffS, friendlyS, gateS)
       : EQ.estimateEquityVsBettingRangeSmall(spot.hero, spot.board, aggrS, bluffS, friendlyS, gateS);
     if (smallEq == null) return 'small-range model empty';
     smallEq = Math.max(0, smallEq - EQ.drawRealizationDiscount(w.__coachTestHooks.handClass(spot.hero, spot.board)));
@@ -279,7 +279,7 @@ function bettingGrossEq(spot, msg) {
   if (nLive === 2) {
     return spot.street === 'river'
       ? EQ.estimateEquityVsBettingRange(spot.hero, spot.board, aggr, bluff, 1, gate)
-      : EQ.estimateEquityVsBettingRangePostflop(spot.hero, spot.board, aggr, bluff);
+      : EQ.estimateEquityVsBettingRangePostflop(spot.hero, spot.board, aggr, bluff, gate);
   }
   var callersAhead = countCallersAheadSpot(spot);
   var extra = [];
@@ -1660,6 +1660,26 @@ var SPOTS = [
     hero: [C(14, 0), C(13, 0)], board: [C(12, 1), C(11, 1), C(7, 0), C(5, 2), C(9, 3)],
     street: 'river', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'call',
     timeline: betTimeline('river', 200, 400), grossSmall: true, expectWord: 'makes on the river' },
+  { name: 'rohan-air-flop-wet-call', kind: 'facing', villain: 'rohan',
+    hero: [C(13, 3), C(3, 0)], board: [C(12, 1), C(11, 1), C(7, 0)],
+    street: 'flop', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: betTimeline('flop', 200, 400), grossSmall: true, expectWord: 'makes on the flop' },
+  { name: 'rohan-weakpair-flop-dry-call', kind: 'facing', villain: 'rohan',
+    hero: [C(2, 3), C(14, 3)], board: [C(12, 2), C(7, 1), C(2, 0)],
+    street: 'flop', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: betTimeline('flop', 200, 400), grossSmall: true, expectWord: 'makes on the flop' },
+  { name: 'rohan-air-turn-wet-call', kind: 'facing', villain: 'rohan',
+    hero: [C(13, 3), C(3, 0)], board: [C(12, 1), C(11, 1), C(7, 0), C(5, 2)],
+    street: 'turn', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: betTimeline('turn', 200, 400), grossSmall: true, expectWord: 'makes on the turn' },
+  { name: 'rohan-weakpair-turn-wet-call', kind: 'facing', villain: 'rohan',
+    hero: [C(5, 1), C(14, 2)], board: [C(12, 1), C(11, 1), C(7, 0), C(5, 2)],
+    street: 'turn', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: betTimeline('turn', 200, 400), grossSmall: true, expectWord: 'makes on the turn' },
+  { name: 'rohan-air-turn-dry-fold', kind: 'facing', villain: 'rohan',
+    hero: [C(9, 0), C(10, 0)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3)],
+    street: 'turn', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: betTimeline('turn', 200, 400), grossSmall: true, expectWord: 'makes on the turn' },
   { name: 'toppair-river-vs-rock-call', kind: 'facing', villain: 'rock',
     hero: [C(12, 1), C(11, 3)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 0)],
     street: 'river', potBefore: 400, bet: 300, heroStack: 2000, nLive: 2, expect: 'call',
