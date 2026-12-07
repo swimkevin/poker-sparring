@@ -206,9 +206,10 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
     var aggrB = (typeof archB.aggression === 'number') ? archB.aggression : 0.5;
     var bluffB = EQ.villainBluffy(archB);
     var friendlyB = !!archB.friendly;
+    var gateB = archB.neverRaise ? (archB.bluffThrough || 0) : undefined;
     var bigEq = spot.board.length < 5
       ? EQ.estimateEquityVsBettingRangeBigPostflop(spot.hero, spot.board, aggrB, bluffB, friendlyB)
-      : EQ.estimateEquityVsBettingRangeBig(spot.hero, spot.board, aggrB, bluffB, friendlyB);
+      : EQ.estimateEquityVsBettingRangeBig(spot.hero, spot.board, aggrB, bluffB, friendlyB, gateB);
     if (bigEq == null) return 'big-range model empty';
     bigEq = Math.max(0, bigEq - EQ.drawRealizationDiscount(w.__coachTestHooks.handClass(spot.hero, spot.board)));
     if (v.advice === 'call' && bigEq < needF - 0.10)
@@ -225,9 +226,10 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
     var aggrS = (typeof archS.aggression === 'number') ? archS.aggression : 0.5;
     var bluffS = EQ.villainBluffy(archS);
     var friendlyS = !!archS.friendly;
+    var gateS = archS.neverRaise ? (archS.bluffThrough || 0) : undefined;
     var smallEq = spot.board.length < 5
       ? EQ.estimateEquityVsBettingRangeSmallPostflop(spot.hero, spot.board, aggrS, bluffS, friendlyS)
-      : EQ.estimateEquityVsBettingRangeSmall(spot.hero, spot.board, aggrS, bluffS, friendlyS);
+      : EQ.estimateEquityVsBettingRangeSmall(spot.hero, spot.board, aggrS, bluffS, friendlyS, gateS);
     if (smallEq == null) return 'small-range model empty';
     smallEq = Math.max(0, smallEq - EQ.drawRealizationDiscount(w.__coachTestHooks.handClass(spot.hero, spot.board)));
     if (v.advice === 'call' && smallEq < needF - 0.10)
@@ -260,6 +262,7 @@ function bettingGrossEq(spot, msg) {
   if (isNarrowedSpot(spot)) return null;
   var aggr = (typeof arch.aggression === 'number') ? arch.aggression : 0.5;
   var bluff = EQ.villainBluffy(arch);
+  var gate = arch.neverRaise ? (arch.bluffThrough || 0) : undefined;
   var nLive = spot.nLive || 2;
   if (['alice', 'amogh', 'donald', 'nathan'].indexOf(arch.id) !== -1) {
     if (nLive === 2) {
@@ -275,7 +278,7 @@ function bettingGrossEq(spot, msg) {
   }
   if (nLive === 2) {
     return spot.street === 'river'
-      ? EQ.estimateEquityVsBettingRange(spot.hero, spot.board, aggr, bluff, 1)
+      ? EQ.estimateEquityVsBettingRange(spot.hero, spot.board, aggr, bluff, 1, gate)
       : EQ.estimateEquityVsBettingRangePostflop(spot.hero, spot.board, aggr, bluff);
   }
   var callersAhead = countCallersAheadSpot(spot);
@@ -1647,6 +1650,14 @@ var SPOTS = [
     timeline: betTimeline('river', 200, 400), grossSmall: true, expectWord: 'makes on the river' },
   { name: 'rohan-weakpair-river-dry-call', kind: 'facing', villain: 'rohan',
     hero: [C(2, 1), C(14, 0)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: betTimeline('river', 200, 400), grossSmall: true, expectWord: 'makes on the river' },
+  { name: 'rohan-air-river-dry-call', kind: 'facing', villain: 'rohan',
+    hero: [C(14, 1), C(13, 3)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: betTimeline('river', 200, 400), grossSmall: true, expectWord: 'makes on the river' },
+  { name: 'rohan-air-river-wet-call', kind: 'facing', villain: 'rohan',
+    hero: [C(14, 0), C(13, 0)], board: [C(12, 1), C(11, 1), C(7, 0), C(5, 2), C(9, 3)],
     street: 'river', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'call',
     timeline: betTimeline('river', 200, 400), grossSmall: true, expectWord: 'makes on the river' },
   { name: 'toppair-river-vs-rock-call', kind: 'facing', villain: 'rock',

@@ -1308,11 +1308,12 @@ setTimeout(function () {
     ok(stripAdvice(proSecondWetRiver.html).indexOf('You win about 50%') !== -1, 'Pro second-pair wet river call quotes the 50% small-slice price (got: ' + stripAdvice(proSecondWetRiver.html) + ')');
     var rohanWeakRiver = postflopVerdict([{ r: 2, s: 1 }, { r: 14, s: 3 }], 'rohan', 'river', 200, 400,
       riverDryBoard, 2000, 2000, riverFlopBet, 2);
-    ok(rohanWeakRiver.advice === 'call', 'weak pair still calls Rohan medium river bet — the small-slice estimator reads 29% (truth 55.1%: his small bets are bluff-heavy, so the low-biased price still clears the 28% bar; v1.8.362) (got ' + rohanWeakRiver.advice + ')');
-    ok(stripAdvice(rohanWeakRiver.html).indexOf('You win about 29%') !== -1, 'Rohan weak-pair river call quotes the 29% small-slice price (got: ' + stripAdvice(rohanWeakRiver.html) + ')');
+    ok(rohanWeakRiver.advice === 'call', 'weak pair still calls Rohan medium river bet — the gated small-slice estimator reads 55% (truth 55.1%; the ungated 29% was the bet-rule miss: his neverRaise gate passes every bluff and blocks mid value, so his small bets are bluff-heavy; v1.8.363) (got ' + rohanWeakRiver.advice + ')');
+    ok(stripAdvice(rohanWeakRiver.html).indexOf('You win about 55%') !== -1, 'Rohan weak-pair river call quotes the 55% gated small-slice price (got: ' + stripAdvice(rohanWeakRiver.html) + ')');
     var rohanAirRiver = postflopVerdict([{ r: 14, s: 1 }, { r: 13, s: 3 }], 'rohan', 'river', 200, 400,
       riverDryBoard, 2000, 2000, riverFlopBet, 2);
-    ok(rohanAirRiver.advice === 'fold', 'ace-high still folds Rohan medium river bet — the small-slice estimator reads 23% (truth 44.8%): the pre-existing bet-rule miss from v1.8.361, not a wire-in regression (v1.8.362) (got ' + rohanAirRiver.advice + ')');
+    ok(rohanAirRiver.advice === 'call', 'ace-high calls Rohan medium river bet — the gated small-slice estimator reads 44% (truth 44.8%): the v1.8.361 bet-rule miss is closed by the gate model, the old fold priced the ungated 23% against a small bet (v1.8.363) (got ' + rohanAirRiver.advice + ')');
+    ok(stripAdvice(rohanAirRiver.html).indexOf('You win about 44%') !== -1, 'Rohan ace-high river call quotes the 44% gated small-slice price (got: ' + stripAdvice(rohanAirRiver.html) + ')');
     var sharkSecondRiver = postflopVerdict([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'shark', 'river', 200, 400,
       riverDryBoard, 2000, 2000, riverFlopBet, 2);
     ok(sharkSecondRiver.advice === 'fold', 'second pair folds the Shark medium river bet — the small-slice truth is 21.7% (estimator 21%) vs a 28% call line; his small slice tracks his average there, so the control stays a fold (v1.8.362) (got ' + sharkSecondRiver.advice + ')');

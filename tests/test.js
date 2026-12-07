@@ -248,8 +248,8 @@ function hand(str) {
 // second pair). No Rohan decision changes: his pair cells call on both
 // prices, his air cells fold on both (a pre-existing miss the wire-in
 // does not fix). Modeling bluffThrough/monsterThrough in the bet rule is
-// the next modeling job, not this release: it touches the shared rule
-// behind the all-bet and big estimators too.
+// v1.8.363 (gated section below): it touches the shared rule behind the
+// all-bet and big estimators too.
 (function () {
   var q7259 = hand('Qd 7h 2s 5c 9h');
   var qj759 = hand('Qh Jh 7s 5d 9c');
@@ -279,6 +279,62 @@ function hand(str) {
   ok(lSecondDry < lAllDry - 0.15, 'the small slice is far below the all-bet price for second pair vs the LAG on the river (all-bet ~28%, small-slice ~10%), got all ' + lAllDry.toFixed(3) + ' vs small ' + lSecondDry.toFixed(3));
   ok(EQ.estimateEquityVsBettingRangeSmall(hand('Qh Ac'), hand('Qd 7h 2s 5c'), 0.95, 0.55, false) === null, 'river small-slice estimator returns null off the river');
   ok(EQ.estimateEquityVsBettingRangeSmall(null, q7259, 0.95, 0.55, false) === null, 'river small-slice estimator returns null without a hero hand');
+})();
+
+// ---------- neverRaise-gate betting-range estimators (v1.8.363) ----------
+// The bot's neverRaise gate (bots.js botDecide) converts a neverRaise
+// villain's bets to check/call except bluffs (pass at bluffThrough) and
+// monsters (madeStrength > 0.60, pass at 0.7) — so Rohan's betting range
+// is far more bluff-heavy than the generic bet rule models: his mid
+// value never bets, his bluffs always do. The three river estimators
+// take an optional bluffThrough: when it is a number the gate applies —
+// monsters x0.7, mid value (0.55-0.60, and the mixed branch's value
+// part) x0, bluffs x bluffThrough — and the size split is unchanged
+// (the gate does not depend on size). Validated against the river
+// size-truth probe (hidden_files/361-river-small-truth.log):
+// worst gated gap 1.5 points over all 24 cells (8 heroes x 3 slices),
+// vs 16-35 ungated. The big slice barely moves (it is monster-
+// dominated, and a uniform 0.7 on monsters cancels in the weighted
+// equity) — the fix lives in the all-bet and small slices. The postflop
+// estimators are not gated yet: their Rohan cells were never measured,
+// so the flop/turn gate is a follow-up probe, not this release.
+(function () {
+  var q7259 = hand('Qd 7h 2s 5c 9h');
+  var qj759 = hand('Qh Jh 7s 5d 9c');
+  var rohan = { ag: 0.05, bl: 0.68, fr: false, gt: 1.0 };
+  var gTopDry = EQ.estimateEquityVsBettingRangeSmall(hand('Qh Ah'), q7259, rohan.ag, rohan.bl, rohan.fr, rohan.gt);
+  ok(gTopDry > 0.85 && gTopDry < 0.90, 'gated river small-slice top pair vs Rohan on dry Q7259 ~87% (truth 87.4%, ungated 66.3%), got ' + gTopDry.toFixed(3));
+  var gSecondDry = EQ.estimateEquityVsBettingRangeSmall(hand('7c Ac'), q7259, rohan.ag, rohan.bl, rohan.fr, rohan.gt);
+  ok(gSecondDry > 0.75 && gSecondDry < 0.80, 'gated river small-slice second pair vs Rohan on dry Q7259 ~78% (truth 77.4%, ungated 43.0%), got ' + gSecondDry.toFixed(3));
+  var gWeakDry = EQ.estimateEquityVsBettingRangeSmall(hand('2h Ac'), q7259, rohan.ag, rohan.bl, rohan.fr, rohan.gt);
+  ok(gWeakDry > 0.52 && gWeakDry < 0.58, 'gated river small-slice weak pair vs Rohan on dry Q7259 ~55% (truth 55.1%, ungated 29.3%), got ' + gWeakDry.toFixed(3));
+  var gAirDry = EQ.estimateEquityVsBettingRangeSmall(hand('Ah Kc'), q7259, rohan.ag, rohan.bl, rohan.fr, rohan.gt);
+  ok(gAirDry > 0.42 && gAirDry < 0.46, 'gated river small-slice air vs Rohan on dry Q7259 ~44% (truth 44.8%, ungated 23.3% — the old price folded a +EV bluff-catch), got ' + gAirDry.toFixed(3));
+  var gTopWet = EQ.estimateEquityVsBettingRangeSmall(hand('Qc Ac'), qj759, rohan.ag, rohan.bl, rohan.fr, rohan.gt);
+  ok(gTopWet > 0.74 && gTopWet < 0.79, 'gated river small-slice top pair vs Rohan on wet QJ759 ~77% (truth 76.6%, ungated 60.2%), got ' + gTopWet.toFixed(3));
+  var gSecondWet = EQ.estimateEquityVsBettingRangeSmall(hand('Jc Ad'), qj759, rohan.ag, rohan.bl, rohan.fr, rohan.gt);
+  ok(gSecondWet > 0.74 && gSecondWet < 0.79, 'gated river small-slice second pair vs Rohan on wet QJ759 ~77% (truth 77.1%, ungated 48.0%), got ' + gSecondWet.toFixed(3));
+  var gWeakWet = EQ.estimateEquityVsBettingRangeSmall(hand('7h Ah'), qj759, rohan.ag, rohan.bl, rohan.fr, rohan.gt);
+  ok(gWeakWet > 0.62 && gWeakWet < 0.67, 'gated river small-slice weak pair vs Rohan on wet QJ759 ~64% (truth 65.8%, ungated 30.5%), got ' + gWeakWet.toFixed(3));
+  var gAirWet = EQ.estimateEquityVsBettingRangeSmall(hand('Ac Kc'), qj759, rohan.ag, rohan.bl, rohan.fr, rohan.gt);
+  ok(gAirWet > 0.38 && gAirWet < 0.43, 'gated river small-slice air vs Rohan on wet QJ759 ~41% (truth 40.3%, ungated 19.0%), got ' + gAirWet.toFixed(3));
+  var gAllTopDry = EQ.estimateEquityVsBettingRange(hand('Qh Ah'), q7259, rohan.ag, rohan.bl, 1, rohan.gt);
+  ok(gAllTopDry > 0.88 && gAllTopDry < 0.92, 'gated river all-bet top pair vs Rohan on dry Q7259 ~90% (truth 90.3%, ungated 71.0%), got ' + gAllTopDry.toFixed(3));
+  var gAllSecondDry = EQ.estimateEquityVsBettingRange(hand('7c Ac'), q7259, rohan.ag, rohan.bl, 1, rohan.gt);
+  ok(gAllSecondDry > 0.78 && gAllSecondDry < 0.82, 'gated river all-bet second pair vs Rohan on dry Q7259 ~80% (truth 80.3%, ungated 49.1%), got ' + gAllSecondDry.toFixed(3));
+  var gAllWeakDry = EQ.estimateEquityVsBettingRange(hand('2h Ac'), q7259, rohan.ag, rohan.bl, 1, rohan.gt);
+  ok(gAllWeakDry > 0.54 && gAllWeakDry < 0.59, 'gated river all-bet weak pair vs Rohan on dry Q7259 ~57% (truth 57.0%, ungated 33.7%), got ' + gAllWeakDry.toFixed(3));
+  var gAllAirDry = EQ.estimateEquityVsBettingRange(hand('Ah Kc'), q7259, rohan.ag, rohan.bl, 1, rohan.gt);
+  ok(gAllAirDry > 0.43 && gAllAirDry < 0.48, 'gated river all-bet air vs Rohan on dry Q7259 ~45% (truth 45.9%, ungated 26.9%), got ' + gAllAirDry.toFixed(3));
+  var gBigSecondDry = EQ.estimateEquityVsBettingRangeBig(hand('7c Ac'), q7259, rohan.ag, rohan.bl, rohan.fr, rohan.gt);
+  ok(gBigSecondDry > 0.87 && gBigSecondDry < 0.91, 'gated river big-slice second pair vs Rohan on dry Q7259 ~89% (truth 90.7%; the big slice barely moves — it was already right at 89.3% ungated), got ' + gBigSecondDry.toFixed(3));
+  var gBigAirDry = EQ.estimateEquityVsBettingRangeBig(hand('Ah Kc'), q7259, rohan.ag, rohan.bl, rohan.fr, rohan.gt);
+  ok(gBigAirDry > 0.49 && gBigAirDry < 0.53, 'gated river big-slice air vs Rohan on dry Q7259 ~51% (truth 49.6%; ungated 51.0% — the gate leaves the big slice alone), got ' + gBigAirDry.toFixed(3));
+  var ungatedWeakDry = EQ.estimateEquityVsBettingRangeSmall(hand('2h Ac'), q7259, rohan.ag, rohan.bl, rohan.fr);
+  ok(ungatedWeakDry > 0.27 && ungatedWeakDry < 0.31, 'the gate is opt-in: without bluffThrough the small-slice weak pair vs Rohan still reads ~29% (the old low-biased price), got ' + ungatedWeakDry.toFixed(3));
+  var gWeakDry2 = EQ.estimateEquityVsBettingRangeSmall(hand('2h Ac'), q7259, rohan.ag, rohan.bl, rohan.fr, rohan.gt);
+  ok(gWeakDry === gWeakDry2, 'gated river small-slice estimator is deterministic per hand');
+  ok(EQ.estimateEquityVsBettingRangeSmall(null, q7259, rohan.ag, rohan.bl, rohan.fr, rohan.gt) === null, 'gated river small-slice estimator returns null without a hero hand');
 })();
 
 // ---------- custom multiway betting-range estimator (v1.8.303) ----------

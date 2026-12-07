@@ -1804,24 +1804,41 @@ console.log('\n136. v1.8.360: small bets are priced off the small slice too');
 console.log('\n137. v1.8.362: the river small slice is wired in too');
 {
   ok(src.indexOf("} else if (table.street === 'river' && riverBetPriced && !raisePriced && genericBettor && tell && tell.unit === 'pot' && tell.ratio < 0.7) {") !== -1 &&
-     src.indexOf('smallEq = estimateEquityVsBettingRangeSmall(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly));') !== -1 &&
+     src.indexOf('smallEq = estimateEquityVsBettingRangeSmall(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate);') !== -1 &&
      src.indexOf("else if (riverBetPriced && smallPriced) eqSource = 'against the small bets ' + vName + ' makes on the river, weighted by how often he makes them';") !== -1,
     'the coach prices a small river bet (tell.ratio < 0.7, not tell.size — a 0.5x bet is medium in the tell buckets) off the river small-slice estimator, the decision price reads big, then small, then the all-bet price, and the quote names the small-slice source (v1.8.362; the lone-river escape is untouched — its guards never fire on small bets)');
   ok(src.indexOf('betEqF = estimateEquityVsBettingRangeSmall(hero.hole, table.community,') !== -1,
     'the leak tracker mirrors the river small slice too: folding second pair to the LAG tiny 0.15x river bet no longer flags weak-fold (the small-slice price is 9.8% vs a 23% flag line; the all-bet 27.9% falsely flagged it) (v1.8.362; no bad-chase mirror — the all-bet price only causes false negatives there, never false positives)');
-  ok(labSrc.indexOf('EQ.estimateEquityVsBettingRangeSmall(spot.hero, spot.board, aggrS, bluffS, friendlyS)') !== -1 &&
+  ok(labSrc.indexOf('EQ.estimateEquityVsBettingRangeSmall(spot.hero, spot.board, aggrS, bluffS, friendlyS, gateS)') !== -1 &&
      ['gambler-secondpair-river-dry-fold', 'maniac-weakpair-river-wet-call',
       'lag-toppair-river-dry-call', 'rock-toppair-river-dry-call',
       'pro-secondpair-river-wet-call', 'rohan-weakpair-river-dry-call'].every(function (n) {
     return new RegExp("name: '" + n + "'[\\s\\S]{0,500}grossSmall: true").test(labSrc);
   }),
-    'the lab pins all six river small-slice spots as grossSmall: the Gambler second-pair dry fold (11%) and the Maniac weak-pair wet call (29%) plus four controls — LAG top pair dry (80%), Rock top pair dry (36%), Pro second pair wet (50%), Rohan weak pair dry (29%) — and the grossSmall branch calls the river estimator on 5-card boards (v1.8.362; the wire-in first ran the lab at 5 failures, all river small-bet spots whose gross check priced the made/tier range)');
+    'the lab pins all six river small-slice spots as grossSmall: the Gambler second-pair dry fold (11%) and the Maniac weak-pair wet call (29%) plus four controls — LAG top pair dry (80%), Rock top pair dry (36%), Pro second pair wet (50%), Rohan weak pair dry (55%, re-based from 29% by the v1.8.363 gate) — and the grossSmall branch calls the river estimator on 5-card boards (v1.8.362; the wire-in first ran the lab at 5 failures, all river small-bet spots whose gross check priced the made/tier range)');
   ok(labSrc.indexOf("name: 'weakpair-river-vs-lag-fold'") !== -1 &&
      /name: 'weakpair-river-vs-lag-fold'[\s\S]{0,500}grossSmall: true/.test(labSrc) &&
      labSrc.indexOf("name: 'weakpair-river-vs-lag-call'") === -1,
     'the weak-pair LAG river spot re-decides with the wire-in: it is a fold now (small-slice truth 2.5%, estimator 3.0% vs a 23% call bar — the old call priced the 24.1% all-bet model), renamed weakpair-river-vs-lag-fold and converted to grossSmall (v1.8.362; the Maniac second-pair 5x call is a margin-edge call, estimator 28.98% vs a 28.97% bar, truth 29.0% exactly on the bar, so it is not a lab spot)');
   ok(/gross-check coverage to 231 of 319 spots/.test(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8')),
     'the changelog records the new gross-check coverage (v1.8.362)');
+}
+
+console.log('\n138. v1.8.363: the neverRaise gate is modeled for Rohan');
+{
+  ok(equitySrc.indexOf('var NEVER_RAISE_MONSTER_PASS = 0.7;') !== -1 &&
+     equitySrc.indexOf('function estimateEquityVsBettingRangeSmall(hole, community, aggression, bluff, friendly, bluffThrough)') !== -1 &&
+     src.indexOf('var vGate = (V && V.archetype && V.archetype.neverRaise) ? (V.archetype.bluffThrough || 0) : undefined;') !== -1,
+    'the river estimators take an optional bluffThrough and model the neverRaise gate (monsters x0.7, mid value x0, bluffs x bluffThrough), and the coach and leak tracker pass it for neverRaise villains (v1.8.363; the gate is opt-in — without bluffThrough the readings are unchanged)');
+  ok(src.indexOf('estimateEquityVsBettingRangeSmall(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate)') !== -1 &&
+     src.indexOf('estimateEquityVsBettingRangeBig(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate)') !== -1,
+    'the coach prices small and big river bets off the gated estimators for neverRaise villains (v1.8.363; the postflop estimators are not gated yet — their Rohan cells were never measured)');
+  ok(['rohan-air-river-dry-call', 'rohan-air-river-wet-call'].every(function (n) {
+    return new RegExp("name: '" + n + "'[\\s\\S]{0,500}grossSmall: true").test(labSrc);
+  }),
+    'the lab pins both Rohan air flips as grossSmall: ace-high calls his 0.5x river bet dry (gated 44%, truth 44.8%) and wet (gated 41%, truth 40.3%) — the v1.8.361 bet-rule miss is closed (v1.8.363; weak pair still calls but re-bases to 55%, truth 55.1%)');
+  ok(/gross-check coverage to 233 of 321 spots/.test(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8')),
+    'the changelog records the new gross-check coverage (v1.8.363)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
