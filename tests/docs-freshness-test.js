@@ -23,7 +23,7 @@ ok(readme.indexOf(suites + ' suites') !== -1,
 ok(readme.indexOf('(v' + pkg.version + ')') !== -1,
   'README version mention matches package.json (' + pkg.version + ')');
 ok(readme.indexOf('6,000+ test assertions') !== -1,
-  'README assertion floor is current (6,000+; measured 6,100-6,200 across recent full runs)');
+  'README assertion floor is current (6,000+ by design, v1.8.296: the 12,021 differential dominates the ~16,400 finals total, so the floor stays conservative rather than tracking the volatile total)');
 ok(readme.indexOf('live coach-audit rounds') === -1,
   'README carries no counted "live coach-audit rounds" claim (no defined counting rule: 3 rounds at v1.8.70, 4 at v1.8.103, daily automated evals since; v1.8.131)');
 

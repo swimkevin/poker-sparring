@@ -1859,5 +1859,14 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
     'the changelog records the new gross-check coverage (v1.8.364)');
 }
 
+console.log('\n140. v1.8.365: docs freshness (non-counting)');
+{
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('326+ pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (326+, not the stale 223+; v1.8.365 is docs-only and does not count toward the daily cadence)');
+  ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
+     fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
+    'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
+}
+
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
 process.exit(fail ? 1 : 0);
