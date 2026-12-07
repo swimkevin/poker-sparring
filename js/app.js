@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.361';
+  var APP_VERSION = '1.8.362';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -1103,9 +1103,13 @@
         var vAggrF = (typeof V.archetype.aggression === 'number') ? V.archetype.aggression : 0.5;
         var vStubbornF = (typeof V.archetype.stubborn === 'number') ? V.archetype.stubborn : 0.5;
         var betEqF = null;
+        var tellF = V ? villainSizingTell(table.players.indexOf(V)) : null;
         if (genericF && raiseF)
           betEqF = estimateEquityVsRaiseRange(hero.hole, table.community,
             vAggrF, villainBluffy(V.archetype), vStubbornF, raiseInfoF.needV, V.archetype.id === 'station');
+        else if (genericF && tellF && tellF.unit === 'pot' && tellF.ratio < 0.7)
+          betEqF = estimateEquityVsBettingRangeSmall(hero.hole, table.community,
+            vAggrF, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly));
         else if (genericF)
           betEqF = estimateEquityVsBettingRange(hero.hole, table.community,
             vAggrF, villainBluffy(V.archetype), 1);
@@ -2771,6 +2775,8 @@
     var smallEq = null;
     if (table.street !== 'river' && betRangePriced && !raisePriced && genericBettor && tell && tell.unit === 'pot' && tell.ratio < 0.7) {
       smallEq = estimateEquityVsBettingRangeSmallPostflop(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly));
+    } else if (table.street === 'river' && riverBetPriced && !raisePriced && genericBettor && tell && tell.unit === 'pot' && tell.ratio < 0.7) {
+      smallEq = estimateEquityVsBettingRangeSmall(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly));
     }
     if (smallEq != null) smallEq = Math.max(0, smallEq - drawRealizationDiscount(hc));
     var smallPriced = smallEq != null;
@@ -2955,6 +2961,7 @@
     else if (riverBetPriced && bigPriced) eqSource = 'against the big bets ' + vName + ' makes on the river, weighted by how often he makes them';
     else if (betRangePriced && bigPriced) eqSource = 'against the big bets ' + vName + ' makes on the ' + table.street + ', weighted by how often he makes them';
     else if (betRangePriced && smallPriced) eqSource = 'against the small bets ' + vName + ' makes on the ' + table.street + ', weighted by how often he makes them';
+    else if (riverBetPriced && smallPriced) eqSource = 'against the small bets ' + vName + ' makes on the river, weighted by how often he makes them';
     else if (riverBetPriced) eqSource = 'against every hand ' + vName + ' bets on the river, weighted by how often he bets it';
     else if (betRangePriced) eqSource = 'against every hand ' + vName + ' bets on the ' + table.street + ', weighted by how often he bets it';
     else if (multiBetPriced) eqSource = 'simulated ' + (multiBetCustom ? '6,000' : '24,000') + '× against every hand ' + vName + ' bets on the ' + table.street + ', weighted by how often he bets it, beating everyone still in';

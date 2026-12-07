@@ -1052,10 +1052,10 @@ console.log('\n86. v1.8.269: weak pair is priced vs the pair-plus pool too');
      equitySrc.indexOf('function estimateEquityVsMadePairPlus') !== -1,
     'only air still uses the uniform made pool: weak pair and second pair both use the pair-plus pool, since handClass calls a middle pair weak pair and the uniform pool priced it at ~40% on the river (v1.8.269)');
   ok(labSrc.indexOf("name: 'weakpair-river-vs-maniac-call'") !== -1 &&
-     labSrc.indexOf("name: 'weakpair-river-vs-lag-call'") !== -1 &&
+     labSrc.indexOf("name: 'weakpair-river-vs-lag-fold'") !== -1 &&
      labSrc.indexOf("name: 'weakpair-river-vs-rock-fold'") !== -1 &&
      labSrc.indexOf("name: 'weakpair-river-bottom-control'") !== -1,
-    'the lab pins the three middle-pair river spots plus the bottom-pair control: the Maniac/LAG calls are corrected to calls in v1.8.270 (heads-up truth 35%/24%; v1.8.324: the old 38%/30% were the old model\'s figures), the Rock fold and bottom-pair control are unchanged (v1.8.269, v1.8.270)');
+    'the lab pins the three middle-pair river spots plus the bottom-pair control: the Maniac/LAG calls are corrected to calls in v1.8.270 (heads-up truth 35%/24%; v1.8.324: the old 38%/30% were the old model\'s figures), the Rock fold and bottom-pair control are unchanged (v1.8.269, v1.8.270); v1.8.362 re-decides the LAG spot to a fold — the 24% was the all-bet truth and the 0.25x bet is small, small-slice truth 2.5%, estimator 3.0%, below the 23% call bar — and renames it weakpair-river-vs-lag-fold');
 }
 
 console.log('\n87. v1.8.270: river one-pair hands are priced vs the betting range');
@@ -1799,6 +1799,29 @@ console.log('\n136. v1.8.360: small bets are priced off the small slice too');
     'the v1.8.324 spots re-decide on the small slice too: ace-high (17%), weak pair flop (19%) and turn (17%), second pair turn (20%) and the 0.19x weak-pair turn (16%) all fold to the LAG now, the Maniac air turn spot stays a call (33%) — all six convert to grossSmall, since the all-bet gross would false-fail the folds and false-fail the Maniac call on the made range (v1.8.360)');
   ok(/gross-check coverage to 225 of 313 spots/.test(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8')),
     'the changelog records the new gross-check coverage (v1.8.360)');
+}
+
+console.log('\n137. v1.8.362: the river small slice is wired in too');
+{
+  ok(src.indexOf("} else if (table.street === 'river' && riverBetPriced && !raisePriced && genericBettor && tell && tell.unit === 'pot' && tell.ratio < 0.7) {") !== -1 &&
+     src.indexOf('smallEq = estimateEquityVsBettingRangeSmall(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly));') !== -1 &&
+     src.indexOf("else if (riverBetPriced && smallPriced) eqSource = 'against the small bets ' + vName + ' makes on the river, weighted by how often he makes them';") !== -1,
+    'the coach prices a small river bet (tell.ratio < 0.7, not tell.size — a 0.5x bet is medium in the tell buckets) off the river small-slice estimator, the decision price reads big, then small, then the all-bet price, and the quote names the small-slice source (v1.8.362; the lone-river escape is untouched — its guards never fire on small bets)');
+  ok(src.indexOf('betEqF = estimateEquityVsBettingRangeSmall(hero.hole, table.community,') !== -1,
+    'the leak tracker mirrors the river small slice too: folding second pair to the LAG tiny 0.15x river bet no longer flags weak-fold (the small-slice price is 9.8% vs a 23% flag line; the all-bet 27.9% falsely flagged it) (v1.8.362; no bad-chase mirror — the all-bet price only causes false negatives there, never false positives)');
+  ok(labSrc.indexOf('EQ.estimateEquityVsBettingRangeSmall(spot.hero, spot.board, aggrS, bluffS, friendlyS)') !== -1 &&
+     ['gambler-secondpair-river-dry-fold', 'maniac-weakpair-river-wet-call',
+      'lag-toppair-river-dry-call', 'rock-toppair-river-dry-call',
+      'pro-secondpair-river-wet-call', 'rohan-weakpair-river-dry-call'].every(function (n) {
+    return new RegExp("name: '" + n + "'[\\s\\S]{0,500}grossSmall: true").test(labSrc);
+  }),
+    'the lab pins all six river small-slice spots as grossSmall: the Gambler second-pair dry fold (11%) and the Maniac weak-pair wet call (29%) plus four controls — LAG top pair dry (80%), Rock top pair dry (36%), Pro second pair wet (50%), Rohan weak pair dry (29%) — and the grossSmall branch calls the river estimator on 5-card boards (v1.8.362; the wire-in first ran the lab at 5 failures, all river small-bet spots whose gross check priced the made/tier range)');
+  ok(labSrc.indexOf("name: 'weakpair-river-vs-lag-fold'") !== -1 &&
+     /name: 'weakpair-river-vs-lag-fold'[\s\S]{0,500}grossSmall: true/.test(labSrc) &&
+     labSrc.indexOf("name: 'weakpair-river-vs-lag-call'") === -1,
+    'the weak-pair LAG river spot re-decides with the wire-in: it is a fold now (small-slice truth 2.5%, estimator 3.0% vs a 23% call bar — the old call priced the 24.1% all-bet model), renamed weakpair-river-vs-lag-fold and converted to grossSmall (v1.8.362; the Maniac second-pair 5x call is a margin-edge call, estimator 28.98% vs a 28.97% bar, truth 29.0% exactly on the bar, so it is not a lab spot)');
+  ok(/gross-check coverage to 231 of 319 spots/.test(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8')),
+    'the changelog records the new gross-check coverage (v1.8.362)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

@@ -1117,8 +1117,9 @@ setTimeout(function () {
       riverBoard, 2000, 2000,
       [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 200, pot: 600 }], 2);
     ok(airManiac.advice === 'fold', 'ace-high folds the Maniac medium river bet — his betting range is ~98% made hands, not 55% air (got ' + airManiac.advice + ')');
-    ok(stripAdvice(airManiac.html).indexOf('bets on the river') !== -1,
-      'river air fold names the betting range it was priced against');
+    ok(stripAdvice(airManiac.html).indexOf('against the small bets') !== -1 &&
+      stripAdvice(airManiac.html).indexOf('You win about 22%') !== -1,
+      'river air fold names the small-bets source it was priced against (small-slice 21.8% vs a 25% need; the all-bet 20.6% was the wrong slice — v1.8.362)');
     var airLag = postflopVerdict([{ r: 14, s: 1 }, { r: 13, s: 0 }], 'lag', 'river', 200, 400,
       riverBoard, 2000, 2000,
       [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 200, pot: 600 }], 2);
@@ -1254,10 +1255,70 @@ setTimeout(function () {
       weakRiverBoard, 2000, 2000,
       [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 200, pot: 600 }], 2);
     ok(weakRiverManiac.advice === 'call', 'middle weak pair calls the Maniac medium river bet — heads-up equity is 38% at a 25% price, not the 16% the four-player truth claimed (got ' + weakRiverManiac.advice + ')');
+    // v1.8.362 re-decides the LAG cell: the 0.25x river bet is priced off
+    // the small slice now, and the small-slice truth is 2.5% (estimator
+    // 3.0%, hidden_files/362-lag7c6c-truth-probe.js) — the 7c6c kicker
+    // loses to the LAG's other 7x hands, so the old 24.1% all-bet call
+    // was a -EV call against a small bet. The Maniac cell above stays a
+    // call: its small truth is 36.9% vs a 36.3% bar (estimator 36.8%).
     var weakRiverLag = postflopVerdict([{ r: 7, s: 0 }, { r: 6, s: 3 }], 'lag', 'river', 100, 400,
       weakRiverBoard, 2000, 2000,
       [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 100, pot: 500 }], 2);
-    ok(weakRiverLag.advice === 'call', 'middle weak pair calls the LAG small river bet too — heads-up equity is 30% at a 17% price, not 9% (got ' + weakRiverLag.advice + ')');
+    ok(weakRiverLag.advice === 'fold' && stripAdvice(weakRiverLag.html).indexOf('You win about 3%') !== -1,
+      'middle weak pair folds the LAG small river bet — the small-slice truth is 2.5% at a 20% price, not the 24.1% all-bet price the old call used (got ' + weakRiverLag.advice + ')');
+    // The river small slice is wired in (v1.8.362): small river bets are
+    // priced off the small-slice estimator now, not the all-bet average.
+    // The river size-truth probe (hidden_files/361-river-small-truth.log,
+    // 30 botDecide reps/holding, exact enumeration) measures the flips:
+    // second pair vs the Gambler's 0.5x river bet calls at a 33.7%
+    // all-bet model against a 9.9% small truth, and weak pair vs the
+    // Maniac's 0.5x wet river bet folds at 26.7% against a 29.5% small
+    // truth. The timeline has the villain bet the flop and the river, so
+    // these are not lone-river spots — the priced escape decides.
+    var riverDryBoard = [{ r: 12, s: 2 }, { r: 7, s: 1 }, { r: 2, s: 0 }, { r: 5, s: 3 }, { r: 9, s: 1 }];
+    var riverWetBoard = [{ r: 12, s: 1 }, { r: 11, s: 1 }, { r: 7, s: 0 }, { r: 5, s: 2 }, { r: 9, s: 3 }];
+    var riverFlopBet = [
+      { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'flop', player: 0, action: 'call' },
+      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 200, pot: 600 }];
+    var gamblerSecondRiver = postflopVerdict([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'gambler', 'river', 200, 400,
+      riverDryBoard, 2000, 2000, riverFlopBet, 2);
+    ok(gamblerSecondRiver.advice === 'fold', 'second pair folds the Gambler medium river bet — the small-slice truth is 9.9% (estimator 11%) vs a 28% call line; the old call priced the 33.7% all-bet model against a small bet (v1.8.362) (got ' + gamblerSecondRiver.advice + ')');
+    ok(stripAdvice(gamblerSecondRiver.html).indexOf('You win about 11%') !== -1, 'Gambler second-pair river fold quotes the 11% small-slice price (got: ' + stripAdvice(gamblerSecondRiver.html) + ')');
+    ok(stripAdvice(gamblerSecondRiver.html).indexOf('against the small bets') !== -1, 'Gambler second-pair river fold names the small-bets source (got: ' + stripAdvice(gamblerSecondRiver.html) + ')');
+    var maniacWeakRiver = postflopVerdict([{ r: 7, s: 1 }, { r: 14, s: 1 }], 'maniac', 'river', 200, 400,
+      riverWetBoard, 2000, 2000, riverFlopBet, 2);
+    ok(maniacWeakRiver.advice === 'call', 'weak pair calls the Maniac medium wet river bet — the small-slice truth is 29.5% (estimator 30%) vs a 28% call line; the old fold priced the 26.7% all-bet model against a small bet (v1.8.362) (got ' + maniacWeakRiver.advice + ')');
+    ok(stripAdvice(maniacWeakRiver.html).indexOf('You win about 30%') !== -1, 'Maniac weak-pair wet river call quotes the 30% small-slice price (got: ' + stripAdvice(maniacWeakRiver.html) + ')');
+    var lagSecondRiver = postflopVerdict([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'lag', 'river', 200, 400,
+      riverDryBoard, 2000, 2000, riverFlopBet, 2);
+    ok(lagSecondRiver.advice === 'fold', 'second pair folds the LAG medium river bet — the small-slice truth is 9.6% (estimator 10%) vs a 28% call line; the old fold quoted the 27.9% all-bet model and only cleared the bar by a hair (v1.8.362) (got ' + lagSecondRiver.advice + ')');
+    ok(stripAdvice(lagSecondRiver.html).indexOf('You win about 10%') !== -1, 'LAG second-pair river fold quotes the 10% small-slice price (got: ' + stripAdvice(lagSecondRiver.html) + ')');
+    var lagTopRiver = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 1 }], 'lag', 'river', 200, 400,
+      riverDryBoard, 2000, 2000, riverFlopBet, 2);
+    ok(lagTopRiver.advice === 'call', 'top pair calls the LAG medium river bet — the small-slice truth is 80.1% (estimator 80%) vs a 28% call line (v1.8.362) (got ' + lagTopRiver.advice + ')');
+    ok(stripAdvice(lagTopRiver.html).indexOf('You win about 80%') !== -1, 'LAG top-pair river call quotes the 80% small-slice price (got: ' + stripAdvice(lagTopRiver.html) + ')');
+    var lagSecondWetRiver = postflopVerdict([{ r: 11, s: 0 }, { r: 14, s: 2 }], 'lag', 'river', 200, 400,
+      riverWetBoard, 2000, 2000, riverFlopBet, 2);
+    ok(lagSecondWetRiver.advice === 'call', 'second pair calls the LAG medium wet river bet — the small-slice truth is 52.3% (estimator 51%) vs a 28% call line (v1.8.362) (got ' + lagSecondWetRiver.advice + ')');
+    ok(stripAdvice(lagSecondWetRiver.html).indexOf('You win about 51%') !== -1, 'LAG second-pair wet river call quotes the 51% small-slice price (got: ' + stripAdvice(lagSecondWetRiver.html) + ')');
+    var proSecondWetRiver = postflopVerdict([{ r: 11, s: 0 }, { r: 14, s: 2 }], 'pro', 'river', 200, 400,
+      riverWetBoard, 2000, 2000, riverFlopBet, 2);
+    ok(proSecondWetRiver.advice === 'call', 'second pair calls the Pro medium wet river bet — the small-slice truth is 49.7% (estimator 50%) vs a 28% call line; the old call quoted the 28.8% all-bet model and barely cleared the bar (v1.8.362) (got ' + proSecondWetRiver.advice + ')');
+    ok(stripAdvice(proSecondWetRiver.html).indexOf('You win about 50%') !== -1, 'Pro second-pair wet river call quotes the 50% small-slice price (got: ' + stripAdvice(proSecondWetRiver.html) + ')');
+    var rohanWeakRiver = postflopVerdict([{ r: 2, s: 1 }, { r: 14, s: 3 }], 'rohan', 'river', 200, 400,
+      riverDryBoard, 2000, 2000, riverFlopBet, 2);
+    ok(rohanWeakRiver.advice === 'call', 'weak pair still calls Rohan medium river bet — the small-slice estimator reads 29% (truth 55.1%: his small bets are bluff-heavy, so the low-biased price still clears the 28% bar; v1.8.362) (got ' + rohanWeakRiver.advice + ')');
+    ok(stripAdvice(rohanWeakRiver.html).indexOf('You win about 29%') !== -1, 'Rohan weak-pair river call quotes the 29% small-slice price (got: ' + stripAdvice(rohanWeakRiver.html) + ')');
+    var rohanAirRiver = postflopVerdict([{ r: 14, s: 1 }, { r: 13, s: 3 }], 'rohan', 'river', 200, 400,
+      riverDryBoard, 2000, 2000, riverFlopBet, 2);
+    ok(rohanAirRiver.advice === 'fold', 'ace-high still folds Rohan medium river bet — the small-slice estimator reads 23% (truth 44.8%): the pre-existing bet-rule miss from v1.8.361, not a wire-in regression (v1.8.362) (got ' + rohanAirRiver.advice + ')');
+    var sharkSecondRiver = postflopVerdict([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'shark', 'river', 200, 400,
+      riverDryBoard, 2000, 2000, riverFlopBet, 2);
+    ok(sharkSecondRiver.advice === 'fold', 'second pair folds the Shark medium river bet — the small-slice truth is 21.7% (estimator 21%) vs a 28% call line; his small slice tracks his average there, so the control stays a fold (v1.8.362) (got ' + sharkSecondRiver.advice + ')');
+    var rockTopRiver = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 1 }], 'rock', 'river', 200, 400,
+      riverDryBoard, 2000, 2000, riverFlopBet, 2);
+    ok(rockTopRiver.advice === 'call', 'top pair calls the Rock medium river bet — the small-slice truth is 35.9% (estimator 36%) vs a 28% call line; his small bets ARE his value range, so the control stays a call (v1.8.362) (got ' + rockTopRiver.advice + ')');
     var weakRiverRock = postflopVerdict([{ r: 7, s: 0 }, { r: 6, s: 3 }], 'rock', 'river', 100, 400,
       weakRiverBoard, 2000, 2000,
       [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 100, pot: 500 }], 2);
@@ -1283,8 +1344,9 @@ setTimeout(function () {
       weakRiverBoard, 2000, 2000,
       [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 200, pot: 600 }], 2);
     ok(riverBetManiac.advice === 'call', 'second pair calls the Maniac medium river bet — the betting range is 38% weak pairs and bluffs, not the 5% the pair-plus pool claimed (got ' + riverBetManiac.advice + ')');
-    ok(stripAdvice(riverBetManiac.html).indexOf('weighted by how often he bets it') !== -1,
-      'betting-range call quotes the weighted betting-range price');
+    ok(stripAdvice(riverBetManiac.html).indexOf('against the small bets') !== -1 &&
+      stripAdvice(riverBetManiac.html).indexOf('You win about 37%') !== -1,
+      'betting-range call quotes the small-slice price (estimator 36.8%, small truth 36.9% vs a 36.3% call bar; v1.8.362 re-bases the quote on the small slice)');
     var riverBetLag = postflopVerdict([{ r: 7, s: 0 }, { r: 6, s: 3 }], 'lag', 'river', 200, 400,
       weakRiverBoard, 2000, 2000,
       [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 200, pot: 600 }], 2);
@@ -1773,8 +1835,8 @@ setTimeout(function () {
       var RWET3 = [{ r: 12, s: 2 }, { r: 11, s: 2 }, { r: 7, s: 2 }, { r: 5, s: 1 }, { r: 2, s: 3 }];
       var secondManiac = postflopVerdict([{ r: 14, s: 2 }, { r: 5, s: 0 }], 'maniac', 'river', 100, 185, RWET3, 2000, 2000,
         [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 100, pot: 285 }], 2);
-      ok(secondManiac.advice === 'fold' && quotedEq(secondManiac) >= 24 && quotedEq(secondManiac) <= 28,
-        'second pair 5x on the QJ7 river vs the Maniac folds quoting 24-28% (betting-range exact 25.6% vs a 26% need; the double-counted blocker credit quoted 30% and called, v1.8.295)');
+      ok(secondManiac.advice === 'call' && quotedEq(secondManiac) >= 27 && quotedEq(secondManiac) <= 31,
+        'second pair 5x on the QJ7 river vs the Maniac calls quoting 27-31% (small-slice exact 29.0%, truth 29.0% — a margin-edge call: the estimator reads 28.98% against a 28.97% call bar, and the truth sits exactly on the bar too, hidden_files/362-secondmaniac-truth-probe.js; the old fold priced the 25.6% all-bet model, v1.8.362)');
       var airManiac = postflopVerdict([{ r: 14, s: 2 }, { r: 13, s: 0 }], 'maniac', 'river', 100, 800, RWET3, 2000, 2000,
         [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 100, pot: 900 }], 2);
       ok(airManiac.advice === 'call' && quotedEq(airManiac) >= 15 && quotedEq(airManiac) <= 21,
@@ -1873,6 +1935,18 @@ setTimeout(function () {
         [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 200, pot: 600 }], 'fold');
       ok(!leakSecondSmallLagFold,
         'folding second pair to the LAG 0.5x turn bet does NOT flag weak-fold (small-slice 25.1% vs a 35% flag line; the all-bet 42.7% falsely flagged it)');
+      // The weak-fold flag mirrors the river small slice too (v1.8.362):
+      // folding second pair to the LAG's tiny 0.15x river bet is NOT a
+      // leak — the small-slice price is 9.8% vs a 23% flag line — but the
+      // all-bet price (27.9%) clears it and flagged the fold. The tracker
+      // now prices small river bets off the small slice, so the fold stays
+      // silent. (The turn mirror is v1.8.360; there is deliberately no
+      // bad-chase mirror — the all-bet price only causes false negatives
+      // there, never false positives.)
+      var leakSecondSmallRiverLagFold = postflopLeak([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'lag', Q7259, 'river', 400, 60, 60,
+        [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 60, pot: 460 }], 'fold');
+      ok(!leakSecondSmallRiverLagFold,
+        'folding second pair to the LAG tiny river bet does NOT flag weak-fold (small-slice 9.8% vs a 23% flag line; the all-bet 27.9% falsely flagged it)');
       // The "Didn't raise the nuts" lesson states the raise-to amount
       // (v1.8.276): it used to say "raise to about 4× their bet" with no
       // amount, while the spot line above it had the number. Calling the
