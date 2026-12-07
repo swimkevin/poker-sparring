@@ -229,6 +229,58 @@ function hand(str) {
   ok(EQ.estimateEquityVsBettingRangeSmallPostflop(null, q725, 0.95, 0.55, false) === null, 'postflop small-slice estimator returns null without a hero hand');
 })();
 
+// ---------- river small-slice betting-range estimator (v1.8.361) ----------
+// The river mirror of the postflop small slice (v1.8.359): the coach priced
+// small river bets off the all-bet average, and small river bets are the
+// thin-value hands that beat weak pairs — second pair vs the LAG's 0.5x
+// river bet on dry Q7259 calls at a 27.9% all-bet model against a 9.6%
+// small-slice truth, a fold the model only reaches by a hair. Same exact
+// enumeration as the river big slice (v1.8.345) with the complement weight:
+// each branch's P(small | bet) is 1 minus its P(big | bet), accepted at
+// P(bet) x P(small). Validated against the river size-truth probe
+// (hidden_files/361-river-small-truth.log, 30 botDecide reps/holding,
+// exact enumeration): worst gap 0.9 points over the 56 non-Rohan cells,
+// mean ~0.3 — the tightest validation yet, because the river price is
+// exact. Rohan's 8 cells gap 16-35 points, all low-biased (est 29% vs
+// truth 55% on weak pair dry): his bluffThrough 1.0 lets every bluff
+// bet through, which the shared bet rule does not model — the same gap
+// the all-bet estimator has carried since v1.8.350 (46% vs 85% truth on
+// second pair). No Rohan decision changes: his pair cells call on both
+// prices, his air cells fold on both (a pre-existing miss the wire-in
+// does not fix). Modeling bluffThrough/monsterThrough in the bet rule is
+// the next modeling job, not this release: it touches the shared rule
+// behind the all-bet and big estimators too.
+(function () {
+  var q7259 = hand('Qd 7h 2s 5c 9h');
+  var qj759 = hand('Qh Jh 7s 5d 9c');
+  var lSecondDry = EQ.estimateEquityVsBettingRangeSmall(hand('7c Ac'), q7259, 0.80, 0.35, true);
+  ok(lSecondDry > 0.07 && lSecondDry < 0.13, 'river small-slice second pair vs LAG on dry Q7259 ~10% (truth 9.6%, all-bet 27.9% folds only by a hair — the small price makes it a confident fold), got ' + lSecondDry.toFixed(3));
+  var lTopDry = EQ.estimateEquityVsBettingRangeSmall(hand('Qh Ah'), q7259, 0.80, 0.35, true);
+  ok(lTopDry > 0.77 && lTopDry < 0.83, 'river small-slice top pair vs LAG on dry Q7259 ~80% (truth 80.1%: his small bets are the weak hands top pair crushes), got ' + lTopDry.toFixed(3));
+  var lTopWet = EQ.estimateEquityVsBettingRangeSmall(hand('Qc Ac'), qj759, 0.80, 0.35, true);
+  ok(lTopWet > 0.92 && lTopWet < 0.97, 'river small-slice top pair vs LAG on wet QJ759 ~94% (truth 94.6%), got ' + lTopWet.toFixed(3));
+  var lSecondWet = EQ.estimateEquityVsBettingRangeSmall(hand('Jc Ad'), qj759, 0.80, 0.35, true);
+  ok(lSecondWet > 0.49 && lSecondWet < 0.55, 'river small-slice second pair vs LAG on wet QJ759 ~51% (truth 52.3%: his small bets there are draw-heavy, not thin value), got ' + lSecondWet.toFixed(3));
+  var sTopWet = EQ.estimateEquityVsBettingRangeSmall(hand('Qc Ac'), qj759, 0.70, 0.25, false);
+  ok(sTopWet > 0.62 && sTopWet < 0.68, 'river small-slice top pair vs Shark on wet QJ759 ~65% (truth 65.5%), got ' + sTopWet.toFixed(3));
+  var sSecondDry = EQ.estimateEquityVsBettingRangeSmall(hand('7c Ac'), q7259, 0.70, 0.25, false);
+  ok(sSecondDry > 0.19 && sSecondDry < 0.24, 'river small-slice second pair vs Shark on dry Q7259 ~21% (truth 21.7%: his small slice is his whole range there, so it tracks the all-bet price), got ' + sSecondDry.toFixed(3));
+  var mWeakDry = EQ.estimateEquityVsBettingRangeSmall(hand('2h As'), q7259, 0.95, 0.55, false);
+  ok(mWeakDry > 0.25 && mWeakDry < 0.30, 'river small-slice weak pair vs Maniac on dry Q7259 ~27% (truth 27.0% — the knife-edge control: a 0.5x bet needs 25%, so the small price is a call on truth but the 0.03 margin keeps it a fold; the wire-in must not flip it), got ' + mWeakDry.toFixed(3));
+  var mTopDry = EQ.estimateEquityVsBettingRangeSmall(hand('Qh Ah'), q7259, 0.95, 0.55, false);
+  ok(mTopDry > 0.77 && mTopDry < 0.82, 'river small-slice top pair vs Maniac on dry Q7259 ~79% (truth 79.3%), got ' + mTopDry.toFixed(3));
+  var rTopDry = EQ.estimateEquityVsBettingRangeSmall(hand('Qh Ah'), q7259, 0.20, 0.02, false);
+  ok(rTopDry > 0.33 && rTopDry < 0.39, 'river small-slice top pair vs Rock on dry Q7259 ~36% (truth 35.9%: his small bets ARE his value range, so the slice tracks the average), got ' + rTopDry.toFixed(3));
+  var rSecondWet = EQ.estimateEquityVsBettingRangeSmall(hand('Jc Ad'), qj759, 0.20, 0.02, false);
+  ok(rSecondWet > 0.17 && rSecondWet < 0.22, 'river small-slice second pair vs Rock on wet QJ759 ~19% (truth 19.2%), got ' + rSecondWet.toFixed(3));
+  var lSecondDry2 = EQ.estimateEquityVsBettingRangeSmall(hand('7c Ac'), q7259, 0.80, 0.35, true);
+  ok(lSecondDry === lSecondDry2, 'river small-slice estimator is deterministic per hand');
+  var lAllDry = EQ.estimateEquityVsBettingRange(hand('7c Ac'), q7259, 0.80, 0.35, 1);
+  ok(lSecondDry < lAllDry - 0.15, 'the small slice is far below the all-bet price for second pair vs the LAG on the river (all-bet ~28%, small-slice ~10%), got all ' + lAllDry.toFixed(3) + ' vs small ' + lSecondDry.toFixed(3));
+  ok(EQ.estimateEquityVsBettingRangeSmall(hand('Qh Ac'), hand('Qd 7h 2s 5c'), 0.95, 0.55, false) === null, 'river small-slice estimator returns null off the river');
+  ok(EQ.estimateEquityVsBettingRangeSmall(null, q7259, 0.95, 0.55, false) === null, 'river small-slice estimator returns null without a hero hand');
+})();
+
 // ---------- custom multiway betting-range estimator (v1.8.303) ----------
 (function () {
   var boardQ = hand('Qd 7h 2s 5c');
