@@ -1861,8 +1861,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('345+ pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (345+; was 336+ at v1.8.365, moved by the nine Donald size spots in v1.8.368 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('354+ pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (354+; was 345+ at v1.8.368, moved by the nine Maniac facing-raise spots in v1.8.369 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -1930,6 +1930,23 @@ console.log('\n143. v1.8.368: Donald\'s custom price is size-split');
     'three pre-existing Donald river spots flip to the verified behavior: the two 150-on-600 second-pair calls become folds (small-bet truths 4.1%/3.4% vs a 16.7% need — the lumped 29%/34% was the all-bet average), and the 280-on-400 second-pair fold becomes a call (big-bet truth 48.4% vs a 29% need — the lumped 35% failed the need + 0.10 priced-call gate) (v1.8.368; probe hidden_files/366-donald-spot-truth.log)');
   ok(fs.readFileSync(__dirname + '/../tests/test.js', 'utf8').indexOf('the implied small-bet share of Donald') !== -1,
     'the unit pins tie the slices to the probe truths (worst small gap 1.5 points, worst large gap 1.8 over 24 cells) and check the slices mix back to the lumped price (implied small share ~0.30 on all three river cells) (v1.8.368)');
+}
+
+console.log('\n144. v1.8.369: the Maniac\'s raise range is validated, not fixed');
+{
+  ok(labSrc.indexOf("name: 'toppair-vs-maniac-raise-call'") !== -1 &&
+     labSrc.indexOf("name: 'secondpair-vs-maniac-raise-fold'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-vs-maniac-raise-fold-wet'") !== -1 &&
+     labSrc.indexOf("name: 'secondpair-vs-maniac-raise-fold-wet'") !== -1 &&
+     labSrc.indexOf("name: 'weakpair-vs-maniac-raise-fold-wet'") !== -1 &&
+     labSrc.indexOf("name: 'nutflush-vs-maniac-raise-raise'") !== -1,
+    'the lab pins nine Maniac facing-raise spots (hero bets 200 into 400, Maniac raises to 600, need 25%): top pair calls the dry raise quoting 34% (raise-range price 33.6%, measured 32.9%), second pair and weak pair fold quoting 0%, top pair folds the wet raise quoting 12% (measured 11.6% — his wet raise pool is monster-heavy), and the nut flush raises for value to 1,800 (raise-range price 99%); lab is 354 spots (v1.8.369)');
+  ok(fs.readFileSync(__dirname + '/../tests/test.js', 'utf8').indexOf('Maniac raise-range validation') !== -1 &&
+     fs.readFileSync(__dirname + '/../tests/test.js', 'utf8').indexOf('the nut flush vs the Maniac') !== -1,
+    'the unit pins tie the raise-range estimator to the probe truths (worst gap 1.5 points over 8 cells, 20 botDecide reps per villain holding, deep) — a validation release, no estimator change (v1.8.369)');
+  ok(labSrc.indexOf("name: 'nutflush-vs-maniac-raise-raise'") !== -1 &&
+     /name: 'nutflush-vs-maniac-raise-raise'[\s\S]{0,400}expectRaiseTo: 1800/.test(labSrc),
+    'the nut-flush spot pins the raise size (3x the 600 raise): 7hAh on QJ759 is the nut flush, not weak pair — the first probe run labeled it weak pair and the first truth run used an impossible QhAh hero on the same board (Qh is on it), reading a corrupt 99% for top pair; the corrected run with QdAh reads 11.6% (v1.8.369; same class as the v1.8.360 board-specific-hero lesson)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

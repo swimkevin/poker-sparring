@@ -623,6 +623,38 @@ setTimeout(function () {
     ok(donaldTopBigRiver.advice === 'call', 'top pair still calls Donald\'s 1.0x wet river bet at 46% vs a 33% need — the inverted cell re-prices but does not flip (v1.8.368) (got ' + donaldTopBigRiver.advice + ')');
     ok(stripAdvice(donaldTopBigRiver.html).indexOf('You win about 46%') !== -1, 'Donald top-pair wet river call quotes the 46% big-slice price (got: ' + stripAdvice(donaldTopBigRiver.html) + ')');
 
+    // The Maniac's raise range is validated, not fixed (v1.8.369): the
+    // lab had facing-raise spots for five villains but none for him, and
+    // a raise-truth probe (20 botDecide reps per villain holding, deep)
+    // measures hero equity vs his raise range within 1.5 points of the
+    // estimator on all 8 cells — so the coach already prices him right
+    // and these tests pin the verdicts. Hero bets 200 into 400, Maniac
+    // raises to 600 (need 25% to call the extra 400, needV 0.25).
+    var qj759 = [{ r: 12, s: 1 }, { r: 11, s: 1 }, { r: 7, s: 0 }, { r: 5, s: 2 }, { r: 9, s: 1 }];
+    var maniacRaiseTimeline = [
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }];
+    var maniacTopCall = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 1 }], 'maniac', 'river', 600, 400,
+      q7259, 2000, 2000, maniacRaiseTimeline, 2, 0, 200);
+    ok(maniacTopCall.advice === 'call', 'top pair calls the Maniac\'s river raise on dry Q7259 — the raise-range price reads 34% vs a 25% need (measured 32.9%) (v1.8.369) (got ' + maniacTopCall.advice + ')');
+    ok(stripAdvice(maniacTopCall.html).indexOf('You win about 34%') !== -1, 'Maniac top-pair raise call quotes the 34% raise-range price (got: ' + stripAdvice(maniacTopCall.html) + ')');
+    var maniacSecondFold = postflopVerdict([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'maniac', 'river', 600, 400,
+      q7259, 2000, 2000, maniacRaiseTimeline, 2, 0, 200);
+    ok(maniacSecondFold.advice === 'fold', 'second pair folds the Maniac\'s river raise on dry Q7259 — the raise-range price reads 0% (measured 0.1%) (v1.8.369) (got ' + maniacSecondFold.advice + ')');
+    ok(stripAdvice(maniacSecondFold.html).indexOf('You win about 0%') !== -1, 'Maniac second-pair raise fold quotes the 0% raise-range price (got: ' + stripAdvice(maniacSecondFold.html) + ')');
+    var maniacTopWetFold = postflopVerdict([{ r: 12, s: 2 }, { r: 14, s: 1 }], 'maniac', 'river', 600, 400,
+      qj759, 2000, 2000, maniacRaiseTimeline, 2, 0, 200);
+    ok(maniacTopWetFold.advice === 'fold', 'top pair folds the Maniac\'s river raise on wet QJ759 — the raise-range price reads 12% vs a 25% need (measured 11.6%: his wet raise pool is monster-heavy, so top pair is crushed even though he raises everything) (v1.8.369) (got ' + maniacTopWetFold.advice + ')');
+    ok(stripAdvice(maniacTopWetFold.html).indexOf('You win about 12%') !== -1, 'Maniac top-pair wet raise fold quotes the 12% raise-range price (got: ' + stripAdvice(maniacTopWetFold.html) + ')');
+    var maniacNutRaise = postflopVerdict([{ r: 7, s: 1 }, { r: 14, s: 1 }], 'maniac', 'river', 600, 400,
+      qj759, 2000, 2000, maniacRaiseTimeline, 2, 0, 200);
+    ok(maniacNutRaise.advice === 'raise', 'the nut flush raises for value into the Maniac\'s river raise on wet QJ759 — 7hAh is the nut flush there, not weak pair (raise-range price 99%) (v1.8.369) (got ' + maniacNutRaise.advice + ')');
+    ok(stripAdvice(maniacNutRaise.html).indexOf('to ~ 1,800') !== -1, 'Maniac nut-flush raise states the size to ~1,800 (got: ' + stripAdvice(maniacNutRaise.html) + ')');
+    var maniacWeakWetFold = postflopVerdict([{ r: 7, s: 3 }, { r: 14, s: 2 }], 'maniac', 'river', 600, 400,
+      qj759, 2000, 2000, maniacRaiseTimeline, 2, 0, 200);
+    ok(maniacWeakWetFold.advice === 'fold', 'weak pair folds the Maniac\'s river raise on wet QJ759 — the genuine weak pair is 7cAd (no heart: 7hAh is the nut flush) and the raise-range price reads 0% (v1.8.369) (got ' + maniacWeakWetFold.advice + ')');
+    ok(stripAdvice(maniacWeakWetFold.html).indexOf('You win about 0%') !== -1, 'Maniac weak-pair wet raise fold quotes the 0% raise-range price (got: ' + stripAdvice(maniacWeakWetFold.html) + ')');
+
     // Trips that are the effective nuts count as the nuts (v1.8.260): top
     // trips on an unpaired, rainbow, straight-free board — no higher set,
     // flush or straight is possible — so the coach raises for value instead

@@ -560,6 +560,45 @@ function hand(str) {
   ok(EQ.estimateEquityVsBettingRangeCustomSmall(null, q7259, 'donald', don.ag, don.bl, don.fr) === null, 'the custom small-slice estimator returns null without a hero hand');
 })();
 
+// ---------- Maniac raise-range validation (v1.8.369) ----------
+// The lab had facing-raise spots for alice, lag, nathan, rock and
+// station, but none for the Maniac — and his raise rule is the most
+// extreme of the generics (aggression 0.95, bluff 0.55, threeBetTier
+// 5). A raise-truth probe (hidden_files/366-maniac-raise-truth-probe
+// .js, river, hero bets 200 into 400, villain deep at stack 2000,
+// 20 botDecide reps per villain holding) measures hero equity vs the
+// raise range against estimateEquityVsRaiseRange at the coach's needV
+// (0.25: heroBet / (heroPot + heroBet), heroPot includes the bet).
+// Worst gap 1.5 points over 8 cells — the estimator already models
+// him: the value-raise (eq > 0.74 at aggression x 0.55 / x 0.22) and
+// bluff-raise (bluff x 0.16) branches match botDecide line for line,
+// and the SPR shove branch is deliberately out of scope (the coach
+// only uses the estimator when villainRaiseInfo.deep, spr >= 2.5).
+// The first probe run used an impossible hero (QhAh on QJ759, where
+// Qh is on the board) and read 99% for top pair — the duplicate card
+// corrupts the evaluation; the corrected run with QdAh reads 11.6%,
+// and the coach folds it quoting 12%. Same trap as the v1.8.360
+// board-specific-hero lesson: a probe hero must not share a card
+// with its board.
+(function () {
+  var q7259 = hand('Qd 7h 2s 5c 9h');
+  var qj759 = hand('Qh Jh 7s 5d 9h');
+  var man = { ag: 0.95, bl: 0.55, st: 0.65 };
+  var rTopDry = EQ.estimateEquityVsRaiseRange(hand('Qh Ah'), q7259, man.ag, man.bl, man.st, 0.25, false);
+  ok(rTopDry > 0.31 && rTopDry < 0.36, 'top pair vs the Maniac\'s river raise on dry Q7259 ~34% (measured 32.9%, a call vs a 25% need), got ' + rTopDry.toFixed(3));
+  var rSecondDry = EQ.estimateEquityVsRaiseRange(hand('7s As'), q7259, man.ag, man.bl, man.st, 0.25, false);
+  ok(rSecondDry === 0, 'second pair vs the Maniac\'s river raise on dry Q7259 is 0% (measured 0.1% — every hand he raises with there beats it), got ' + rSecondDry);
+  var rTopWet = EQ.estimateEquityVsRaiseRange(hand('Qd Ah'), qj759, man.ag, man.bl, man.st, 0.25, false);
+  ok(rTopWet > 0.10 && rTopWet < 0.14, 'top pair vs the Maniac\'s river raise on wet QJ759 ~12% (measured 11.6% — the wet raise pool is monster-heavy: straights, flushes and two pair raise at 52%, so top pair folds vs a 25% need), got ' + rTopWet.toFixed(3));
+  var rSecondWet = EQ.estimateEquityVsRaiseRange(hand('Js Ad'), qj759, man.ag, man.bl, man.st, 0.25, false);
+  ok(rSecondWet === 0, 'second pair vs the Maniac\'s river raise on wet QJ759 is 0% (measured 1.2%, inside the 1.5-point validation band), got ' + rSecondWet);
+  var rNutWet = EQ.estimateEquityVsRaiseRange(hand('7h Ah'), qj759, man.ag, man.bl, man.st, 0.25, false);
+  ok(rNutWet > 0.97 && rNutWet < 1.00, 'the nut flush vs the Maniac\'s river raise on wet QJ759 ~99% (measured 98.9% — 7hAh is the nut flush there, not weak pair), got ' + rNutWet.toFixed(3));
+  var rTopDry2 = EQ.estimateEquityVsRaiseRange(hand('Qh Ah'), q7259, man.ag, man.bl, man.st, 0.25, false);
+  ok(rTopDry === rTopDry2, 'the raise-range estimator is deterministic per hand');
+  ok(EQ.estimateEquityVsRaiseRange(null, q7259, man.ag, man.bl, man.st, 0.25, false) === null, 'the raise-range estimator returns null without a hero hand');
+})();
+
 // ---------- custom multiway betting-range estimator (v1.8.303) ----------
 (function () {
   var boardQ = hand('Qd 7h 2s 5c');
