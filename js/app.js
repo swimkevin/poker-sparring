@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.365';
+  var APP_VERSION = '1.8.366';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -960,7 +960,7 @@
         if (genericM && !narrowedM) {
           var vAggrM = (typeof V.archetype.aggression === 'number') ? V.archetype.aggression : 0.5;
           var multiEqM = estimateEquityVsBettingRangeMulti(hero.hole, table.community,
-            vAggrM, villainBluffy(V.archetype), tiersL.slice(1));
+            vAggrM, villainBluffy(V.archetype), tiersL.slice(1), vGate);
           if (multiEqM != null) eq = multiEqM;
         } else if (customM && !narrowedM) {
           var vAggrMC = (typeof V.archetype.aggression === 'number') ? V.archetype.aggression : 0.5;
@@ -1126,11 +1126,11 @@
         var vAggrF2 = (typeof V.archetype.aggression === 'number') ? V.archetype.aggression : 0.5;
         var vStubbornF2 = (typeof V.archetype.stubborn === 'number') ? V.archetype.stubborn : 0.5;
         var betEqF2 = null;
-        var tellF = V ? villainSizingTell(table.players.indexOf(V)) : null;
+        var tellF2 = V ? villainSizingTell(table.players.indexOf(V)) : null;
         if (genericF && raiseF)
           betEqF2 = estimateEquityVsRaiseRangePostflop(hero.hole, table.community,
             vAggrF2, villainBluffy(V.archetype), vStubbornF2, raiseInfoF.needV, V.archetype.id === 'station');
-        else if (genericF && tellF && tellF.unit === 'pot' && tellF.ratio < 0.7)
+        else if (genericF && tellF2 && tellF2.unit === 'pot' && tellF2.ratio < 0.7)
           betEqF2 = estimateEquityVsBettingRangeSmallPostflop(hero.hole, table.community,
             vAggrF2, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate);
         else if (genericF)
@@ -2687,7 +2687,7 @@
       if (!narrowedByCall && genericBettor) {
         var vAggrM = (typeof V.archetype.aggression === 'number') ? V.archetype.aggression : 0.5;
         multiEq = estimateEquityVsBettingRangeMulti(hero.hole, table.community,
-          vAggrM, villainBluffy(V.archetype), tiers.slice(1));
+          vAggrM, villainBluffy(V.archetype), tiers.slice(1), vGate);
       } else if (!narrowedByCall && customBettor) {
         var vAggrMC = (typeof V.archetype.aggression === 'number') ? V.archetype.aggression : 0.5;
         multiEq = estimateEquityVsBettingRangeCustomMulti(hero.hole, table.community,

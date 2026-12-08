@@ -393,6 +393,56 @@ function hand(str) {
   ok(EQ.estimateEquityVsBettingRangeSmallPostflop(null, q72, rohan.ag, rohan.bl, rohan.fr, rohan.gt) === null, 'gated flop small-slice estimator returns null without a hero hand');
 })();
 
+// ---------- neverRaise-gate multiway estimator (v1.8.366) ----------
+// The gate stops at the heads-up estimators: estimateEquityVsBettingRange-
+// Multi has no bluffThrough parameter, so the coach priced Rohan's
+// multiway bets off the ungated bet rule — 5-26 points low on the
+// faithful 3-handed truth (second pair turn Q725 tier-0: truth 54.7%
+// vs model 28.4%; top pair river Q7259 tier-0: truth 62.8% vs 43.5%).
+// The multi estimator now takes the same optional bluffThrough —
+// monsters x0.7, mid value (0.55-0.60, and the mixed branch's value
+// part) x0, bluffs and semi-bluff draws x bluffThrough — and the coach,
+// the leak tracker, and the lab's gross checks pass it for neverRaise
+// villains. Validated against the multiway truth probe
+// (hidden_files/366-rohan-multiway-truth2.log, 3-handed stub so the
+// bot's bluff rate is the multiway 0.068, not the heads-up 0.265; the
+// first run used a 2-player stub and inflated the river truth by up
+// to 23 points): flop worst gap 1.0 points over 16 cells, turn worst
+// 0.8 over 16, river worst 3.8 over 16 — the two wet-river top-pair
+// cells (truth 30.9%/36.6%, model 27.1%/32.9%) are the residual: the
+// estimator's eq1 is vs one random hand while the bot prices its bet
+// on equity vs two opponents, which matters most for weak-made bluffs
+// on a 3-flush board. That is the next modeling job, not this release.
+(function () {
+  var q72 = hand('Qd 7h 2s');
+  var q725 = hand('Qd 7h 2s 5c');
+  var q7259 = hand('Qd 7h 2s 5c 9h');
+  var qj759 = hand('Qh Jh 7s 5d 9h');
+  var rohan = { ag: 0.05, bl: 0.68, gt: 1.0 };
+  var mgWeakFlop3 = EQ.estimateEquityVsBettingRangeMulti(hand('2c Ac'), q72, rohan.ag, rohan.bl, [3], rohan.gt);
+  ok(mgWeakFlop3 > 0.22 && mgWeakFlop3 < 0.26, 'gated multiway weak pair vs Rohan on dry Q72 + tier-3 caller ~24% (truth 24.9%, ungated 17.9%), got ' + mgWeakFlop3.toFixed(3));
+  var mgSecondFlop0 = EQ.estimateEquityVsBettingRangeMulti(hand('7s As'), q72, rohan.ag, rohan.bl, [0], rohan.gt);
+  ok(mgSecondFlop0 > 0.52 && mgSecondFlop0 < 0.57, 'gated multiway second pair vs Rohan on dry Q72 + random behind ~55% (truth 55.0%, ungated 33.4%), got ' + mgSecondFlop0.toFixed(3));
+  var mgSecondTurn0 = EQ.estimateEquityVsBettingRangeMulti(hand('7s As'), q725, rohan.ag, rohan.bl, [0], rohan.gt);
+  ok(mgSecondTurn0 > 0.52 && mgSecondTurn0 < 0.57, 'gated multiway second pair vs Rohan on dry Q725 + random behind ~55% (truth 54.1%, ungated 28.4%), got ' + mgSecondTurn0.toFixed(3));
+  var mgWeakTurn3 = EQ.estimateEquityVsBettingRangeMulti(hand('2c Ac'), q725, rohan.ag, rohan.bl, [3], rohan.gt);
+  ok(mgWeakTurn3 > 0.20 && mgWeakTurn3 < 0.25, 'gated multiway weak pair vs Rohan on dry Q725 + tier-3 caller ~23% (truth 22.8%, ungated 14.0%), got ' + mgWeakTurn3.toFixed(3));
+  var mgTopRiver3 = EQ.estimateEquityVsBettingRangeMulti(hand('Qh Ah'), q7259, rohan.ag, rohan.bl, [3], rohan.gt);
+  ok(mgTopRiver3 > 0.51 && mgTopRiver3 < 0.56, 'gated multiway top pair vs Rohan on dry Q7259 + tier-3 caller ~54% (truth 54.9%, ungated 38.2%), got ' + mgTopRiver3.toFixed(3));
+  var mgSecondRiver0 = EQ.estimateEquityVsBettingRangeMulti(hand('7s As'), q7259, rohan.ag, rohan.bl, [0], rohan.gt);
+  ok(mgSecondRiver0 > 0.38 && mgSecondRiver0 < 0.44, 'gated multiway second pair vs Rohan on dry Q7259 + random behind ~41% (truth 40.6%, ungated 14.7%), got ' + mgSecondRiver0.toFixed(3));
+  var mgTopWetRiver0 = EQ.estimateEquityVsBettingRangeMulti(hand('Qd Ah'), qj759, rohan.ag, rohan.bl, [0], rohan.gt);
+  ok(mgTopWetRiver0 > 0.30 && mgTopWetRiver0 < 0.36, 'gated multiway top pair vs Rohan on wet QJ759 + random behind ~33% (truth 36.6%, ungated 31.4% — the 3.8-point flush-board residual, pinned loosely), got ' + mgTopWetRiver0.toFixed(3));
+  var ungatedSecondTurn0 = EQ.estimateEquityVsBettingRangeMulti(hand('7s As'), q725, rohan.ag, rohan.bl, [0]);
+  ok(ungatedSecondTurn0 > 0.26 && ungatedSecondTurn0 < 0.31, 'the multiway gate is opt-in too: without bluffThrough the turn second pair + random behind still reads ~28% (the old low-biased price), got ' + ungatedSecondTurn0.toFixed(3));
+  var mgTopRiver32 = EQ.estimateEquityVsBettingRangeMulti(hand('Qh Ah'), q7259, rohan.ag, rohan.bl, [3], rohan.gt);
+  ok(mgTopRiver3 === mgTopRiver32, 'gated multiway estimator is deterministic per hand');
+  var mgEmpty = EQ.estimateEquityVsBettingRangeMulti(hand('Qh Ah'), q7259, rohan.ag, rohan.bl, [], rohan.gt);
+  var huGated = EQ.estimateEquityVsBettingRange(hand('Qh Ah'), q7259, rohan.ag, rohan.bl, 1, rohan.gt);
+  ok(Math.abs(mgEmpty - huGated) < 0.01, 'gated multiway with no extra opponents agrees with the gated heads-up river estimator within sampling noise (multi is a 24000-sample acceptance estimate of the single estimator\'s exact weighted average — SE ~0.2 points — got ' + mgEmpty.toFixed(3) + ' vs ' + huGated.toFixed(3) + ')');
+  ok(EQ.estimateEquityVsBettingRangeMulti(null, q7259, rohan.ag, rohan.bl, [3], rohan.gt) === null, 'gated multiway estimator returns null without a hero hand');
+})();
+
 // ---------- custom multiway betting-range estimator (v1.8.303) ----------
 (function () {
   var boardQ = hand('Qd 7h 2s 5c');

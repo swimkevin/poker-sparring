@@ -65,7 +65,7 @@ function preflopVerdict(hero, villainId, open, timeline, liveCount, bet1, bet2, 
   return w.coachVerdict();
 }
 
-function postflopVerdict(hero, villainId, street, currentBet, pot, board, heroStack, villainStack, timeline, liveCount, button, heroBet) {
+function postflopVerdict(hero, villainId, street, currentBet, pot, board, heroStack, villainStack, timeline, liveCount, button, heroBet, callerBet) {
   var btn = button == null ? 0 : button;
   var s = d.createElement('script');
   var arch = villainId
@@ -85,6 +85,11 @@ function postflopVerdict(hero, villainId, street, currentBet, pot, board, heroSt
     'for (var i = ' + liveCount + '; i < 8; i++) t.players[i].folded = true;'
   ].join('\n');
   d.head.appendChild(s);
+  if (callerBet) {
+    var s2 = d.createElement('script');
+    s2.textContent = 'window.__pfTable.players[2].bet = ' + callerBet + ';';
+    d.head.appendChild(s2);
+  }
   var t = w.__pfTable;
   w.__coachTestHooks.setTable(t);
   w.__coachTestHooks.setHandRec({ timeline: timeline || [] });
@@ -532,6 +537,45 @@ setTimeout(function () {
       q725, 2000, 2000, turnSmallLead, 2);
     ok(rohanAirDrySmallTurn.advice === 'fold', 'ace-high still folds Rohan\'s 0.5x dry turn bet — the gated small-slice estimator reads 27% against a 28% call bar (truth 27.2%): a real +EV call the coach folds by 0.8 on the margin, recorded as a knife-edge like the Shark cells (v1.8.364) (got ' + rohanAirDrySmallTurn.advice + ')');
     ok(stripAdvice(rohanAirDrySmallTurn.html).indexOf('You win about 27%') !== -1, 'Rohan ace-high dry turn fold quotes the 27% gated small-slice price (got: ' + stripAdvice(rohanAirDrySmallTurn.html) + ')');
+
+    // Multiway Rohan bets are gated too (v1.8.366): the multiway
+    // estimator had no bluffThrough, so the coach priced Rohan's
+    // multiway bets off the ungated bet rule — 5-26 points low — and
+    // folded +EV calls. A tier-3 caller ahead drops the need to 18.2%
+    // (pot 900, call 200); with a random hand behind it is 22.2%.
+    var q7259 = q725.concat([{ r: 9, s: 1 }]);
+    var multiFlopBet = [{ t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 700 }];
+    var multiFlopBetCaller = multiFlopBet.concat(
+      [{ t: 'action', street: 'flop', player: 2, action: 'call', bet: 200, pot: 900 }]);
+    var multiWeakFlopCaller = postflopVerdict([{ r: 2, s: 3 }, { r: 14, s: 3 }], 'rohan', 'flop', 200, 500,
+      q72, 2000, 2000, multiFlopBetCaller, 3, 0, 0, 200);
+    ok(multiWeakFlopCaller.advice === 'call', 'weak pair calls Rohan\'s multiway flop bet with a tier-3 caller ahead — the gated multi price reads 24% vs an 18% need (ungated 18% folded it) (v1.8.366) (got ' + multiWeakFlopCaller.advice + ')');
+    ok(stripAdvice(multiWeakFlopCaller.html).indexOf('You win about 24%') !== -1, 'multiway weak-pair flop call quotes the 24% gated multi price (got: ' + stripAdvice(multiWeakFlopCaller.html) + ')');
+    var multiTurnBet = [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 200, pot: 700 }];
+    var multiTurnBetCaller = multiTurnBet.concat(
+      [{ t: 'action', street: 'turn', player: 2, action: 'call', bet: 200, pot: 900 }]);
+    var multiSecondTurnCaller = postflopVerdict([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'rohan', 'turn', 200, 500,
+      q725, 2000, 2000, multiTurnBetCaller, 3, 0, 0, 200);
+    ok(multiSecondTurnCaller.advice === 'call', 'second pair calls Rohan\'s multiway turn bet with a tier-3 caller ahead — the gated multi price reads 29% vs an 18% need (ungated 16% folded it) (v1.8.366) (got ' + multiSecondTurnCaller.advice + ')');
+    ok(stripAdvice(multiSecondTurnCaller.html).indexOf('You win about 29%') !== -1, 'multiway second-pair turn call quotes the 29% gated multi price (got: ' + stripAdvice(multiSecondTurnCaller.html) + ')');
+    var multiRiverBetCaller = [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 200, pot: 700 },
+      { t: 'action', street: 'river', player: 2, action: 'call', bet: 200, pot: 900 }];
+    var multiSecondRiverCaller = postflopVerdict([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'rohan', 'river', 200, 500,
+      q7259, 2000, 2000, multiRiverBetCaller, 3, 0, 0, 200);
+    ok(multiSecondRiverCaller.advice === 'call', 'second pair calls Rohan\'s multiway river bet with a tier-3 caller ahead — the gated multi price reads 23% vs an 18% need (ungated 15% folded it) (v1.8.366) (got ' + multiSecondRiverCaller.advice + ')');
+    ok(stripAdvice(multiSecondRiverCaller.html).indexOf('You win about 23%') !== -1, 'multiway second-pair river call quotes the 23% gated multi price (got: ' + stripAdvice(multiSecondRiverCaller.html) + ')');
+    var multiWeakTurnBehind = postflopVerdict([{ r: 2, s: 3 }, { r: 14, s: 3 }], 'rohan', 'turn', 200, 500,
+      q725, 2000, 2000, multiTurnBet, 3);
+    ok(multiWeakTurnBehind.advice === 'call', 'weak pair calls Rohan\'s multiway turn bet with a random hand behind — the gated multi price reads 33% vs a 25% bar (ungated 17% folded it) (v1.8.366) (got ' + multiWeakTurnBehind.advice + ')');
+    ok(stripAdvice(multiWeakTurnBehind.html).indexOf('You win about 33%') !== -1, 'multiway weak-pair turn call quotes the 33% gated multi price (got: ' + stripAdvice(multiWeakTurnBehind.html) + ')');
+    // Knife-edge control: ace-high folds at 22% vs a 25% bar — the
+    // truth is 22.3% against a 22.2% need, a 0.1-point +EV call the
+    // deliberate 3-point margin folds, same class as the 9sTs dry-turn
+    // air cell (v1.8.364). Recorded, not carved out.
+    var multiAirFlopBehind = postflopVerdict([{ r: 9, s: 0 }, { r: 10, s: 0 }], 'rohan', 'flop', 200, 500,
+      q72, 2000, 2000, multiFlopBet, 3);
+    ok(multiAirFlopBehind.advice === 'fold', 'ace-high still folds Rohan\'s multiway flop bet with a random hand behind — the gated multi price reads 22% vs a 25% bar (truth 22.3% vs 22.2% need: a 0.1-point +EV call the margin folds) (v1.8.366) (got ' + multiAirFlopBehind.advice + ')');
+    ok(stripAdvice(multiAirFlopBehind.html).indexOf('You win about 22%') !== -1, 'multiway ace-high flop fold quotes the 22% gated multi price (got: ' + stripAdvice(multiAirFlopBehind.html) + ')');
 
     // Trips that are the effective nuts count as the nuts (v1.8.260): top
     // trips on an unpaired, rainbow, straight-free board — no higher set,
@@ -1539,7 +1583,7 @@ setTimeout(function () {
     // folds to tight players as weak. The tracker now prices the villain's
     // range the same way the coach does.
     (function () {
-      function postflopLeak(hero, villainId, board, street, pot, currentBet, villainBet, timeline, action, callerBet, amount, heroStack, button) {
+      function postflopLeak(hero, villainId, board, street, pot, currentBet, villainBet, timeline, action, callerBet, amount, heroStack, button, liveCount) {
         var s = d.createElement('script');
         var arch = villainId
           ? 'ARCHETYPES.filter(function (a) { return a.id === "' + villainId + '"; })[0]'
@@ -1555,7 +1599,7 @@ setTimeout(function () {
           't.players[0].stack = ' + (heroStack == null ? 2000 : heroStack) + '; t.players[0].bet = 0;',
           't.players[1].stack = 2000; t.players[1].bet = ' + villainBet + ';',
           't.community = ' + JSON.stringify(board) + ';',
-          'for (var i = ' + (callerBet ? 3 : 2) + '; i < 8; i++) t.players[i].folded = true;'
+          'for (var i = ' + (liveCount != null ? liveCount : (callerBet ? 3 : 2)) + '; i < 8; i++) t.players[i].folded = true;'
         ].join('\n');
         d.head.appendChild(s);
         if (callerBet) {
@@ -1716,6 +1760,15 @@ setTimeout(function () {
         [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 60, pot: 460 }], 'fold');
       ok(leakAirTurnRohanFold && leakAirTurnRohanFold.type === 'weak-fold',
         'folding ace-high to Rohan\'s tiny turn bet flags weak-fold (gated small-slice 27% vs a 21.5% flag line; the ungated 15% let it pass, v1.8.364)');
+      // The tracker mirrors the multiway gate too (v1.8.366): folding
+      // second pair to Rohan's multiway turn bet now flags weak-fold —
+      // the gated multi price is ~55% vs a 32% flag line (need 22.2%
+      // + 10), while the ungated 28% sat below it and let the fold
+      // pass. Player 2 is live with no bet (liveCount 3, tier 0).
+      var leakSecondTurnRohanMultiFold = postflopLeak([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'rohan', Q725, 'turn', 500, 200, 200,
+        [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 200, pot: 700 }], 'fold', 0, 0, 2000, 0, 3);
+      ok(leakSecondTurnRohanMultiFold && leakSecondTurnRohanMultiFold.type === 'weak-fold',
+        'folding second pair to Rohan\'s multiway turn bet flags weak-fold (gated multi ~55% vs a 32% flag line; the ungated 28% let it pass, v1.8.366)');
       // Multiway marginal pairs are priced vs the bettor's betting range,
       // not the tier pool (v1.8.301, F8): the tier pool priced weak pair vs
       // the Maniac at 41% against a 23.1% multiway truth, and second pair

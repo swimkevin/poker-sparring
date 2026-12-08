@@ -1249,8 +1249,8 @@ console.log('\n97. v1.8.302: the lab gross check prices the betting range, not t
 {
   ok(labSrc.indexOf('function bettingGrossEq(spot, msg)') !== -1 &&
      labSrc.indexOf("msg.indexOf('bets on the ' + spot.street) === -1") !== -1 &&
-     labSrc.indexOf('estimateEquityVsBettingRangeMulti(spot.hero, spot.board, aggr, bluff, extra)') !== -1,
-    'the gross check recomputes equity with the betting-range model (heads-up postflop/river, multiway shared-runout) whenever the coach prices the spot that way, and falls back to the tier model otherwise (v1.8.302)');
+     labSrc.indexOf('estimateEquityVsBettingRangeMulti(spot.hero, spot.board, aggr, bluff, extra, gate)') !== -1,
+    'the gross check recomputes equity with the betting-range model (heads-up postflop/river, multiway shared-runout) whenever the coach prices the spot that way, and falls back to the tier model otherwise (v1.8.302; v1.8.366: the multi call passes the neverRaise gate, like the coach)');
   ok(labSrc.indexOf('var grossTol = (raiseGross != null || betGross != null || madeGross != null) ? 0.10 : 0.20;') !== -1,
     'the gross tolerance is 10 points on a price model (betting-range, raise-range or made-range) and 20 on the tier model: the coach\'s own price tracks the betting-range gross figure within 5.4 points on every gross-checked spot, while the tier figure runs 10-20 points high on folds (v1.8.302; the raise-range model joins the 10-point line in v1.8.305, the made-range model in v1.8.308)');
   ok(labSrc.indexOf("name: 'draw-nutfd-lag-potbet-call'") !== -1 &&
@@ -1431,8 +1431,8 @@ console.log('\n111. v1.8.323: the generic betting-range price credits the bot\'s
   ok(equitySrc.indexOf("if (ld.flushDraw || ld.oesd) p = (0.25 + aggression * 0.35) * (gated ? bluffThrough : 1);") !== -1 &&
      equitySrc.indexOf("else if (ld.gutshot) p = (0.12 + aggression * 0.2) * (gated ? bluffThrough : 1);") !== -1,
     'the generic postflop estimator prices a draw at the bot\'s semi-bluff rate (flush/straight draw 0.25+agg*0.35, gutshot 0.12+agg*0.2) instead of the bluff rate — the bot semi-bluffs draws at those rates and checks when the coin flip misses, so a draw\'s bet probability is exactly semiP, never semiP plus the bluff rate (v1.8.323; v1.8.364: the gate scales the semi-bluff rate by bluffThrough for neverRaise villains, since their draws semi-bluff like bluffs)');
-  ok(equitySrc.indexOf("if (ld2.flushDraw || ld2.oesd) p2 = 0.25 + aggression * 0.35;") !== -1,
-    'the multiway generic estimator prices draws the same way in its postflop branch (v1.8.323). The river estimators need no draw rule (a draw has no river) and the raise estimators keep their own raiseProb — the semi-bluff rule is a bet decision, not a raise decision.');
+  ok(equitySrc.indexOf("if (ld2.flushDraw || ld2.oesd) p2 = (0.25 + aggression * 0.35) * (gated ? bluffThrough : 1);") !== -1,
+    'the multiway generic estimator prices draws the same way in its postflop branch (v1.8.323; v1.8.366: the semi-bluff rate is scaled by bluffThrough when gated, like the heads-up postflop estimator). The river estimators need no draw rule (a draw has no river) and the raise estimators keep their own raiseProb — the semi-bluff rule is a bet decision, not a raise decision.');
   ok(labSrc.indexOf("name: 'draw-nutfd-turn-vs-rock-call'") !== -1 &&
      labSrc.indexOf("name: 'draw-nutfd-lag-potbet-call'") !== -1,
     'the lab re-decides the two nut-flush-draw spots to calls: the Rock\'s half-pot turn bet quotes 29% vs a 25% need and the LAG\'s pot bet 34% vs 33% — the old folds priced a draw-free range that credited the Rock\'s draws at a 0.2% bluff rate while the bot semi-bluffs them 32% of the time (v1.8.323)');
@@ -1441,9 +1441,9 @@ console.log('\n111. v1.8.323: the generic betting-range price credits the bot\'s
 console.log('\n112. v1.8.324: the generic betting-range price mirrors the bot\'s bet rule (superseded by the v1.8.325 ramp below)');
 {
   ok(equitySrc.indexOf("else if (ms >= 0.55) p = normCdf((eq1 - betLine) / 0.05) * (gated ? (ms > 0.60 ? NEVER_RAISE_MONSTER_PASS : 0) : 1);") !== -1 &&
-     equitySrc.indexOf("else if (mss[a] >= 0.55) p = normCdf((eq1 - betLine) / 0.043);") !== -1 &&
-     equitySrc.indexOf("p = ph * (0.45 + aggression * 0.25) + (1 - ph) * bluffP;") !== -1,
-    'the generic estimators replace the step at the bet line with a probit ramp: the bot decides on a 150-sim equity plus jitter, so a holding near the line is bet only sometimes — the ramp prices it by Phi((eq1 - betLine)/sigma) with sigma 0.043 on the river (exact eq1) and 0.05 postflop (400-sim eq1), fitted on 336 near-line holdings on the 772 board (best sigma 0.040, ramp SSE 0.13 vs step SSE 3.43 on the mid branch); the ramp moves two pair on 772 42% -> 40% (truth 34.4%) and the wet-board river set 47% -> 44% (truth 43.6%), and leaves unpaired-board cells unmoved (v1.8.325)');
+     equitySrc.indexOf("else if (mss[a] >= 0.55) p = normCdf((eq1 - betLine) / 0.043) * (gated ? (mss[a] > 0.60 ? NEVER_RAISE_MONSTER_PASS : 0) : 1);") !== -1 &&
+     equitySrc.indexOf("else if (mss[a] >= 0.40 && mss[a] < 0.55) { var ph = normCdf((eq1 - betLine) / 0.043); p = gated ? (1 - ph) * bluffP * bluffThrough : ph * (0.45 + aggression * 0.25) + (1 - ph) * bluffP; }") !== -1,
+    'the generic estimators replace the step at the bet line with a probit ramp: the bot decides on a 150-sim equity plus jitter, so a holding near the line is bet only sometimes — the ramp prices it by Phi((eq1 - betLine)/sigma) with sigma 0.043 on the river (exact eq1) and 0.05 postflop (400-sim eq1), fitted on 336 near-line holdings on the 772 board (best sigma 0.040, ramp SSE 0.13 vs step SSE 3.43 on the mid branch); the ramp moves two pair on 772 42% -> 40% (truth 34.4%) and the wet-board river set 47% -> 44% (truth 43.6%), and leaves unpaired-board cells unmoved (v1.8.325; v1.8.366: the multiway river mid branch is gated too — the ungated form this pin asserted is gone)');
   ok(equitySrc.indexOf("var bluffP = bluff * (0.22 + bluff * 0.25) * 0.55;") !== -1 &&
      equitySrc.indexOf("var bluffP = bluff * ((extraTiers || []).length ? 0.10 : (0.22 + bluff * 0.25)) * (river ? 1 : 0.55);") !== -1,
     'the bluff rate mirrors the bot too: heads-up bluff*(0.22+bluff*0.25) (the Maniac bluffs 0.108 postflop, not 0.067), multiway bluff*0.10 when extra tiers are present — with the HU rate all 24 flop/turn cells land within 0.6 points of real-bot truth (v1.8.324)');
@@ -1861,11 +1861,30 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('326+ pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (326+, not the stale 223+; v1.8.365 is docs-only and does not count toward the daily cadence)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('336+ pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (336+, not the stale 326+; v1.8.365 is docs-only and does not count toward the daily cadence)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
+}
+
+console.log('\n141. v1.8.366: the neverRaise gate reaches multiway');
+{
+  ok(equitySrc.indexOf('function estimateEquityVsBettingRangeMulti(hole, community, aggression, bluff, extraTiers, bluffThrough)') !== -1,
+    'the multiway estimator takes an optional bluffThrough and models the neverRaise gate (monsters x0.7, mid value x0, bluffs and semi-bluff draws x bluffThrough), mirroring the river and postflop gates (v1.8.366; the gate is opt-in — without bluffThrough the readings are unchanged; the custom multi estimator is deliberately NOT gated)');
+  ok(src.indexOf('vAggrM, villainBluffy(V.archetype), tiers.slice(1), vGate)') !== -1 &&
+     src.indexOf('vAggrM, villainBluffy(V.archetype), tiersL.slice(1), vGate)') !== -1,
+    'the coach and the leak tracker both pass the gate into the multiway estimator for neverRaise villains (v1.8.366; the lab gross check passes it too)');
+  ok(['rohan-multiway-weakpair-flop-dry-caller-call', 'rohan-multiway-weakpair-flop-dry-behind-call',
+      'rohan-multiway-air-flop-dry-behind-fold', 'rohan-multiway-secondpair-turn-dry-caller-call',
+      'rohan-multiway-weakpair-turn-dry-behind-call', 'rohan-multiway-weakpair-turn-wet-behind-call',
+      'rohan-multiway-secondpair-river-dry-caller-call', 'rohan-multiway-secondpair-river-dry-behind-call',
+      'rohan-multiway-secondpair-river-wet-behind-call', 'rohan-multiway-weakpair-river-dry-behind-fold'].every(function (n) {
+    return new RegExp("name: '" + n + "'[\\s\\S]{0,500}grossCheck: true").test(labSrc);
+  }),
+    'the lab pins the multiway gate flips as grossCheck: nine fold-to-call flips (weak pair flop dry 24%/35%, second pair turn dry 29%, weak pair turn dry 23%/33%, weak pair turn wet 36%, second pair river dry 23%/41%, second pair river wet 26%) plus two fold controls, and the ace-high flop-dry-behind cell stays a knife-edge fold at 22% vs a 25% bar (truth 22.3% vs 22.2% need) — recorded, not carved out (v1.8.366)');
+  ok(/gross-check coverage to 248 of 336 spots/.test(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8')),
+    'the changelog records the new gross-check coverage (v1.8.366)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

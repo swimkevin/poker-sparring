@@ -737,9 +737,10 @@ function estimateEquityVsBettingRangeSmallPostflop(hole, community, aggression, 
   if (!wTot) return null;
   return wEq / wTot;
 }
-function estimateEquityVsBettingRangeMulti(hole, community, aggression, bluff, extraTiers) {
+function estimateEquityVsBettingRangeMulti(hole, community, aggression, bluff, extraTiers, bluffThrough) {
   if (!hole || !community || (community.length !== 3 && community.length !== 4 && community.length !== 5)) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
+  var gated = typeof bluffThrough === 'number';
   var river = community.length === 5;
   var boardNeed = 5 - community.length;
   var seed = 987654321;
@@ -780,10 +781,10 @@ function estimateEquityVsBettingRangeMulti(hole, community, aggression, bluff, e
       }
       var eq1 = tot ? sc / tot : 0;
       var p = 0;
-      if (mss[a] > 0.74) p = 1;
-      else if (mss[a] >= 0.55) p = normCdf((eq1 - betLine) / 0.043);
-      else if (mss[a] >= 0.40 && mss[a] < 0.55) { var ph = normCdf((eq1 - betLine) / 0.043); p = ph * (0.45 + aggression * 0.25) + (1 - ph) * bluffP; }
-      else if (mss[a] < 0.55) p = bluffP;
+      if (mss[a] > 0.74) p = gated ? NEVER_RAISE_MONSTER_PASS : 1;
+      else if (mss[a] >= 0.55) p = normCdf((eq1 - betLine) / 0.043) * (gated ? (mss[a] > 0.60 ? NEVER_RAISE_MONSTER_PASS : 0) : 1);
+      else if (mss[a] >= 0.40 && mss[a] < 0.55) { var ph = normCdf((eq1 - betLine) / 0.043); p = gated ? (1 - ph) * bluffP * bluffThrough : ph * (0.45 + aggression * 0.25) + (1 - ph) * bluffP; }
+      else if (mss[a] < 0.55) p = gated ? bluffP * bluffThrough : bluffP;
       holdings.push(pool[a]);
       pBet.push(p);
     }
@@ -817,14 +818,14 @@ function estimateEquityVsBettingRangeMulti(hole, community, aggression, bluff, e
         }
         var eq1b = wins / 400;
         var p2 = 0;
-        if (ms > 0.74) p2 = 1;
-        else if (ms >= 0.55) p2 = normCdf((eq1b - betLine) / 0.05);
+        if (ms > 0.74) p2 = gated ? NEVER_RAISE_MONSTER_PASS : 1;
+        else if (ms >= 0.55) p2 = normCdf((eq1b - betLine) / 0.05) * (gated ? (ms > 0.60 ? NEVER_RAISE_MONSTER_PASS : 0) : 1);
         else if (ms < 0.55) {
           var ld2 = detectDraws(h, community);
-          if (ld2.flushDraw || ld2.oesd) p2 = 0.25 + aggression * 0.35;
-          else if (ld2.gutshot) p2 = 0.12 + aggression * 0.2;
-          else if (ms >= 0.40) { var ph2 = normCdf((eq1b - betLine) / 0.05); p2 = ph2 * (0.45 + aggression * 0.25) + (1 - ph2) * bluffP; }
-          else p2 = bluffP;
+          if (ld2.flushDraw || ld2.oesd) p2 = (0.25 + aggression * 0.35) * (gated ? bluffThrough : 1);
+          else if (ld2.gutshot) p2 = (0.12 + aggression * 0.2) * (gated ? bluffThrough : 1);
+          else if (ms >= 0.40) { var ph2 = normCdf((eq1b - betLine) / 0.05); p2 = gated ? (1 - ph2) * bluffP * bluffThrough : ph2 * (0.45 + aggression * 0.25) + (1 - ph2) * bluffP; }
+          else p2 = gated ? bluffP * bluffThrough : bluffP;
         }
         pBet.push(p2);
       }
