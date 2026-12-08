@@ -494,6 +494,72 @@ function hand(str) {
     'Rohan\'s monster bet-through rate tracks the exported constant over 2000 reps (a set of queens on Q7259: ' + (rate * 100).toFixed(1) + '% vs constant ' + (EQ.NEVER_RAISE_MONSTER_PASS * 100).toFixed(0) + '%; the ~5-sigma band only fails if the bot and the constant drift apart)');
 })();
 
+// ---------- Donald size-split custom estimators (v1.8.368) ----------
+// Donald is a custom bettor whose size tells: draws bet 0.7x and mid
+// hands overbet 1.5-2.3x on wet boards pre-river, the rest fall through
+// the generic sizer — so his small bets are mostly monsters and weak
+// made hands that could not bet big, while his big bets are draws and
+// the fall-through big share. The lumped custom estimator prices every
+// bet off one pool and tracks the all-bet truth within ~1.3 points, but
+// the buckets differ by 20-40 points (second pair Q72: small truth
+// 29.1% vs large 63.5%; weak pair Q7259 river: small 3.4% vs large
+// 36.6%; top pair QJ759 river INVERTED: small 73.4% vs large 45.8% —
+// his small bets are the monsters). The new small/big estimators split
+// the pool the same way the generic slices do (v1.8.356-360): small is
+// fall-through only, big is the draw branch plus the fall-through big
+// share, and the overbet branch belongs to neither slice. Validated
+// against the Donald truth probe (hidden_files/366-donald-size-truth
+// .log, 24 cells): worst small gap 1.5 points, worst large gap 1.8.
+// The over bucket measured 0.000 on every probe board — none of the six
+// boards is wet by Donald's own definition (3-flush or 3 ranks within
+// 4) on a pre-river street, so the overbet branch never fired there;
+// overbets keep the lumped price plus the caveat, and the over slice
+// is a separate future job on a genuinely wet board.
+(function () {
+  var q72 = hand('Qd 7h 2s');
+  var q725 = hand('Qd 7h 2s 5c');
+  var qj75 = hand('Qh Jh 7s 5d');
+  var q7259 = hand('Qd 7h 2s 5c 9h');
+  var qj759 = hand('Qh Jh 7s 5d 9h');
+  var don = { ag: 0.45, bl: 0.5, fr: true };
+  var sSecondFlop = EQ.estimateEquityVsBettingRangeCustomSmallPostflop(hand('7s As'), q72, 'donald', don.ag, don.bl, don.fr);
+  ok(sSecondFlop > 0.28 && sSecondFlop < 0.33, 'Donald small-slice second pair on dry Q72 flop ~31% (truth 29.1%, lumped 50.9% — the old call), got ' + sSecondFlop.toFixed(3));
+  var bSecondFlop = EQ.estimateEquityVsBettingRangeCustomBigPostflop(hand('7s As'), q72, 'donald', don.ag, don.bl, don.fr);
+  ok(bSecondFlop > 0.61 && bSecondFlop < 0.66, 'Donald big-slice second pair on dry Q72 flop ~64% (truth 63.5%, lumped 50.9%), got ' + bSecondFlop.toFixed(3));
+  var sWeakFlop = EQ.estimateEquityVsBettingRangeCustomSmallPostflop(hand('2c Ac'), q72, 'donald', don.ag, don.bl, don.fr);
+  ok(sWeakFlop > 0.18 && sWeakFlop < 0.23, 'Donald small-slice weak pair on dry Q72 flop ~21% (truth 19.6%, lumped 38.1% — the old call), got ' + sWeakFlop.toFixed(3));
+  var bWeakTurn = EQ.estimateEquityVsBettingRangeCustomBigPostflop(hand('2c Ac'), q725, 'donald', don.ag, don.bl, don.fr);
+  ok(bWeakTurn > 0.48 && bWeakTurn < 0.53, 'Donald big-slice weak pair on dry Q725 turn ~51% (truth 48.7%, lumped 37.6%), got ' + bWeakTurn.toFixed(3));
+  var sWeakWetTurn = EQ.estimateEquityVsBettingRangeCustomSmallPostflop(hand('5h Ad'), qj75, 'donald', don.ag, don.bl, don.fr);
+  ok(sWeakWetTurn > 0.12 && sWeakWetTurn < 0.17, 'Donald small-slice weak pair on wet QJ75 turn ~14% (truth 14.2%, lumped 38.7% — the old call), got ' + sWeakWetTurn.toFixed(3));
+  var sSecondRiver = EQ.estimateEquityVsBettingRangeCustomSmall(hand('7s As'), q7259, 'donald', don.ag, don.bl, don.fr);
+  ok(sSecondRiver > 0.07 && sSecondRiver < 0.12, 'Donald small-slice second pair on dry Q7259 river ~10% (truth 10.2%, lumped 38.2% — the old call), got ' + sSecondRiver.toFixed(3));
+  var bSecondRiver = EQ.estimateEquityVsBettingRangeCustomBig(hand('7s As'), q7259, 'donald', don.ag, don.bl, don.fr);
+  ok(bSecondRiver > 0.49 && bSecondRiver < 0.53, 'Donald big-slice second pair on dry Q7259 river ~51% (truth 51.7%, lumped 38.2%), got ' + bSecondRiver.toFixed(3));
+  var sWeakRiver = EQ.estimateEquityVsBettingRangeCustomSmall(hand('2c Ac'), q7259, 'donald', don.ag, don.bl, don.fr);
+  ok(sWeakRiver > 0.01 && sWeakRiver < 0.06, 'Donald small-slice weak pair on dry Q7259 river ~3% (truth 3.4%, lumped 25.4%), got ' + sWeakRiver.toFixed(3));
+  var bWeakRiver = EQ.estimateEquityVsBettingRangeCustomBig(hand('2c Ac'), q7259, 'donald', don.ag, don.bl, don.fr);
+  ok(bWeakRiver > 0.33 && bWeakRiver < 0.38, 'Donald big-slice weak pair on dry Q7259 river ~36% (truth 36.6%, lumped 25.4% — the old fold), got ' + bWeakRiver.toFixed(3));
+  var sTopWetRiver = EQ.estimateEquityVsBettingRangeCustomSmall(hand('Qd Ah'), qj759, 'donald', don.ag, don.bl, don.fr);
+  ok(sTopWetRiver > 0.71 && sTopWetRiver < 0.75, 'Donald small-slice top pair on wet QJ759 river ~73% (truth 73.4% — the inverted cell: his small bets are the monsters), got ' + sTopWetRiver.toFixed(3));
+  var bTopWetRiver = EQ.estimateEquityVsBettingRangeCustomBig(hand('Qd Ah'), qj759, 'donald', don.ag, don.bl, don.fr);
+  ok(bTopWetRiver > 0.44 && bTopWetRiver < 0.48, 'Donald big-slice top pair on wet QJ759 river ~46% (truth 45.8%, lumped 54.0%), got ' + bTopWetRiver.toFixed(3));
+  var lumpTopWetRiver = EQ.estimateEquityVsBettingRangeCustom(hand('Qd Ah'), qj759, 'donald', don.ag, don.bl, don.fr);
+  function impliedSmallWeight(small, big, lumped) { return (lumped - big) / (small - big); }
+  var wSecond = impliedSmallWeight(sSecondRiver, bSecondRiver, EQ.estimateEquityVsBettingRangeCustom(hand('7s As'), q7259, 'donald', don.ag, don.bl, don.fr));
+  var wWeak = impliedSmallWeight(sWeakRiver, bWeakRiver, EQ.estimateEquityVsBettingRangeCustom(hand('2c Ac'), q7259, 'donald', don.ag, don.bl, don.fr));
+  var wTop = impliedSmallWeight(sTopWetRiver, bTopWetRiver, lumpTopWetRiver);
+  ok(wSecond > 0.2 && wSecond < 0.4 && wWeak > 0.2 && wWeak < 0.4 && wTop > 0.2 && wTop < 0.4,
+    'the slices mix back to the lumped price: the implied small-bet share of Donald\'s river betting range is ~0.30 on all three river cells (second ' + wSecond.toFixed(2) + ', weak ' + wWeak.toFixed(2) + ', top wet ' + wTop.toFixed(2) + ') — a shared-pool identity, so a future edit that changes one estimator\'s pool but not the others pushes a weight outside [0, 1] and fails here');
+  ok(EQ.estimateEquityVsBettingRangeCustomSmall(hand('7s As'), q7259, 'alice', don.ag, don.bl, don.fr) === null, 'the custom small-slice estimator returns null for Alice (her sizing is a coin flip, v1.8.341 — slices would equal lumped)');
+  ok(EQ.estimateEquityVsBettingRangeCustomBigPostflop(hand('7s As'), q72, 'nathan', don.ag, don.bl, don.fr) === null, 'the custom big-slice postflop estimator returns null for Nathan (his river split is random within the monster pool)');
+  var sSecondFlop2 = EQ.estimateEquityVsBettingRangeCustomSmallPostflop(hand('7s As'), q72, 'donald', don.ag, don.bl, don.fr);
+  ok(sSecondFlop === sSecondFlop2, 'the custom small-slice postflop estimator is deterministic per hand');
+  var bTopWetRiver2 = EQ.estimateEquityVsBettingRangeCustomBig(hand('Qd Ah'), qj759, 'donald', don.ag, don.bl, don.fr);
+  ok(bTopWetRiver === bTopWetRiver2, 'the custom big-slice river estimator is deterministic per hand');
+  ok(EQ.estimateEquityVsBettingRangeCustomSmall(null, q7259, 'donald', don.ag, don.bl, don.fr) === null, 'the custom small-slice estimator returns null without a hero hand');
+})();
+
 // ---------- custom multiway betting-range estimator (v1.8.303) ----------
 (function () {
   var boardQ = hand('Qd 7h 2s 5c');

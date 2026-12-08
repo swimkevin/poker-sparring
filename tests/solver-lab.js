@@ -207,9 +207,14 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
     var bluffB = EQ.villainBluffy(archB);
     var friendlyB = !!archB.friendly;
     var gateB = archB.neverRaise ? (archB.bluffThrough || 0) : undefined;
-    var bigEq = spot.board.length < 5
-      ? EQ.estimateEquityVsBettingRangeBigPostflop(spot.hero, spot.board, aggrB, bluffB, friendlyB, gateB)
-      : EQ.estimateEquityVsBettingRangeBig(spot.hero, spot.board, aggrB, bluffB, friendlyB, gateB);
+    var isCustomB = ['alice', 'amogh', 'donald', 'nathan'].indexOf(archB.id) !== -1;
+    var bigEq = isCustomB
+      ? (spot.board.length < 5
+        ? EQ.estimateEquityVsBettingRangeCustomBigPostflop(spot.hero, spot.board, archB.id, aggrB, bluffB, friendlyB)
+        : EQ.estimateEquityVsBettingRangeCustomBig(spot.hero, spot.board, archB.id, aggrB, bluffB, friendlyB))
+      : (spot.board.length < 5
+        ? EQ.estimateEquityVsBettingRangeBigPostflop(spot.hero, spot.board, aggrB, bluffB, friendlyB, gateB)
+        : EQ.estimateEquityVsBettingRangeBig(spot.hero, spot.board, aggrB, bluffB, friendlyB, gateB));
     if (bigEq == null) return 'big-range model empty';
     bigEq = Math.max(0, bigEq - EQ.drawRealizationDiscount(w.__coachTestHooks.handClass(spot.hero, spot.board)));
     if (v.advice === 'call' && bigEq < needF - 0.10)
@@ -227,9 +232,14 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
     var bluffS = EQ.villainBluffy(archS);
     var friendlyS = !!archS.friendly;
     var gateS = archS.neverRaise ? (archS.bluffThrough || 0) : undefined;
-    var smallEq = spot.board.length < 5
-      ? EQ.estimateEquityVsBettingRangeSmallPostflop(spot.hero, spot.board, aggrS, bluffS, friendlyS, gateS)
-      : EQ.estimateEquityVsBettingRangeSmall(spot.hero, spot.board, aggrS, bluffS, friendlyS, gateS);
+    var isCustomS = ['alice', 'amogh', 'donald', 'nathan'].indexOf(archS.id) !== -1;
+    var smallEq = isCustomS
+      ? (spot.board.length < 5
+        ? EQ.estimateEquityVsBettingRangeCustomSmallPostflop(spot.hero, spot.board, archS.id, aggrS, bluffS, friendlyS)
+        : EQ.estimateEquityVsBettingRangeCustomSmall(spot.hero, spot.board, archS.id, aggrS, bluffS, friendlyS))
+      : (spot.board.length < 5
+        ? EQ.estimateEquityVsBettingRangeSmallPostflop(spot.hero, spot.board, aggrS, bluffS, friendlyS, gateS)
+        : EQ.estimateEquityVsBettingRangeSmall(spot.hero, spot.board, aggrS, bluffS, friendlyS, gateS));
     if (smallEq == null) return 'small-range model empty';
     smallEq = Math.max(0, smallEq - EQ.drawRealizationDiscount(w.__coachTestHooks.handClass(spot.hero, spot.board)));
     if (v.advice === 'call' && smallEq < needF - 0.10)
@@ -1426,15 +1436,15 @@ var SPOTS = [
     street: 'river', potBefore: 600, bet: 150, heroStack: 2000, villainStack: 2000,
     nLive: 2, expect: 'fold', grossCheck: true,
     timeline: betTimeline('river', 150, 600) },
-  { name: 'secondpair-donald-wet-river-call', kind: 'facing', villain: 'donald',
+  { name: 'secondpair-donald-wet-river-fold', kind: 'facing', villain: 'donald',
     hero: [C(7, 0), C(6, 1)], board: [C(12, 2), C(7, 2), C(2, 0), C(5, 3), C(9, 2)],
     street: 'river', potBefore: 600, bet: 150, heroStack: 2000, villainStack: 2000,
-    nLive: 2, expect: 'call', grossCheck: true,
+    nLive: 2, expect: 'fold', grossSmall: true, expectWord: 'makes on the river',
     timeline: betTimeline('river', 150, 600) },
-  { name: 'secondpair-donald-dry-river-call', kind: 'facing', villain: 'donald',
+  { name: 'secondpair-donald-dry-river-fold', kind: 'facing', villain: 'donald',
     hero: [C(7, 0), C(6, 1)], board: [C(12, 0), C(7, 1), C(2, 2), C(5, 3), C(13, 1)],
     street: 'river', potBefore: 600, bet: 150, heroStack: 2000, villainStack: 2000,
-    nLive: 2, expect: 'call', grossCheck: true,
+    nLive: 2, expect: 'fold', grossSmall: true, expectWord: 'makes on the river',
     timeline: betTimeline('river', 150, 600) },
   { name: 'madehand-flush-raise', kind: 'facing-raise', villain: 'lag',
     hero: [C(14, 1), C(13, 1)], board: [C(12, 1), C(11, 1), C(9, 1), C(7, 3), C(7, 2)],
@@ -1729,6 +1739,42 @@ var SPOTS = [
     hero: [C(2, 3), C(14, 3)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 1)],
     street: 'river', potBefore: 500, bet: 200, heroStack: 2000, nLive: 3, expect: 'fold',
     timeline: betTimeline('river', 200, 500), grossCheck: true, expectWord: 'bets on the river' },
+  { name: 'weakpair-vs-donald-flop-halfbet-fold', kind: 'facing', villain: 'donald',
+    hero: [C(2, 3), C(14, 3)], board: [C(12, 2), C(7, 1), C(2, 0)],
+    street: 'flop', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: betTimeline('flop', 200, 400), grossSmall: true, expectWord: 'makes on the flop' },
+  { name: 'weakpair-vs-donald-wet-flop-halfbet-fold', kind: 'facing', villain: 'donald',
+    hero: [C(7, 3), C(14, 2)], board: [C(12, 1), C(11, 1), C(7, 0)],
+    street: 'flop', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: betTimeline('flop', 200, 400), grossSmall: true, expectWord: 'makes on the flop' },
+  { name: 'secondpair-vs-donald-turn-halfbet-fold', kind: 'facing', villain: 'donald',
+    hero: [C(7, 0), C(14, 0)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3)],
+    street: 'turn', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: betTimeline('turn', 200, 400), grossSmall: true, expectWord: 'makes on the turn' },
+  { name: 'weakpair-vs-donald-turn-halfbet-fold', kind: 'facing', villain: 'donald',
+    hero: [C(2, 3), C(14, 3)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3)],
+    street: 'turn', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: betTimeline('turn', 200, 400), grossSmall: true, expectWord: 'makes on the turn' },
+  { name: 'weakpair-vs-donald-wet-turn-halfbet-fold', kind: 'facing', villain: 'donald',
+    hero: [C(5, 1), C(14, 2)], board: [C(12, 1), C(11, 1), C(7, 0), C(5, 2)],
+    street: 'turn', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: betTimeline('turn', 200, 400), grossSmall: true, expectWord: 'makes on the turn' },
+  { name: 'secondpair-vs-donald-river-halfbet-fold', kind: 'facing', villain: 'donald',
+    hero: [C(7, 0), C(14, 0)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: betTimeline('river', 200, 400), grossSmall: true, expectWord: 'makes on the river' },
+  { name: 'weakpair-vs-donald-river-potbet-call', kind: 'facing', villain: 'donald',
+    hero: [C(2, 3), C(14, 3)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 400, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: betTimeline('river', 400, 400), grossBig: true, expectWord: 'makes on the river' },
+  { name: 'secondpair-vs-donald-flop-halfbet-call', kind: 'facing', villain: 'donald',
+    hero: [C(7, 0), C(14, 0)], board: [C(12, 2), C(7, 1), C(2, 0)],
+    street: 'flop', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: betTimeline('flop', 200, 400), grossSmall: true, expectWord: 'makes on the flop' },
+  { name: 'toppair-vs-donald-river-potbet-call', kind: 'facing', villain: 'donald',
+    hero: [C(12, 2), C(14, 1)], board: [C(12, 1), C(11, 1), C(7, 0), C(5, 2), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 400, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: betTimeline('river', 400, 400), grossBig: true, expectWord: 'makes on the river' },
   { name: 'toppair-river-vs-rock-call', kind: 'facing', villain: 'rock',
     hero: [C(12, 1), C(11, 3)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 0)],
     street: 'river', potBefore: 400, bet: 300, heroStack: 2000, nLive: 2, expect: 'call',
@@ -1957,14 +2003,14 @@ var SPOTS = [
       { t: 'action', street: 'flop', player: 0, action: 'call' },
       { t: 'action', street: 'river', player: 1, action: 'bet', bet: 480, pot: 880 }
     ], grossBig: true },
-  { name: 'secondpair-river-bigbet-vs-donald-fold', kind: 'facing', villain: 'donald',
+  { name: 'secondpair-river-bigbet-vs-donald-call', kind: 'facing', villain: 'donald',
     hero: [C(7, 0), C(6, 3)], board: Q7259,
-    street: 'river', potBefore: 400, bet: 280, heroStack: 2000, nLive: 2, expect: 'fold',
+    street: 'river', potBefore: 400, bet: 280, heroStack: 2000, nLive: 2, expect: 'call',
     timeline: [
       { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'flop', player: 0, action: 'call' },
       { t: 'action', street: 'river', player: 1, action: 'bet', bet: 280, pot: 680 }
-    ], grossCheck: true, expectWord: 'overstates your chances here' },
+    ], grossBig: true, expectWord: 'makes on the river' },
   { name: 'toppair-river-bigbet-vs-bully-call', kind: 'facing', villain: 'bully',
     hero: [C(12, 1), C(14, 1)], board: Q7259, mode: 'tourney',
     street: 'river', potBefore: 400, bet: 480, heroStack: 2000, nLive: 2, expect: 'call',

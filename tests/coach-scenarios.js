@@ -1335,9 +1335,9 @@ console.log('\n103. v1.8.311: Donald\'s betting-range model mirrors his real bet
   ok(equitySrc.indexOf("if (hasDrawD && ms < 0.55) semiD = 0.25 + aggression * 0.35;") !== -1 &&
      equitySrc.indexOf("else if (hasGutD && ms < 0.55) semiD = 0.12 + aggression * 0.2;") !== -1,
     'draws get their second semi-bluff chance in the generic fall-through (a draw that misses the 65% bluff still semi-bluffs at 0.25 + aggression*0.35, gutshots at 0.12 + aggression*0.2) — the old model left draws at the 0.11 bluff rate after a missed draw bluff (v1.8.311)');
-  ok(labSrc.indexOf("name: 'secondpair-donald-wet-river-call'") !== -1 &&
-     labSrc.indexOf("name: 'secondpair-donald-dry-river-call'") !== -1,
-    'the lab pins the fix: second pair vs Donald on the wet river calls quoting 29% (old model 17%, a fold — real bot ~28-29%), on the dry river calls quoting 34% (old model 29%, real bot ~34-35%) (v1.8.311)');
+  ok(labSrc.indexOf("name: 'secondpair-donald-wet-river-fold'") !== -1 &&
+     labSrc.indexOf("name: 'secondpair-donald-dry-river-fold'") !== -1,
+    'the lab pins the fix: second pair vs Donald on the wet river folds quoting 4% (small-slice price, truth 4.1% — the v1.8.311 lumped 29% was the all-bet average, not the small-bet price), on the dry river folds quoting 4% (truth 3.4%, lumped 34%) (v1.8.311 as corrected by the Donald size split in v1.8.368)');
 }
 
 console.log('\n104. v1.8.312: a guard fold quotes the price when the price supports the fold');
@@ -1617,8 +1617,8 @@ console.log('\n125. v1.8.341: Amogh and Donald get priced-call escapes from the 
      labSrc.indexOf("name: 'toppair-jack-river-bigbet-vs-donald-call'") !== -1 &&
      labSrc.indexOf("name: 'toppair-river-bigbet-vs-donald-call-wet'") !== -1 &&
      labSrc.indexOf("name: 'toppair-kicker-river-bigbet-vs-donald-call-wet'") !== -1 &&
-     labSrc.indexOf("name: 'secondpair-river-bigbet-vs-donald-fold'") !== -1,
-    'the lab pins twelve Amogh/Donald big-bet cells: Amogh top pair calls quoting 73%/71%/69% on Q7259 and 66% on the wet board, third pair calls quoting 38%, second pair calls the wet board quoting 43%; Donald top pair calls quoting 65%/63%/61% on Q7259 and 60%/59% on the wet board; second pair still folds to Donald quoting 35% vs a 29% need (v1.8.341); gross-check coverage goes to 174 of 267 spots');
+     labSrc.indexOf("name: 'secondpair-river-bigbet-vs-donald-call'") !== -1,
+    'the lab pins twelve Amogh/Donald big-bet cells: Amogh top pair calls quoting 73%/71%/69% on Q7259 and 66% on the wet board, third pair calls quoting 38%, second pair calls the wet board quoting 43%; Donald top pair calls quoting 65%/63%/61% on Q7259 and 60%/59% on the wet board; second pair now calls Donald quoting 48% (the custom big-slice price, truth 48.4%) vs a 29% need — the v1.8.341 fold quoted the 35% lumped price against the need + 0.10 priced-call gate, and the size split in v1.8.368 prices the big bucket directly (v1.8.341 as corrected by v1.8.368); gross-check coverage goes to 174 of 267 spots');
 }
 
 console.log('\n126. v1.8.342: Bully and Gambler get priced-call escapes from the river-big-value guard (tourney)');
@@ -1677,9 +1677,9 @@ console.log('\n129. v1.8.347: guard folds quote the big-slice price, not the all
     'a guard fold quotes the price it decided on: when the big-slice price exists, the tight-large and river-big-value branches quote bigEq against the villain\'s big bets instead of the all-bet price with the "overstates your chances here" caveat (v1.8.347 — the caveat was honest about the direction but quoted the wrong number: top pair vs the Maniac\'s wet 1.0x bet quoted 64% on a fold whose true big-slice price is 24%). In v1.8.356 the message is street-aware (the postflop big slice prices the flop and turn too), so it reads "on the turn" there and "on the river" on the river');
   ok(appSrc.indexOf("guardPriced = bigEq != null && tell.size !== 'overbet'") !== -1,
     'the overbet branch keeps the caveat: there is no overbet-slice price (the estimator prices P(size >= 0.7), and the overbet bucket weighs 0.000 for non-friendly villains), so an overbet fold still quotes the all-bet price with the size tell (v1.8.347)');
-  ok((labSrc.match(/expectWord: 'overstates your chances here'/g) || []).length === 1 &&
-     /name: 'secondpair-river-bigbet-vs-donald-fold'[\s\S]{0,500}expectWord: 'overstates your chances here'/.test(labSrc),
-    'exactly one lab spot still carries the caveat: Donald\'s second-pair fold (custom villain, no big-slice price — the fallback branch). The six generic folds lost it: Maniac x4, LAG, Bully (v1.8.347)');
+  ok((labSrc.match(/expectWord: 'overstates your chances here'/g) || []).length === 0 &&
+     labSrc.indexOf("name: 'secondpair-river-bigbet-vs-donald-call'") !== -1,
+    'no lab spot still carries the caveat: the last one — Donald\'s second-pair fold (custom villain, no big-slice price — the fallback branch) — is now a call on the custom big-slice price, quoting 48% against his big bets (v1.8.368). The six generic folds lost it in v1.8.347; the caveat branch itself stays for genuine overbets, which still have no overbet-slice price');
   ok(['secondpair-river-bigbet-vs-maniac-fold', 'secondpair-river-bigbet-vs-lag-fold', 'secondpair-river-bigbet-vs-bully-fold'].every(function (n) {
     return new RegExp("name: '" + n + "'[\\s\\S]{0,500}grossBig: true").test(labSrc);
   }),
@@ -1861,8 +1861,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('336+ pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (336+, not the stale 326+; v1.8.365 is docs-only and does not count toward the daily cadence)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('345+ pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (345+; was 336+ at v1.8.365, moved by the nine Donald size spots in v1.8.368 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -1900,6 +1900,36 @@ console.log('\n142. v1.8.367: the monster-pass rate has one source of truth');
     'Rohan\'s declared monsterThrough is the real rate 0.7 (was 1.0, a dead value no code read as a rate — the gate uses it only as truthiness)');
   ok(fs.readFileSync(__dirname + '/../tests/test.js', 'utf8').indexOf('monster bet-through rate tracks the exported constant') !== -1,
     'the behavioral pin ties the bot\'s measured monster bet-through rate (2000 reps, ~5-sigma band) to the exported constant, so a future drift fails there first (v1.8.367; behavior-neutral — the monster rate is 70.2% after the change vs 69.6% before, inside noise)');
+}
+
+console.log('\n143. v1.8.368: Donald\'s custom price is size-split');
+{
+  ok(equitySrc.indexOf('estimateEquityVsBettingRangeCustomSmall: estimateEquityVsBettingRangeCustomSmall') !== -1 &&
+     equitySrc.indexOf('estimateEquityVsBettingRangeCustomBig: estimateEquityVsBettingRangeCustomBig') !== -1 &&
+     equitySrc.indexOf('estimateEquityVsBettingRangeCustomSmallPostflop: estimateEquityVsBettingRangeCustomSmallPostflop') !== -1 &&
+     equitySrc.indexOf('estimateEquityVsBettingRangeCustomBigPostflop: estimateEquityVsBettingRangeCustomBigPostflop') !== -1,
+    'the four Donald size-split estimators are exported from equity.js (small/big, river/postflop) — the lumped custom estimator priced every bet off one pool, but his buckets differ by 20-40 points (v1.8.368)');
+  ok(equitySrc.indexOf('function donaldSizeSplit(') !== -1 &&
+     equitySrc.indexOf("if (villainId !== 'donald') return null;") !== -1,
+    'the split is Donald-only: Alice\'s sizing is a coin flip and Nathan\'s river split is random within the monster pool, so their slices would equal lumped (v1.8.341, verified 2026-12-08) — the estimators return null for other customs');
+  ok(appSrc.indexOf('estimateEquityVsBettingRangeCustomBig(hero.hole, table.community, V.archetype.id') !== -1 &&
+     appSrc.indexOf('estimateEquityVsBettingRangeCustomSmallPostflop(hero.hole, table.community, V.archetype.id') !== -1,
+    'the coach prices Donald\'s big and small bets off the split slices (same ratio-0.7 boundary as the generic slices, overbets fall back to the lumped price with the caveat) (v1.8.368)');
+  ok(appSrc.indexOf('estimateEquityVsBettingRangeCustomSmall(hero.hole, table.community,') !== -1 &&
+     appSrc.indexOf('estimateEquityVsBettingRangeCustomSmallPostflop(hero.hole, table.community,') !== -1,
+    'the leak tracker mirrors the split in the weak-fold path only (v1.8.360 design: the bad-chase path keeps the lumped price, which can only miss a bad call, never falsely flag a good one — same as the generic slices) (v1.8.368)');
+  ok(labSrc.indexOf("name: 'weakpair-vs-donald-flop-halfbet-fold'") !== -1 &&
+     labSrc.indexOf("name: 'secondpair-vs-donald-turn-halfbet-fold'") !== -1 &&
+     labSrc.indexOf("name: 'weakpair-vs-donald-river-potbet-call'") !== -1 &&
+     labSrc.indexOf("name: 'secondpair-vs-donald-flop-halfbet-call'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-vs-donald-river-potbet-call'") !== -1,
+    'the lab pins nine Donald size spots (six small-bet folds, one big-bet call, two re-base controls): weak pair folds the 0.5x flop bet quoting 21% (truth 19.6%, lumped 38% called it), second pair folds the 0.5x turn bet quoting 21% (truth 20.8%), weak pair calls the 1.0x river bet quoting 36% (truth 36.6%, lumped 25% folded it); lab is 345 spots (v1.8.368)');
+  ok(labSrc.indexOf("name: 'secondpair-donald-wet-river-fold'") !== -1 &&
+     labSrc.indexOf("name: 'secondpair-donald-dry-river-fold'") !== -1 &&
+     labSrc.indexOf("name: 'secondpair-river-bigbet-vs-donald-call'") !== -1,
+    'three pre-existing Donald river spots flip to the verified behavior: the two 150-on-600 second-pair calls become folds (small-bet truths 4.1%/3.4% vs a 16.7% need — the lumped 29%/34% was the all-bet average), and the 280-on-400 second-pair fold becomes a call (big-bet truth 48.4% vs a 29% need — the lumped 35% failed the need + 0.10 priced-call gate) (v1.8.368; probe hidden_files/366-donald-spot-truth.log)');
+  ok(fs.readFileSync(__dirname + '/../tests/test.js', 'utf8').indexOf('the implied small-bet share of Donald') !== -1,
+    'the unit pins tie the slices to the probe truths (worst small gap 1.5 points, worst large gap 1.8 over 24 cells) and check the slices mix back to the lumped price (implied small share ~0.30 on all three river cells) (v1.8.368)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

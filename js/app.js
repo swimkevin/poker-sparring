@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.367';
+  var APP_VERSION = '1.8.368';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -1114,6 +1114,9 @@
         else if (genericF)
           betEqF = estimateEquityVsBettingRange(hero.hole, table.community,
             vAggrF, villainBluffy(V.archetype), 1, vGate);
+        else if (customF && !raiseInfoF && tellF && tellF.unit === 'pot' && tellF.ratio < 0.7)
+          betEqF = estimateEquityVsBettingRangeCustomSmall(hero.hole, table.community,
+            V.archetype.id, vAggrF, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly));
         else if (!raiseInfoF)
           betEqF = estimateEquityVsBettingRangeCustom(hero.hole, table.community,
             V.archetype.id, vAggrF, villainBluffy(V.archetype));
@@ -1136,6 +1139,9 @@
         else if (genericF)
           betEqF2 = estimateEquityVsBettingRangePostflop(hero.hole, table.community,
             vAggrF2, villainBluffy(V.archetype), vGate);
+        else if (customF && !raiseInfoF && tellF2 && tellF2.unit === 'pot' && tellF2.ratio < 0.7)
+          betEqF2 = estimateEquityVsBettingRangeCustomSmallPostflop(hero.hole, table.community,
+            V.archetype.id, vAggrF2, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly));
         else if (!raiseInfoF)
           betEqF2 = estimateEquityVsBettingRangeCustomPostflop(hero.hole, table.community,
             V.archetype.id, vAggrF2, villainBluffy(V.archetype));
@@ -2771,6 +2777,10 @@
       bigEq = estimateEquityVsBettingRangeBig(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate);
     } else if (table.street !== 'river' && betRangePriced && !raisePriced && genericBettor && tell && tell.unit === 'pot' && tell.ratio >= 0.7) {
       bigEq = estimateEquityVsBettingRangeBigPostflop(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate);
+    } else if (table.street === 'river' && riverBetPriced && !raisePriced && customBettor && tell && tell.unit === 'pot' && tell.ratio >= 0.7) {
+      bigEq = estimateEquityVsBettingRangeCustomBig(hero.hole, table.community, V.archetype.id, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly));
+    } else if (table.street !== 'river' && betRangePriced && !raisePriced && customBettor && tell && tell.unit === 'pot' && tell.ratio >= 0.7) {
+      bigEq = estimateEquityVsBettingRangeCustomBigPostflop(hero.hole, table.community, V.archetype.id, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly));
     }
     if (bigEq != null) bigEq = Math.max(0, bigEq - drawRealizationDiscount(hc));
     var bigPriced = bigEq != null && tell && tell.size !== 'overbet';
@@ -2779,6 +2789,10 @@
       smallEq = estimateEquityVsBettingRangeSmallPostflop(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate);
     } else if (table.street === 'river' && riverBetPriced && !raisePriced && genericBettor && tell && tell.unit === 'pot' && tell.ratio < 0.7) {
       smallEq = estimateEquityVsBettingRangeSmall(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate);
+    } else if (table.street !== 'river' && betRangePriced && !raisePriced && customBettor && tell && tell.unit === 'pot' && tell.ratio < 0.7) {
+      smallEq = estimateEquityVsBettingRangeCustomSmallPostflop(hero.hole, table.community, V.archetype.id, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly));
+    } else if (table.street === 'river' && riverBetPriced && !raisePriced && customBettor && tell && tell.unit === 'pot' && tell.ratio < 0.7) {
+      smallEq = estimateEquityVsBettingRangeCustomSmall(hero.hole, table.community, V.archetype.id, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly));
     }
     if (smallEq != null) smallEq = Math.max(0, smallEq - drawRealizationDiscount(hc));
     var smallPriced = smallEq != null;

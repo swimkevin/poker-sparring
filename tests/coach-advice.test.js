@@ -577,6 +577,52 @@ setTimeout(function () {
     ok(multiAirFlopBehind.advice === 'fold', 'ace-high still folds Rohan\'s multiway flop bet with a random hand behind — the gated multi price reads 22% vs a 25% bar (truth 22.3% vs 22.2% need: a 0.1-point +EV call the margin folds) (v1.8.366) (got ' + multiAirFlopBehind.advice + ')');
     ok(stripAdvice(multiAirFlopBehind.html).indexOf('You win about 22%') !== -1, 'multiway ace-high flop fold quotes the 22% gated multi price (got: ' + stripAdvice(multiAirFlopBehind.html) + ')');
 
+    // Donald's custom price is size-split too (v1.8.368): his small bets
+    // are mostly monsters and weak made hands that could not bet big,
+    // while his big bets are draws and the fall-through big share — the
+    // lumped price tracked the all-bet truth within ~1.3 points but the
+    // buckets differ by 20-40 points, so the coach called small bets it
+    // should fold and folded big bets it should call. Heads-up, pot 400:
+    // a 0.5x bet needs 25% (call bar 28%), a 1.0x bet needs 33%.
+    var donaldSmallFlop = [{ t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 }];
+    var donaldWeakFlop = postflopVerdict([{ r: 2, s: 3 }, { r: 14, s: 3 }], 'donald', 'flop', 200, 400,
+      q72, 2000, 2000, donaldSmallFlop, 2);
+    ok(donaldWeakFlop.advice === 'fold', 'weak pair folds Donald\'s 0.5x dry flop bet — the small-slice price reads 21% vs a 28% call bar (truth 19.6%; the lumped 38% called it) (v1.8.368) (got ' + donaldWeakFlop.advice + ')');
+    ok(stripAdvice(donaldWeakFlop.html).indexOf('You win about 21%') !== -1, 'Donald weak-pair flop fold quotes the 21% small-slice price (got: ' + stripAdvice(donaldWeakFlop.html) + ')');
+    var donaldWeakWetFlop = postflopVerdict([{ r: 7, s: 3 }, { r: 14, s: 2 }], 'donald', 'flop', 200, 400,
+      qj7, 2000, 2000, donaldSmallFlop, 2);
+    ok(donaldWeakWetFlop.advice === 'fold', 'weak pair folds Donald\'s 0.5x wet flop bet — the small-slice price reads 23% vs a 28% call bar (truth 23.7%; the lumped 43% called it) (v1.8.368) (got ' + donaldWeakWetFlop.advice + ')');
+    ok(stripAdvice(donaldWeakWetFlop.html).indexOf('You win about 23%') !== -1, 'Donald weak-pair wet flop fold quotes the 23% small-slice price (got: ' + stripAdvice(donaldWeakWetFlop.html) + ')');
+    var donaldSmallTurn = [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 200, pot: 600 }];
+    var donaldSecondTurn = postflopVerdict([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'donald', 'turn', 200, 400,
+      q725, 2000, 2000, donaldSmallTurn, 2);
+    ok(donaldSecondTurn.advice === 'fold', 'second pair folds Donald\'s 0.5x dry turn bet — the small-slice price reads 21% vs a 28% call bar (truth 20.8%; the lumped 50% called it) (v1.8.368) (got ' + donaldSecondTurn.advice + ')');
+    ok(stripAdvice(donaldSecondTurn.html).indexOf('You win about 21%') !== -1, 'Donald second-pair turn fold quotes the 21% small-slice price (got: ' + stripAdvice(donaldSecondTurn.html) + ')');
+    var donaldSmallRiver = [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 200, pot: 600 }];
+    var donaldSecondRiver = postflopVerdict([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'donald', 'river', 200, 400,
+      q7259, 2000, 2000, donaldSmallRiver, 2);
+    ok(donaldSecondRiver.advice === 'fold', 'second pair folds Donald\'s 0.5x dry river bet — the small-slice price reads 10% vs a 28% call bar (truth 10.2%; the lumped 38% called it) (v1.8.368) (got ' + donaldSecondRiver.advice + ')');
+    ok(stripAdvice(donaldSecondRiver.html).indexOf('You win about 10%') !== -1, 'Donald second-pair river fold quotes the 10% small-slice price (got: ' + stripAdvice(donaldSecondRiver.html) + ')');
+    var donaldBigRiver = [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 400, pot: 800 }];
+    var donaldWeakBigRiver = postflopVerdict([{ r: 2, s: 3 }, { r: 14, s: 3 }], 'donald', 'river', 400, 400,
+      q7259, 2000, 2000, donaldBigRiver, 2);
+    ok(donaldWeakBigRiver.advice === 'call', 'weak pair calls Donald\'s 1.0x dry river bet — the big-slice price reads 36% vs a 33% need (truth 36.6%; the lumped 25% folded it) (v1.8.368) (got ' + donaldWeakBigRiver.advice + ')');
+    ok(stripAdvice(donaldWeakBigRiver.html).indexOf('You win about 36%') !== -1, 'Donald weak-pair river call quotes the 36% big-slice price (got: ' + stripAdvice(donaldWeakBigRiver.html) + ')');
+    // Thin correct call control: second pair vs the 0.5x flop bet still
+    // calls at 31% vs a 28% bar (truth 29.1% vs a 25% need) — a genuine
+    // +EV call with a 3-point margin, same class as the 366 knife-edge
+    // cells. And the inverted top-pair river cell: the big slice reads
+    // 46% (truth 45.8%) where the lumped 54% overpriced it, but 46% is
+    // still above the 33% need, so it stays a call.
+    var donaldSecondFlop = postflopVerdict([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'donald', 'flop', 200, 400,
+      q72, 2000, 2000, donaldSmallFlop, 2);
+    ok(donaldSecondFlop.advice === 'call', 'second pair still calls Donald\'s 0.5x dry flop bet at 31% vs a 28% bar — a thin correct call, not a flip (v1.8.368) (got ' + donaldSecondFlop.advice + ')');
+    ok(stripAdvice(donaldSecondFlop.html).indexOf('You win about 31%') !== -1, 'Donald second-pair flop call quotes the 31% small-slice price (got: ' + stripAdvice(donaldSecondFlop.html) + ')');
+    var donaldTopBigRiver = postflopVerdict([{ r: 12, s: 2 }, { r: 14, s: 1 }], 'donald', 'river', 400, 400,
+      [{ r: 12, s: 1 }, { r: 11, s: 1 }, { r: 7, s: 0 }, { r: 5, s: 2 }, { r: 9, s: 1 }], 2000, 2000, donaldBigRiver, 2);
+    ok(donaldTopBigRiver.advice === 'call', 'top pair still calls Donald\'s 1.0x wet river bet at 46% vs a 33% need — the inverted cell re-prices but does not flip (v1.8.368) (got ' + donaldTopBigRiver.advice + ')');
+    ok(stripAdvice(donaldTopBigRiver.html).indexOf('You win about 46%') !== -1, 'Donald top-pair wet river call quotes the 46% big-slice price (got: ' + stripAdvice(donaldTopBigRiver.html) + ')');
+
     // Trips that are the effective nuts count as the nuts (v1.8.260): top
     // trips on an unpaired, rainbow, straight-free board — no higher set,
     // flush or straight is possible — so the coach raises for value instead
@@ -1769,6 +1815,18 @@ setTimeout(function () {
         [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 200, pot: 700 }], 'fold', 0, 0, 2000, 0, 3);
       ok(leakSecondTurnRohanMultiFold && leakSecondTurnRohanMultiFold.type === 'weak-fold',
         'folding second pair to Rohan\'s multiway turn bet flags weak-fold (gated multi ~55% vs a 32% flag line; the ungated 28% let it pass, v1.8.366)');
+      // The tracker mirrors the Donald size split in the weak-fold path
+      // too (v1.8.368): folding second pair 7x to Donald's small 150
+      // river bet stays silent — the small-slice price is ~4% vs a
+      // 26.7% flag line (need 16.7% + 10), while the lumped ~34% sat
+      // above it and flagged the fold as weak. The bad-chase path is
+      // deliberately NOT mirrored (v1.8.360): the lumped price there can
+      // only miss a bad call, never falsely flag a good one — same as
+      // the generic slices.
+      var leakSecondRiverDonaldSmallFold = postflopLeak([{ r: 7, s: 0 }, { r: 6, s: 3 }], 'donald', Q7259, 'river', 600, 150, 150,
+        [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 150, pot: 750 }], 'fold');
+      ok(!leakSecondRiverDonaldSmallFold,
+        'folding second pair to Donald\'s small river bet is NOT a weak fold (small-slice ~4% vs a 26.7% flag line; the lumped ~34% flagged it, v1.8.368)');
       // Multiway marginal pairs are priced vs the bettor's betting range,
       // not the tier pool (v1.8.301, F8): the tier pool priced weak pair vs
       // the Maniac at 41% against a 23.1% multiway truth, and second pair
