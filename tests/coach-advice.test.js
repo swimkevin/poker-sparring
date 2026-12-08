@@ -655,6 +655,41 @@ setTimeout(function () {
     ok(maniacWeakWetFold.advice === 'fold', 'weak pair folds the Maniac\'s river raise on wet QJ759 — the genuine weak pair is 7cAd (no heart: 7hAh is the nut flush) and the raise-range price reads 0% (v1.8.369) (got ' + maniacWeakWetFold.advice + ')');
     ok(stripAdvice(maniacWeakWetFold.html).indexOf('You win about 0%') !== -1, 'Maniac weak-pair wet raise fold quotes the 0% raise-range price (got: ' + stripAdvice(maniacWeakWetFold.html) + ')');
 
+    // Donald's overbet slice is priced now (v1.8.370): before, the
+    // tightBigBet guard folded everything to his pre-river overbets
+    // (Donald is tight 0.8 by openTier 2) and quoted the lumped price
+    // plus a caveat — top pair at 82% vs a 38% need folded. The over
+    // pool is his explicit branch only (mid hands ms 0.4-0.78 on wet
+    // boards, 70%, 1.5-2.3x), and the over estimator tracks its truth
+    // within 1.4 points on all 8 wet cells. Hero faces a 1.5x overbet
+    // (600 on 400, need 38%) on the 3-flush flop QJ7h / turn QJ75h.
+    var qj7h = [{ r: 12, s: 1 }, { r: 11, s: 1 }, { r: 7, s: 1 }];
+    var qj75h = [{ r: 12, s: 1 }, { r: 11, s: 1 }, { r: 7, s: 0 }, { r: 5, s: 1 }];
+    var donaldOverFlop = [{ t: 'action', street: 'flop', player: 1, action: 'bet', bet: 600, pot: 1000 }];
+    var donaldOverTurn = [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 600, pot: 1000 }];
+    var donaldTopOverFlop = postflopVerdict([{ r: 12, s: 2 }, { r: 14, s: 1 }], 'donald', 'flop', 600, 400,
+      qj7h, 2000, 2000, donaldOverFlop, 2);
+    ok(donaldTopOverFlop.advice === 'call', 'top pair calls Donald\'s 1.5x flop overbet on wet QJ7h — the over price reads 82% vs a 38% need (measured 82.5%); the old tree folded it quoting the lumped 84% plus the overbet caveat (v1.8.370) (got ' + donaldTopOverFlop.advice + ')');
+    ok(stripAdvice(donaldTopOverFlop.html).indexOf('You win about 82%') !== -1, 'Donald top-pair flop overbet call quotes the 82% over price (got: ' + stripAdvice(donaldTopOverFlop.html) + ')');
+    ok(stripAdvice(donaldTopOverFlop.html).indexOf('overbets') !== -1, 'Donald top-pair flop overbet call names the overbet slice (got: ' + stripAdvice(donaldTopOverFlop.html) + ')');
+    var donaldSecondOverFlop = postflopVerdict([{ r: 11, s: 0 }, { r: 14, s: 2 }], 'donald', 'flop', 600, 400,
+      qj7h, 2000, 2000, donaldOverFlop, 2);
+    ok(donaldSecondOverFlop.advice === 'call', 'second pair calls Donald\'s 1.5x flop overbet on wet QJ7h — the over price reads 45% vs a 38% need and a 41% bar (measured 43.7%) (v1.8.370) (got ' + donaldSecondOverFlop.advice + ')');
+    ok(stripAdvice(donaldSecondOverFlop.html).indexOf('You win about 45%') !== -1, 'Donald second-pair flop overbet call quotes the 45% over price (got: ' + stripAdvice(donaldSecondOverFlop.html) + ')');
+    var donaldWeakOverTurn = postflopVerdict([{ r: 7, s: 3 }, { r: 14, s: 2 }], 'donald', 'turn', 600, 400,
+      qj75h, 2000, 2000, donaldOverTurn, 2);
+    ok(donaldWeakOverTurn.advice === 'fold', 'weak pair folds Donald\'s 1.5x turn overbet on wet QJ75h — the over price reads 16% vs a 38% need (measured 16.8%); the lumped 41% would have called it (v1.8.370) (got ' + donaldWeakOverTurn.advice + ')');
+    ok(stripAdvice(donaldWeakOverTurn.html).indexOf('You win about 16%') !== -1, 'Donald weak-pair turn overbet fold quotes the 16% over price, not the lumped 41% (got: ' + stripAdvice(donaldWeakOverTurn.html) + ')');
+    ok(stripAdvice(donaldWeakOverTurn.html).indexOf('overstates your chances here') === -1, 'Donald weak-pair turn overbet fold retires the overbet caveat — the price IS the over slice now (got: ' + stripAdvice(donaldWeakOverTurn.html) + ')');
+    var donaldTopOverTurn = postflopVerdict([{ r: 12, s: 2 }, { r: 14, s: 1 }], 'donald', 'turn', 600, 400,
+      qj75h, 2000, 2000, donaldOverTurn, 2);
+    ok(donaldTopOverTurn.advice === 'call', 'top pair calls Donald\'s 1.5x turn overbet on wet QJ75h — the over price reads 76% vs a 38% need (measured 76.6%) (v1.8.370) (got ' + donaldTopOverTurn.advice + ')');
+    ok(stripAdvice(donaldTopOverTurn.html).indexOf('You win about 76%') !== -1, 'Donald top-pair turn overbet call quotes the 76% over price (got: ' + stripAdvice(donaldTopOverTurn.html) + ')');
+    var donaldSecondOverTurn = postflopVerdict([{ r: 11, s: 0 }, { r: 14, s: 2 }], 'donald', 'turn', 600, 400,
+      qj75h, 2000, 2000, donaldOverTurn, 2);
+    ok(donaldSecondOverTurn.advice === 'fold', 'second pair folds Donald\'s 1.5x turn overbet on wet QJ75h — the over price reads 40% vs a 38% need and a 41% bar, a 0.6-point knife-edge fold (measured 39.6%); recorded, not carved out (v1.8.370) (got ' + donaldSecondOverTurn.advice + ')');
+    ok(stripAdvice(donaldSecondOverTurn.html).indexOf('You win about 40%') !== -1, 'Donald second-pair turn overbet fold quotes the 40% over price (got: ' + stripAdvice(donaldSecondOverTurn.html) + ')');
+
     // Trips that are the effective nuts count as the nuts (v1.8.260): top
     // trips on an unpaired, rainbow, straight-free board — no higher set,
     // flush or straight is possible — so the coach raises for value instead

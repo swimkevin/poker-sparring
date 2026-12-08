@@ -599,6 +599,49 @@ function hand(str) {
   ok(EQ.estimateEquityVsRaiseRange(null, q7259, man.ag, man.bl, man.st, 0.25, false) === null, 'the raise-range estimator returns null without a hero hand');
 })();
 
+// ---------- Donald overbet slice (v1.8.370) ----------
+// The 368 size split left the over bucket unpriced: on the six dry
+// probe boards Donald's overbet branch never fired (over weight
+// 0.000), so overbets fell back to the lumped price plus a caveat —
+// and worse, the tightBigBet guard folded EVERYTHING to his pre-river
+// overbets (Donald is tight 0.8 by openTier 2), including top pair at
+// 82% vs a 38% need. A wet-board truth probe
+// (hidden_files/369-donald-over-truth-probe.js: 3-flush flop QJ7h and
+// 3-flush turn QJ75h, 30 botDecide reps/holding; turn exact over the
+// river card, flop seeded MC 20000 sims) measures the over bucket:
+// top pair 82.5%/76.6%, second pair 43.7%/39.6%, weak pair
+// 23.7%/16.8%, air 12.5%/4.1% — the lumped price overstates weak-pair
+// equity vs an overbet by up to 24 points. The over pool is his
+// explicit branch only (mid hands ms 0.4-0.78 on wet boards pre-river,
+// 70%, 1.5-2.3x): the generic fall-through never exceeds 1.2x for him
+// (max friendly frac 0.953 x max jitter 1.15 = 1.08), so
+// genericOverProb returns 0 for every Donald class and the over
+// weight is (1 - pDraw) * pWet. The estimator below tracks the over
+// truth within 1.4 points on all 8 cells.
+(function () {
+  var qj7h = hand('Qh Jh 7h');
+  var qj75h = hand('Qh Jh 7s 5h');
+  var don = { ag: 0.45, bl: 0.5, fr: true };
+  function overPin(hero, board, lo, hi, label, truth) {
+    var v = EQ.estimateEquityVsBettingRangeCustomOverPostflop(hero, board, 'donald', don.ag, don.bl, don.fr);
+    ok(v != null && v > lo && v < hi, label + ' vs Donald\'s overbet ~' + Math.round(v * 100) + '% (truth ' + truth + '%, band ' + Math.round(lo * 100) + '-' + Math.round(hi * 100) + '%)');
+  }
+  overPin(hand('Qd Ah'), qj7h, 0.80, 0.84, 'top pair vs Donald\'s overbet on the wet flop', 82.5);
+  overPin(hand('Js Ad'), qj7h, 0.43, 0.47, 'second pair vs Donald\'s overbet on the wet flop', 43.7);
+  overPin(hand('7c Ad'), qj7h, 0.21, 0.25, 'weak pair vs Donald\'s overbet on the wet flop', 23.7);
+  overPin(hand('Kc 3s'), qj7h, 0.09, 0.13, 'air vs Donald\'s overbet on the wet flop', 12.5);
+  overPin(hand('Qd Ah'), qj75h, 0.74, 0.78, 'top pair vs Donald\'s overbet on the wet turn', 76.6);
+  overPin(hand('Js Ad'), qj75h, 0.38, 0.42, 'second pair vs Donald\'s overbet on the wet turn', 39.6);
+  overPin(hand('7c Ad'), qj75h, 0.14, 0.18, 'weak pair vs Donald\'s overbet on the wet turn', 16.8);
+  overPin(hand('Kc 3s'), qj75h, 0.02, 0.06, 'air vs Donald\'s overbet on the wet turn', 4.1);
+  ok(EQ.estimateEquityVsBettingRangeCustomOverPostflop(hand('Qd Ah'), qj7h, 'alice', don.ag, don.bl, don.fr) === null, 'the custom over estimator returns null for a non-Donald villain (Alice\'s sizing is a coin flip, so there is no over slice to price)');
+  ok(EQ.estimateEquityVsBettingRangeCustomOverPostflop(hand('Qd Ah'), hand('Qh Jh 7s 5d 9h'), 'donald', don.ag, don.bl, don.fr) === null, 'the custom over estimator returns null on the river — Donald\'s overbet branch requires a pre-river street, so no over pool exists there');
+  var o1 = EQ.estimateEquityVsBettingRangeCustomOverPostflop(hand('Qd Ah'), qj7h, 'donald', don.ag, don.bl, don.fr);
+  var o2 = EQ.estimateEquityVsBettingRangeCustomOverPostflop(hand('Qd Ah'), qj7h, 'donald', don.ag, don.bl, don.fr);
+  ok(o1 === o2, 'the over estimator is deterministic per hand');
+  ok(EQ.estimateEquityVsBettingRangeCustomOverPostflop(null, qj7h, 'donald', don.ag, don.bl, don.fr) === null, 'the over estimator returns null without a hero hand');
+})();
+
 // ---------- custom multiway betting-range estimator (v1.8.303) ----------
 (function () {
   var boardQ = hand('Qd 7h 2s 5c');

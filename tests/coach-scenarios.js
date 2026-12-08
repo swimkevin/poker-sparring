@@ -978,9 +978,10 @@ console.log('\n81. v1.8.264: a big river bet folds one pair or less from any vil
     'the river big-bet fold is gated on the river, a pot-ratio of 0.7+, and one pair or less — not on the villain being tight: the Maniac bets large 100% with made hands and ~0% with air on the river, and the LAG/Amogh/Station/Rock bluff air 0-4% there (v1.8.264)');
   ok(src.indexOf("if ((tightBigBet || riverBigValue) && !loneRiverPriced && !pricedEscape && !alicePricedCall && !lagPricedCall && !amoghPricedCall && !donaldPricedCall && !bullyPricedCall && !gamblerPricedCall)") !== -1,
     'the river fold joins the tight-player guard in one return, but stands down for a lone river bet priced against the betting range, and for any betting-range-priced spot whose equity clears need by 10 points (v1.8.288 equity escape), and for Alice when her priced equity clears the call line (v1.8.330: her sizing is random — a size-truth probe puts her big-bet equity at 43.8% vs 44.1% for her average bet — so her big bet carries no size tell and the 44% price vs a 35% need is a call, not a guard fold), and for the LAG when his priced equity clears need by 10 points (v1.8.340: his friendly 1.25x multiplier makes big his default size, so his big-bet range is not the value-heavy slice the guard assumes — the size-adjusted truth clears need on every measured cell), and for Amogh when his priced equity clears the call line (v1.8.341: he never bets small — his overbet rule makes every river bet big, so his big-bet range IS his betting range and the size discount is exactly zero), and for Donald when his priced equity clears need by 10 points (v1.8.341: his small bets are the monsters — second pair wins 4% vs his small-bet range and 49% vs his big-bet range — so his big bet is a weaker slice, not a stronger one), and for the Bully and the Gambler when their priced equity clears need by 10 points (v1.8.342: tourney mode, same friendly-sizing mechanism — the Bully\'s wet-board top pairs clear need by only 0.5-0.6 points on the size-adjusted truth, the thinnest flips in this arc, confirmed at 100 reps): heads-up the Maniac bets every top pair, so a 0.75x bet is not value-only (v1.8.270 corrects the v1.8.264 veto, whose ~18% came from a 22-holding sample that omitted the worse-pair mass)');
-  ok(src.indexOf("var pricedEscape = (riverBetPriced || betRangePriced || multiBetPriced) && tell && tell.size !== 'overbet' &&") !== -1 &&
-     src.indexOf("(bigEq != null ? bigEq > need2 + 0.03 : smallEq != null ? smallEq > need2 + 0.03 : adjEq > need2 + 0.10);") !== -1,
-    'the escape fires only on a betting-range price, never on an overbet: a >1.2x bet is outside every bot\'s normal sizing (Rock bets 0.55x), so a 2x shove keeps the guard — the bypass-overbet spot still folds (v1.8.288; the multiway betting-range price joins the escape in v1.8.301, same rule, still never on an overbet). The size guard is unchanged in v1.8.346; only the price it reads changes — the big-slice price with a 0.03 margin on the river, falling back to the all-bet price with the old 0.10 margin off-river or when the big slice is null. In v1.8.356 the river-only condition drops: the big-slice price with the 0.03 margin now applies on the flop and turn too (the postflop estimator prices those streets), falling back to the all-bet price with the 0.10 margin only when the big slice is null. In v1.8.360 the small-slice price joins the chain at the same 0.03 margin: big, then small, then the all-bet price at 0.10 (the guard it stands down cannot fire on a small bet, since riverBigValue/tightBigBet require big bets)');
+  ok(src.indexOf("var pricedEscape = (riverBetPriced || betRangePriced || multiBetPriced) &&") !== -1 &&
+     src.indexOf("(overEq != null ? overEq > need2 + 0.03 : tell && tell.size !== 'overbet' &&") !== -1 &&
+     src.indexOf("(bigEq != null ? bigEq > need2 + 0.03 : smallEq != null ? smallEq > need2 + 0.03 : adjEq > need2 + 0.10));") !== -1,
+    'the escape fires on a betting-range price, and on an overbet only when an over-slice price exists: a >1.2x bet is outside every bot\'s normal sizing (Rock bets 0.55x), so a 2x shove keeps the guard — the bypass-overbet spot still folds (v1.8.288; the multiway betting-range price joins the escape in v1.8.301, same rule, still never on an overbet). The size guard is unchanged in v1.8.346; only the price it reads changes — the big-slice price with a 0.03 margin on the river, falling back to the all-bet price with the old 0.10 margin off-river or when the big slice is null. In v1.8.356 the river-only condition drops: the big-slice price with the 0.03 margin now applies on the flop and turn too (the postflop estimator prices those streets), falling back to the all-bet price with the 0.10 margin only when the big slice is null. In v1.8.360 the small-slice price joins the chain at the same 0.03 margin: big, then small, then the all-bet price at 0.10 (the guard it stands down cannot fire on a small bet, since riverBigValue/tightBigBet require big bets). In v1.8.370 the over price joins the chain at the head: Donald pre-river overbets consult the over estimator at the same 0.03 margin, so top pair at 82% escapes the guard and calls; an overbet with no over price (generics, river) still never escapes');
   ok(src.indexOf('even loose players rarely bluff the river with air') !== -1,
     'the river fold message says why it applies to loose players too, not just tight ones (v1.8.264)');
   ok(labSrc.indexOf("name: 'thirdpair-vs-maniac-river-call'") !== -1 &&
@@ -1688,9 +1689,9 @@ console.log('\n129. v1.8.347: guard folds quote the big-slice price, not the all
 
 console.log('\n130. v1.8.348: the river big-bet decision and its quote read the big-slice price');
 {
-  ok(appSrc.indexOf('var decEq = bigPriced ? bigEq : (smallPriced ? smallEq : adjEq);') !== -1 &&
+  ok(appSrc.indexOf('var decEq = overPriced ? overEq : bigPriced ? bigEq : (smallPriced ? smallEq : adjEq);') !== -1 &&
      appSrc.indexOf('var bigPriced = bigEq != null && tell && tell.size !== \'overbet\';') !== -1,
-    'the downstream priced call/fold reads the decision price: decEq is the big-slice price when it exists and the bet is not an overbet, else the small-slice price when it exists, else the all-bet price (v1.8.348 — the guard escapes in v1.8.346 only stood the guard down; a priced call still folded when the all-bet price was below need, so the Rock potbet spot folded a bet it wins 100% of; v1.8.360 adds the small slice to the chain, same rule)');
+    'the downstream priced call/fold reads the decision price: decEq is the over-slice price when it exists, then the big-slice price when it exists and the bet is not an overbet, else the small-slice price when it exists, else the all-bet price (v1.8.348 — the guard escapes in v1.8.346 only stood the guard down; a priced call still folded when the all-bet price was below need, so the Rock potbet spot folded a bet it wins 100% of; v1.8.360 adds the small slice to the chain, same rule; v1.8.370 adds the over slice at the head, same rule)');
   ok(appSrc.indexOf('var callBar = bigPriced && loneRiverPriced ? threshold : threshold + callMargin;') !== -1 &&
      appSrc.indexOf('if (decEq > callBar)') !== -1,
     'the call bar matches the escape that fired: zero margin on the lone-river path (third pair vs the Maniac, bigEq 30.7% vs a 30% need), +0.03 otherwise (v1.8.348)');
@@ -1733,8 +1734,8 @@ console.log('\n133. v1.8.356: the postflop big slice prices flop and turn big be
   ok(appSrc.indexOf('else if (betRangePriced && bigPriced) eqSource') !== -1 &&
      appSrc.indexOf('against the big bets \' + vName + \' makes on the \' + table.street + \', weighted by how often he makes them') !== -1,
     'the math line names the big-slice source on the right street (v1.8.356 — without this branch the turn math line said "against every hand he bets" while decEq was the big-slice price)');
-  ok(appSrc.indexOf("(bigEq != null ? bigEq > need2 + 0.03 : smallEq != null ? smallEq > need2 + 0.03 : adjEq > need2 + 0.10);") !== -1,
-    'the priced escape reads the big-slice price on every street now, not only the river (v1.8.356 — the river-only condition in v1.8.346 was the last river-only piece of the guard escape; v1.8.360 adds the small-slice price at the same 0.03 margin, between the big slice and the all-bet fallback)');
+  ok(appSrc.indexOf("(bigEq != null ? bigEq > need2 + 0.03 : smallEq != null ? smallEq > need2 + 0.03 : adjEq > need2 + 0.10));") !== -1,
+    'the priced escape reads the big-slice price on every street now, not only the river (v1.8.356 — the river-only condition in v1.8.346 was the last river-only piece of the guard escape; v1.8.360 adds the small-slice price at the same 0.03 margin, between the big slice and the all-bet fallback; v1.8.370 adds the over-slice price at the head of the chain at the same 0.03 margin)');
 }
 
 console.log('\n134. v1.8.357: the lab prices turn big bets off the big slice too');
@@ -1773,9 +1774,9 @@ console.log('\n135. v1.8.358: the flop flips join the lab');
 console.log('\n136. v1.8.360: small bets are priced off the small slice too');
 {
   ok(src.indexOf('estimateEquityVsBettingRangeSmallPostflop(hero.hole, table.community, vAggrB') !== -1 &&
-     src.indexOf('var decEq = bigPriced ? bigEq : (smallPriced ? smallEq : adjEq);') !== -1 &&
+     src.indexOf('var decEq = overPriced ? overEq : bigPriced ? bigEq : (smallPriced ? smallEq : adjEq);') !== -1 &&
      src.indexOf("else if (betRangePriced && smallPriced) eqSource = 'against the small bets ' + vName + ' makes on the ' + table.street + ', weighted by how often he makes them';") !== -1,
-    'the coach prices a small flop/turn bet (tell.ratio < 0.7, not tell.size — a 0.5x bet is medium in the tell buckets) off the small-slice estimator, the decision price reads big, then small, then the all-bet price, and the quote names the small-slice source (v1.8.360; the river has no small estimator, so small river bets keep the all-bet river price)');
+    'the coach prices a small flop/turn bet (tell.ratio < 0.7, not tell.size — a 0.5x bet is medium in the tell buckets) off the small-slice estimator, the decision price reads over, then big, then small, then the all-bet price, and the quote names the small-slice source (v1.8.360; v1.8.370 adds the over slice at the head — an overbet with an over price reads it first; the river has no small estimator, so small river bets keep the all-bet river price)');
   ok(src.indexOf('betEqF2 = estimateEquityVsBettingRangeSmallPostflop(hero.hole, table.community,') !== -1,
     'the leak tracker mirrors the small slice too: folding to a small bet is priced off the small slice, so a correct fold to the LAG 0.5x turn bet no longer flags weak-fold (the all-bet price 42.7% cleared the 35% line; the small-slice price is 25.1%) (v1.8.360; no bad-chase mirror — the all-bet price only causes false negatives there, never false positives)');
   ok(['weakpair-vs-lag-turn-halfbet-fold', 'weakpair-vs-lag-flop-halfbet-fold',
@@ -1861,8 +1862,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('354+ pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (354+; was 345+ at v1.8.368, moved by the nine Maniac facing-raise spots in v1.8.369 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('366+ pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (366+; was 354+ at v1.8.369, moved by the twelve Donald overbet spots in v1.8.370 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -1947,6 +1948,22 @@ console.log('\n144. v1.8.369: the Maniac\'s raise range is validated, not fixed'
   ok(labSrc.indexOf("name: 'nutflush-vs-maniac-raise-raise'") !== -1 &&
      /name: 'nutflush-vs-maniac-raise-raise'[\s\S]{0,400}expectRaiseTo: 1800/.test(labSrc),
     'the nut-flush spot pins the raise size (3x the 600 raise): 7hAh on QJ759 is the nut flush, not weak pair — the first probe run labeled it weak pair and the first truth run used an impossible QhAh hero on the same board (Qh is on it), reading a corrupt 99% for top pair; the corrected run with QdAh reads 11.6% (v1.8.369; same class as the v1.8.360 board-specific-hero lesson)');
+}
+
+console.log('\n145. v1.8.370: Donald\'s overbet slice is priced, and the guard stops folding top pair to it');
+{
+  ok(labSrc.indexOf("name: 'toppair-vs-donald-overbet-call-flop'") !== -1 &&
+     labSrc.indexOf("name: 'secondpair-vs-donald-overbet-call-flop'") !== -1 &&
+     labSrc.indexOf("name: 'secondpair-vs-donald-overbet-fold-turn'") !== -1 &&
+     labSrc.indexOf("name: 'secondpair-vs-donald-overbet23-call-flop'") !== -1 &&
+     labSrc.indexOf("name: 'secondpair-vs-donald-overbet23-fold-turn'") !== -1,
+    'the lab pins twelve Donald overbet spots on the wet boards (1.5x and 2.3x overbets, need 38%/41%): top pair calls both sizes on both streets quoting 82%/76%, second pair calls the 1.5x flop quoting 45% and the 2.3x flop quoting 45% (a 1-point margin call), and folds the turn quoting 40% (a 0.6-point knife-edge fold, recorded not carved out); lab is 366 spots (v1.8.370)');
+  ok(fs.readFileSync(__dirname + '/../tests/test.js', 'utf8').indexOf('Donald overbet slice') !== -1 &&
+     fs.readFileSync(__dirname + '/../js/equity.js', 'utf8').indexOf('estimateEquityVsBettingRangeCustomOverPostflop') !== -1 &&
+     fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('overPriced') !== -1,
+    'the over estimator tracks the wet-board over truth within 1.4 points on all 8 cells (worst: second pair flop 45.1% model vs 43.7% truth), and the coach prices overbets off it (pricedEscape consults the over price, the guard quotes it, the overbet caveat retires for Donald) — the old tree folded top pair at 82% to a 1.5x overbet (v1.8.370)');
+  ok((fs.readFileSync(__dirname + '/../js/app.js', 'utf8').match(/CustomOverPostflop/g) || []).length === 1,
+    'the leak tracker deliberately does NOT mirror the over slice: the weak-fold flag requires toCall < 35% of potTotal, and an overbet is always >= 54% of potTotal, so the flag can never fire vs an overbet — the mirror was written, measured dead, and reverted rather than shipped, so CustomOverPostflop appears exactly once in app.js (the coach wiring) (v1.8.370)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

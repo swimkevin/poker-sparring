@@ -198,6 +198,24 @@ function isNarrowedSpot(spot) {
   return called;
 }
 function grossCheckSpot(spot, msg, v, needF, problems) {
+  if (spot.grossOver) {
+    var archO = spot.villain
+      ? w.ARCHETYPES.filter(function (a) { return a.id === spot.villain; })[0]
+      : null;
+    if (!archO) return 'no over-range model (no villain)';
+    var aggrO = (typeof archO.aggression === 'number') ? archO.aggression : 0.5;
+    var bluffO = EQ.villainBluffy(archO);
+    var friendlyO = !!archO.friendly;
+    if (spot.board.length >= 5) return 'over-range model empty (no overbet branch on the river)';
+    var overEq = EQ.estimateEquityVsBettingRangeCustomOverPostflop(spot.hero, spot.board, archO.id, aggrO, bluffO, friendlyO);
+    if (overEq == null) return 'over-range model empty';
+    overEq = Math.max(0, overEq - EQ.drawRealizationDiscount(w.__coachTestHooks.handClass(spot.hero, spot.board)));
+    if (v.advice === 'call' && overEq < needF - 0.10)
+      problems.push('gross EV failure: over-range seeded eq ' + (overEq * 100).toFixed(1) + '% vs need ' + Math.round(needF * 100) + '% on a call');
+    if (v.advice === 'fold' && overEq > needF + 0.10)
+      problems.push('gross EV failure: over-range seeded eq ' + (overEq * 100).toFixed(1) + '% vs need ' + Math.round(needF * 100) + '% on a fold');
+    return 'seeded eq ' + (overEq * 100).toFixed(1) + '% (over range)';
+  }
   if (spot.grossBig) {
     var archB = spot.villain
       ? w.ARCHETYPES.filter(function (a) { return a.id === spot.villain; })[0]
@@ -1839,6 +1857,54 @@ var SPOTS = [
       { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }
     ] },
+  { name: 'toppair-vs-donald-overbet-call-flop', kind: 'facing', villain: 'donald',
+    hero: [C(12, 2), C(14, 1)], board: [C(12, 1), C(11, 1), C(7, 1)],
+    street: 'flop', potBefore: 400, bet: 600, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: betTimeline('flop', 600, 400), grossOver: true, expectWord: 'overbets' },
+  { name: 'secondpair-vs-donald-overbet-call-flop', kind: 'facing', villain: 'donald',
+    hero: [C(11, 0), C(14, 2)], board: [C(12, 1), C(11, 1), C(7, 1)],
+    street: 'flop', potBefore: 400, bet: 600, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: betTimeline('flop', 600, 400), grossOver: true, expectWord: 'overbets' },
+  { name: 'weakpair-vs-donald-overbet-fold-flop', kind: 'facing', villain: 'donald',
+    hero: [C(7, 3), C(14, 2)], board: [C(12, 1), C(11, 1), C(7, 1)],
+    street: 'flop', potBefore: 400, bet: 600, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: betTimeline('flop', 600, 400), grossOver: true, expectWord: 'overbets' },
+  { name: 'air-vs-donald-overbet-fold-flop', kind: 'facing', villain: 'donald',
+    hero: [C(13, 3), C(3, 0)], board: [C(12, 1), C(11, 1), C(7, 1)],
+    street: 'flop', potBefore: 400, bet: 600, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: betTimeline('flop', 600, 400), grossOver: true, expectWord: 'overbets' },
+  { name: 'toppair-vs-donald-overbet-call-turn', kind: 'facing', villain: 'donald',
+    hero: [C(12, 2), C(14, 1)], board: [C(12, 1), C(11, 1), C(7, 0), C(5, 1)],
+    street: 'turn', potBefore: 400, bet: 600, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: betTimeline('turn', 600, 400), grossOver: true, expectWord: 'overbets' },
+  { name: 'secondpair-vs-donald-overbet-fold-turn', kind: 'facing', villain: 'donald',
+    hero: [C(11, 0), C(14, 2)], board: [C(12, 1), C(11, 1), C(7, 0), C(5, 1)],
+    street: 'turn', potBefore: 400, bet: 600, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: betTimeline('turn', 600, 400), grossOver: true, expectWord: 'overbets' },
+  { name: 'weakpair-vs-donald-overbet-fold-turn', kind: 'facing', villain: 'donald',
+    hero: [C(7, 3), C(14, 2)], board: [C(12, 1), C(11, 1), C(7, 0), C(5, 1)],
+    street: 'turn', potBefore: 400, bet: 600, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: betTimeline('turn', 600, 400), grossOver: true, expectWord: 'overbets' },
+  { name: 'air-vs-donald-overbet-fold-turn', kind: 'facing', villain: 'donald',
+    hero: [C(13, 3), C(3, 0)], board: [C(12, 1), C(11, 1), C(7, 0), C(5, 1)],
+    street: 'turn', potBefore: 400, bet: 600, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: betTimeline('turn', 600, 400), grossOver: true, expectWord: 'overbets' },
+  { name: 'toppair-vs-donald-overbet23-call-flop', kind: 'facing', villain: 'donald',
+    hero: [C(12, 2), C(14, 1)], board: [C(12, 1), C(11, 1), C(7, 1)],
+    street: 'flop', potBefore: 400, bet: 920, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: betTimeline('flop', 920, 400), grossOver: true, expectWord: 'overbets' },
+  { name: 'secondpair-vs-donald-overbet23-call-flop', kind: 'facing', villain: 'donald',
+    hero: [C(11, 0), C(14, 2)], board: [C(12, 1), C(11, 1), C(7, 1)],
+    street: 'flop', potBefore: 400, bet: 920, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: betTimeline('flop', 920, 400), grossOver: true, expectWord: 'overbets' },
+  { name: 'toppair-vs-donald-overbet23-call-turn', kind: 'facing', villain: 'donald',
+    hero: [C(12, 2), C(14, 1)], board: [C(12, 1), C(11, 1), C(7, 0), C(5, 1)],
+    street: 'turn', potBefore: 400, bet: 920, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: betTimeline('turn', 920, 400), grossOver: true, expectWord: 'overbets' },
+  { name: 'secondpair-vs-donald-overbet23-fold-turn', kind: 'facing', villain: 'donald',
+    hero: [C(11, 0), C(14, 2)], board: [C(12, 1), C(11, 1), C(7, 0), C(5, 1)],
+    street: 'turn', potBefore: 400, bet: 920, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: betTimeline('turn', 920, 400), grossOver: true, expectWord: 'overbets' },
   { name: 'toppair-river-vs-rock-call', kind: 'facing', villain: 'rock',
     hero: [C(12, 1), C(11, 3)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 0)],
     street: 'river', potBefore: 400, bet: 300, heroStack: 2000, nLive: 2, expect: 'call',
