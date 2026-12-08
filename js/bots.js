@@ -1,7 +1,7 @@
 if (typeof module !== 'undefined' && module.exports) {
   var __eq = require('./equity.js');
   var holeTier = __eq.holeTier, estimateEquity = __eq.estimateEquity, madeStrength = __eq.madeStrength,
-      detectDraws = __eq.detectDraws;
+      detectDraws = __eq.detectDraws, NEVER_RAISE_MONSTER_PASS = __eq.NEVER_RAISE_MONSTER_PASS;
 }
 
 var ARCHETYPES = [
@@ -43,7 +43,7 @@ var ARCHETYPES = [
     openTier: 4, openTierLate: 5, callTier: 4, threeBetTier: 1,
     aggression: 0.05, bluff: 0.68, stubborn: 0.65, pushTier: 4, callPushTier: 3, limp: 0.9,
     tiltProne: 0.40, rebuy: 0.80,
-    neverRaise: true, bluffThrough: 1.0, monsterThrough: 1.0
+    neverRaise: true, bluffThrough: 1.0, monsterThrough: 0.7
   },
   {
     id: 'amogh', name: 'Amogh', emoji: '🚀',
@@ -231,7 +231,7 @@ function botDecide(table, p) {
   if (mv && A.neverRaise && (mv.a === 'bet' || mv.a === 'raise') &&
       !(A.riverTrap && table.street === 'river') &&
       !(mv.bluff && A.bluffThrough && Math.random() < A.bluffThrough) &&
-      !(A.monsterThrough && madeStrength(p.hole, table.community) > 0.60 && Math.random() < 0.7)) {
+      !(A.monsterThrough && madeStrength(p.hole, table.community) > 0.60 && Math.random() < NEVER_RAISE_MONSTER_PASS)) {
     var legal = table.legalActions(p.idx);
     mv = legal.canCheck ? { a: 'check' } : { a: 'call' };
   }

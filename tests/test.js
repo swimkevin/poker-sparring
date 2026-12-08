@@ -443,6 +443,57 @@ function hand(str) {
   ok(EQ.estimateEquityVsBettingRangeMulti(null, q7259, rohan.ag, rohan.bl, [3], rohan.gt) === null, 'gated multiway estimator returns null without a hero hand');
 })();
 
+// ---------- monster-pass single source of truth (v1.8.367) ----------
+// The bot's neverRaise gate (bots.js botDecide) lets a monster through
+// at a hardcoded 0.7 while equity.js names the same number
+// NEVER_RAISE_MONSTER_PASS = 0.7 — and Rohan's profile declared
+// monsterThrough: 1.0, a value no code ever reads as a rate (the gate
+// uses it only as truthiness). Three spellings of one number, two of
+// them wrong-or-dead: if the bot's literal ever drifted from the
+// estimator's constant, the whole gate model (v1.8.363/364/366) would
+// silently price against the wrong bot. The constant is now exported
+// from equity.js, the bot reads it in both Node and the browser
+// (equity.js loads first, so the top-level var is global there), and
+// Rohan's profile states the real rate. Behavior-neutral by
+// construction: the profile value is truthy either way, and the gate
+// rate is the same 0.7. The behavioral pin ties the bot's measured
+// monster bet-through rate to the exported constant, so a future
+// drift fails here first.
+(function () {
+  ok(EQ.NEVER_RAISE_MONSTER_PASS === 0.7, 'the monster-pass rate is exported from equity.js as NEVER_RAISE_MONSTER_PASS = 0.7 (it was undefined in Node before v1.8.367), got ' + EQ.NEVER_RAISE_MONSTER_PASS);
+  var fs = require('fs');
+  var botsSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'bots.js'), 'utf8');
+  var gateLine = botsSrc.split('\n').filter(function (l) { return l.indexOf('monsterThrough') !== -1 && l.indexOf('Math.random()') !== -1; })[0] || '';
+  ok(gateLine.indexOf('NEVER_RAISE_MONSTER_PASS') !== -1 && gateLine.indexOf('Math.random() < 0.7') === -1,
+    'the bot gate reads the exported constant, not a second 0.7 literal (got: ' + gateLine.trim() + ')');
+  var rohan = BOTS.getArchetype('rohan');
+  ok(rohan.monsterThrough === EQ.NEVER_RAISE_MONSTER_PASS,
+    'Rohan\'s declared monsterThrough is the exported constant (was 1.0, a dead value no code read as a rate), got ' + rohan.monsterThrough);
+  var q7259 = hand('Qd 7h 2s 5c 9h');
+  var players = [
+    { idx: 0, totalBet: 0, folded: false, sittingOut: false },
+    { idx: 1, totalBet: 0, folded: false, sittingOut: false }
+  ];
+  var legal = { toCall: 0, canCheck: true, callAmount: 0, canBet: true, canRaise: true, minRaiseTo: 20, maxRaiseTo: 2000 };
+  var here = { idx: 1, hole: hand('Qd Qh'), stack: 2000, bet: 0, totalBet: 0, archetype: rohan, folded: false };
+  var table = {
+    street: 'river', community: q7259, currentBet: 0, bb: 10, handNo: 1,
+    button: 0, bbIdx: 5, players: players,
+    canAct: function (q) { return q === here; },
+    potTotal: function () { return 400; },
+    livePlayers: function () { return players; },
+    legalActions: function () { return legal; }
+  };
+  var bets = 0, reps = 2000;
+  for (var k = 0; k < reps; k++) {
+    var mv = BOTS.botDecide(table, here);
+    if (mv && (mv.a === 'bet' || mv.a === 'raise')) bets++;
+  }
+  var rate = bets / reps;
+  ok(Math.abs(rate - EQ.NEVER_RAISE_MONSTER_PASS) < 0.05,
+    'Rohan\'s monster bet-through rate tracks the exported constant over 2000 reps (a set of queens on Q7259: ' + (rate * 100).toFixed(1) + '% vs constant ' + (EQ.NEVER_RAISE_MONSTER_PASS * 100).toFixed(0) + '%; the ~5-sigma band only fails if the bot and the constant drift apart)');
+})();
+
 // ---------- custom multiway betting-range estimator (v1.8.303) ----------
 (function () {
   var boardQ = hand('Qd 7h 2s 5c');

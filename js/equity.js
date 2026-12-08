@@ -2017,6 +2017,7 @@ if (typeof module !== 'undefined' && module.exports) {
     bluffBE: bluffBE, villainFoldy: villainFoldy, villainBluffy: villainBluffy,
     exploitLine: exploitLine, EXPLOIT_LINES: EXPLOIT_LINES,
     spr: spr, sprVerdict: sprVerdict, impliedCredit: impliedCredit, rioPenalty: rioPenalty,
-    blockerCredit: blockerCredit, drawRealizationDiscount: drawRealizationDiscount
+    blockerCredit: blockerCredit, drawRealizationDiscount: drawRealizationDiscount,
+    NEVER_RAISE_MONSTER_PASS: NEVER_RAISE_MONSTER_PASS
   };
 }

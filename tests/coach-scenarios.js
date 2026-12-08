@@ -1887,5 +1887,20 @@ console.log('\n141. v1.8.366: the neverRaise gate reaches multiway');
     'the changelog records the new gross-check coverage (v1.8.366)');
 }
 
+console.log('\n142. v1.8.367: the monster-pass rate has one source of truth');
+{
+  var botsSrc367 = fs.readFileSync(__dirname + '/../js/bots.js', 'utf8');
+  ok(equitySrc.indexOf('NEVER_RAISE_MONSTER_PASS: NEVER_RAISE_MONSTER_PASS') !== -1 &&
+     equitySrc.indexOf('var NEVER_RAISE_MONSTER_PASS = 0.7;') !== -1,
+    'the monster-pass rate is exported from equity.js as NEVER_RAISE_MONSTER_PASS = 0.7 (it was undefined in Node before v1.8.367 — the estimators used it, the bot used a literal)');
+  ok(botsSrc367.indexOf('Math.random() < NEVER_RAISE_MONSTER_PASS') !== -1 &&
+     botsSrc367.indexOf('NEVER_RAISE_MONSTER_PASS = __eq.NEVER_RAISE_MONSTER_PASS') !== -1,
+    'the bot gate reads the exported constant (Node destructure; in the browser equity.js loads first so the top-level var is global) — no second 0.7 literal in the gate');
+  ok(botsSrc367.indexOf('monsterThrough: 0.7') !== -1,
+    'Rohan\'s declared monsterThrough is the real rate 0.7 (was 1.0, a dead value no code read as a rate — the gate uses it only as truthiness)');
+  ok(fs.readFileSync(__dirname + '/../tests/test.js', 'utf8').indexOf('monster bet-through rate tracks the exported constant') !== -1,
+    'the behavioral pin ties the bot\'s measured monster bet-through rate (2000 reps, ~5-sigma band) to the exported constant, so a future drift fails there first (v1.8.367; behavior-neutral — the monster rate is 70.2% after the change vs 69.6% before, inside noise)');
+}
+
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
 process.exit(fail ? 1 : 0);
