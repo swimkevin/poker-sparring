@@ -683,6 +683,30 @@ setTimeout(function () {
     ok(smallRockSecondBehind.advice === 'fold', 'second pair still folds the Rock\'s multiway 0.4x river bet with a random hand behind — the small-slice multi price reads 0% vs a 22% need (truth 0.4%) (v1.8.373) (got ' + smallRockSecondBehind.advice + ')');
     ok(stripAdvice(smallRockSecondBehind.html).indexOf('You win about 0%') !== -1, 'multiway second-pair Rock small-bet fold quotes the 0% small-slice multi price (got: ' + stripAdvice(smallRockSecondBehind.html) + ')');
 
+    // The multiway all-bet price was the last draw price without the
+    // realization discount (v1.8.375): the heads-up betting-range path
+    // and every slice estimator subtract the 5-point draw-realization
+    // discount, but the multiway adjEq branch priced draws at raw +
+    // credit with no haircut. A draw is worth less than its raw equity
+    // multiway — when it misses, hero folds to the next bet, and a
+    // non-nut draw can be drawing dead to a higher flush. Turn, pot 500,
+    // bet 200 (0.4x) / 700 (1.4x overbet), third player still in.
+    var flushTurn = [{ r: 12, s: 2 }, { r: 7, s: 2 }, { r: 2, s: 0 }, { r: 5, s: 3 }];
+    var multiwayTurnBet = [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 200, pot: 700 }];
+    var multiwayTurnOverbet = [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 700, pot: 1200 }];
+    var nonnutDonaldTurn = postflopVerdict([{ r: 9, s: 2 }, { r: 8, s: 2 }], 'donald', 'turn', 200, 500,
+      flushTurn, 2000, 2000, multiwayTurnBet, 3, 0, 0, 0);
+    ok(nonnutDonaldTurn.advice === 'fold', 'non-nut flush draw now folds Donald\'s multiway 0.4x turn bet — the all-bet price reads 23% vs a 25% escape bar (22% need; raw custom-multi 28%, truth 26.8%; the undiscounted 28% called it; realized 23% is +0.8 points of EV, folded by the 3-point margin — deliberate-margin fold, same class as the v1.8.366 Rohan cell) (v1.8.375) (got ' + nonnutDonaldTurn.advice + ')');
+    ok(stripAdvice(nonnutDonaldTurn.html).indexOf('You win about 23%') !== -1, 'non-nut draw Donald multiway turn fold quotes the 23% discounted price (got: ' + stripAdvice(nonnutDonaldTurn.html) + ')');
+    var nutDonaldTurn = postflopVerdict([{ r: 14, s: 2 }, { r: 13, s: 2 }], 'donald', 'turn', 200, 500,
+      flushTurn, 2000, 2000, multiwayTurnBet, 3, 0, 0, 0);
+    ok(nutDonaldTurn.advice === 'call', 'nut flush draw still calls Donald\'s multiway 0.4x turn bet — the all-bet price reads 42% vs a 22% need (raw custom-multi 33%; the undiscounted 47% also called) (v1.8.375) (got ' + nutDonaldTurn.advice + ')');
+    ok(stripAdvice(nutDonaldTurn.html).indexOf('You win about 42%') !== -1, 'nut draw Donald multiway turn call quotes the 42% discounted price (got: ' + stripAdvice(nutDonaldTurn.html) + ')');
+    var nutLagOverbetTurn = postflopVerdict([{ r: 14, s: 2 }, { r: 13, s: 2 }], 'lag', 'turn', 700, 500,
+      flushTurn, 2000, 2000, multiwayTurnOverbet, 3, 0, 0, 0);
+    ok(nutLagOverbetTurn.advice === 'fold', 'nut flush draw now folds the LAG\'s multiway 1.4x turn overbet — the all-bet price reads 38% vs a 40% escape bar (37% need; raw multi 33%; the undiscounted 43% called it; realized 38% is +1.2 points of EV, folded by the 3-point margin) (v1.8.375) (got ' + nutLagOverbetTurn.advice + ')');
+    ok(stripAdvice(nutLagOverbetTurn.html).indexOf('You win about 38%') !== -1, 'nut draw LAG multiway turn overbet fold quotes the 38% discounted price (got: ' + stripAdvice(nutLagOverbetTurn.html) + ')');
+
     // Donald's custom price is size-split too (v1.8.368): his small bets
     // are mostly monsters and weak made hands that could not bet big,
     // while his big bets are draws and the fall-through big share — the

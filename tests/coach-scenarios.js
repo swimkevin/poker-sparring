@@ -1862,8 +1862,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('393+ pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (393+; was 381+ at v1.8.372, moved by the twelve small-slice multiway spots plus the one re-decided Rohan spot in v1.8.373 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('396+ pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (396+; was 393+ at v1.8.373, moved by the three multiway draw spots in v1.8.375 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2040,6 +2040,19 @@ console.log('\n149. v1.8.374: the eval samples the 10th hand');
   ok(fs.readFileSync(__dirname + '/../tests/coach-eval.js', 'utf8').indexOf('9/10 recaps and profits flag incomplete twice') !== -1 &&
      fs.readFileSync(__dirname + '/../tests/coach-eval.js', 'utf8').indexOf('10/10 recaps and profits do not flag incomplete') !== -1,
     'the eval selftest pins the completeness check: 9/10 flags twice, 10/10 is clean, 0/10 flags twice (v1.8.374)');
+}
+
+console.log('\n150. v1.8.375: the multiway all-bet price carries the draw-realization discount');
+{
+  ok(fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('+ credit - debit - drawRealizationDiscount(hc)))') !== -1,
+    'the multiway adjEq branch subtracts the draw-realization discount: the heads-up betting-range path and every slice estimator already carry it, but the multiway all-bet price priced draws at raw + credit with no haircut — a draw is worth less than its raw equity multiway (miss and hero folds to the next bet; a non-nut draw can be drawing dead) (v1.8.375)');
+  ok(fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf('nonnutdraw-donald-multiway-turn-small-fold') !== -1 &&
+     fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf('nutdraw-donald-multiway-turn-small-call') !== -1 &&
+     fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf('nutdraw-lag-multiway-turn-overbet-fold') !== -1,
+    'the lab pins the three draw cells: the non-nut draw folds Donald\'s 0.4x turn bet (23% vs a 25% escape bar; raw custom-multi 28%, truth 26.8%), the nut draw still calls Donald (42%), and the nut draw folds the LAG\'s 1.4x turn overbet (38% vs a 40% escape bar; raw multi 33%) (v1.8.375)');
+  ok(fs.readFileSync(__dirname + '/../tests/coach-advice.test.js', 'utf8').indexOf('nonnutDonaldTurn.advice === \'fold\'') !== -1 &&
+     fs.readFileSync(__dirname + '/../tests/coach-advice.test.js', 'utf8').indexOf('nutLagOverbetTurn.advice === \'fold\'') !== -1,
+    'the coach-advice suite pins the two flips and the nut-draw control: non-nut vs Donald folds quoting 23%, nut vs LAG overbet folds quoting 38%, nut vs Donald still calls quoting 42% (v1.8.375)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
