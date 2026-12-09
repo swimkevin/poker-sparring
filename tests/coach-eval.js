@@ -240,8 +240,46 @@ if (process.argv[2] === '--selftest') {
   checkContradictions();
   selfCheck(flags.length === 1,
     'postflop bet->fold while facing still flags');
+  recaps = []; handProfit = {};
+  for (var ri = 1; ri <= 9; ri++) { recaps.push({ hand: ri, hasRecap: true }); handProfit[ri] = 0; }
+  flags = [];
+  checkCompleteness();
+  selfCheck(flags.length === 2 && flags.every(function (f) { return f.kind === 'incomplete'; }),
+    '9/10 recaps and profits flag incomplete twice (v1.8.374: the old finish() sampled hand 10 only when hand 11 started, after the early return — the report read 9/9 and looked clean)');
+  recaps = []; handProfit = {};
+  for (var rj = 1; rj <= 10; rj++) { recaps.push({ hand: rj, hasRecap: true }); handProfit[rj] = 0; }
+  flags = [];
+  checkCompleteness();
+  selfCheck(flags.length === 0,
+    '10/10 recaps and profits do not flag incomplete');
+  recaps = []; handProfit = {};
+  flags = [];
+  checkCompleteness();
+  selfCheck(flags.length === 2,
+    '0/10 recaps and profits flag incomplete (a clean eval with no completed hands is a harness failure, v1.8.103)');
   console.log(selfFails ? 'COACH-EVAL SELFTEST FAILED' : 'COACH-EVAL SELFTEST PASSED');
   process.exit(selfFails ? 1 : 0);
+}
+
+// Hand just ended: the recap lands in #coach-tip. Sample it once.
+function sampleHandEnd(hn) {
+  if (!lastHand || !(hn > lastHand)) return;
+  var tipHtml = d.getElementById('coach-tip').innerHTML || '';
+  recaps.push({ hand: lastHand, hasRecap: tipHtml.indexOf('recap') !== -1,
+    text: strip(tipHtml).slice(0, 160) });
+  var stE = w.coachState();
+  handProfit[lastHand] = stE.stack - (handStartStack[lastHand] || stE.stack);
+}
+
+// A clean report with fewer than HANDS sampled hands is a harness
+// failure, not a pass (v1.8.103): the eval must fail honestly instead
+// of reporting 9/9 recaps as clean.
+function checkCompleteness() {
+  var profitHands = Object.keys(handProfit).length;
+  if (recaps.length < HANDS)
+    flag('incomplete', 'only ' + recaps.length + '/' + HANDS + ' hand recaps sampled');
+  if (profitHands < HANDS)
+    flag('incomplete', 'only ' + profitHands + '/' + HANDS + ' hand profits sampled');
 }
 
 // ---- drive the game ----
@@ -257,7 +295,11 @@ var iv = setInterval(function () {
       seenHands[hn] = true;
       var st0 = w.coachState();
       handStartStack[hn] = st0.stack;
-      if (hn > HANDS) { finish(); return; }
+      if (hn > HANDS) {
+        sampleHandEnd(hn);
+        lastHand = hn;
+        finish(); return;
+      }
       console.log('--- hand #' + hn + ' ---');
     }
     // Felted modal: hero busted — click Rebuy so the loop keeps going.
@@ -301,13 +343,7 @@ var iv = setInterval(function () {
       }
     }
     // Hand just ended: the recap lands in #coach-tip. Sample it once.
-    if (lastHand && hn > lastHand) {
-      var tipHtml = d.getElementById('coach-tip').innerHTML || '';
-      recaps.push({ hand: lastHand, hasRecap: tipHtml.indexOf('recap') !== -1,
-        text: strip(tipHtml).slice(0, 160) });
-      var stE = w.coachState();
-      handProfit[lastHand] = stE.stack - (handStartStack[lastHand] || stE.stack);
-    }
+    sampleHandEnd(hn);
     lastHand = hn;
   } catch (e) { errors.push('tick: ' + e.message); }
   if (ticks > 2400) { console.log('TIMEOUT waiting for 10 hands'); finish(); }
@@ -317,11 +353,12 @@ function finish() {
   if (done) return;
   done = true;
   clearInterval(iv);
+  checkCompleteness();
   checkContradictions();
   setTimeout(function () {
     var followed = decisions.filter(function (x) { return x.followIntended; }).length;
     console.log('\n===== COACH EVAL REPORT =====');
-    console.log('hands played: ' + Object.keys(seenHands).length +
+    console.log('hands played: ' + Object.keys(seenHands).filter(function (h) { return h <= HANDS; }).length +
       ', hero decisions: ' + decisions.length +
       ', followed advice: ' + followed + ' (' +
       Math.round(100 * followed / Math.max(1, decisions.length)) + '%)');

@@ -2029,5 +2029,18 @@ console.log('\n148. v1.8.373: the small slice, multiway');
     'the behind cells in coach-advice.test.js pass callerBet 0, not the bet amount: passing the bet put a phantom 200 from S in the pot (need 18% instead of 22%), which flipped the Rock small-behind fold to a call — the v1.8.372 big-behind cells had the same phantom bet, harmless there because 84%/54% clear either need (v1.8.373)');
 }
 
+console.log('\n149. v1.8.374: the eval samples the 10th hand');
+{
+  ok(fs.readFileSync(__dirname + '/../tests/coach-eval.js', 'utf8').indexOf('function sampleHandEnd(hn)') !== -1 &&
+     fs.readFileSync(__dirname + '/../tests/coach-eval.js', 'utf8').indexOf('sampleHandEnd(hn);\n        lastHand = hn;\n        finish(); return;') !== -1,
+    'the eval samples the just-ended hand before finishing: when hand 11 starts, the tick loop used to call finish() and return before the recap/profit sampling block ran, so hand 10 was never sampled and the report read 9/9 recaps and a 9-hand net while counting 11 hands played — the sampling is now a function called in the finish branch first (v1.8.374)');
+  ok(fs.readFileSync(__dirname + '/../tests/coach-eval.js', 'utf8').indexOf('function checkCompleteness()') !== -1 &&
+     fs.readFileSync(__dirname + '/../tests/coach-eval.js', 'utf8').indexOf("Object.keys(seenHands).filter(function (h) { return h <= HANDS; }).length") !== -1,
+    'the eval fails honestly on incomplete sampling: finish() flags incomplete when fewer than HANDS recaps or profits were sampled, and the report counts only hands up to HANDS — a clean report with incomplete hands is a harness failure, not a pass (v1.8.103, v1.8.374)');
+  ok(fs.readFileSync(__dirname + '/../tests/coach-eval.js', 'utf8').indexOf('9/10 recaps and profits flag incomplete twice') !== -1 &&
+     fs.readFileSync(__dirname + '/../tests/coach-eval.js', 'utf8').indexOf('10/10 recaps and profits do not flag incomplete') !== -1,
+    'the eval selftest pins the completeness check: 9/10 flags twice, 10/10 is clean, 0/10 flags twice (v1.8.374)');
+}
+
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
 process.exit(fail ? 1 : 0);
