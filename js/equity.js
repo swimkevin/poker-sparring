@@ -737,6 +737,59 @@ function estimateEquityVsBettingRangeSmallPostflop(hole, community, aggression, 
   if (!wTot) return null;
   return wEq / wTot;
 }
+function eqVsTwoOnRiver(scores, keys, a) {
+  var n = scores.length;
+  var cntW = [], cntT = [], cntS = [];
+  var k;
+  for (k = 0; k < 144; k++) { cntW[k] = 0; cntT[k] = 0; cntS[k] = 0; }
+  var sTot = 0, wTot = 0, tTot = 0;
+  var sa = scores[a], ka0 = keys[a][0], ka1 = keys[a][1];
+  var b;
+  for (b = 0; b < n; b++) {
+    if (b === a) continue;
+    if (keys[b][0] === ka0 || keys[b][0] === ka1 || keys[b][1] === ka0 || keys[b][1] === ka1) continue;
+    sTot++;
+    cntS[keys[b][0]]++; cntS[keys[b][1]]++;
+    if (scores[b] < sa) { wTot++; cntW[keys[b][0]]++; cntW[keys[b][1]]++; }
+    else if (scores[b] === sa) { tTot++; cntT[keys[b][0]]++; cntT[keys[b][1]]++; }
+  }
+  var pairTot = 0, pairSc = 0;
+  for (b = 0; b < n; b++) {
+    if (b === a) continue;
+    if (keys[b][0] === ka0 || keys[b][0] === ka1 || keys[b][1] === ka0 || keys[b][1] === ka1) continue;
+    var kb0 = keys[b][0], kb1 = keys[b][1];
+    var cAll = sTot - cntS[kb0] - cntS[kb1];
+    var cW = wTot - cntW[kb0] - cntW[kb1] + (scores[b] < sa ? 1 : 0);
+    var cT = tTot - cntT[kb0] - cntT[kb1] + (scores[b] === sa ? 1 : 0);
+    pairTot += cAll;
+    if (scores[b] < sa) pairSc += cW + 0.5 * cT;
+    else if (scores[b] === sa) pairSc += 0.5 * (cW + cT);
+  }
+  return pairTot ? pairSc / pairTot : 0;
+}
+function eqVsThreeOnRiver(scores, keys, a, rnd) {
+  var n = scores.length;
+  var sa = scores[a], ka0 = keys[a][0], ka1 = keys[a][1];
+  var sims = 300, wins = 0, done = 0, att = 0;
+  while (done < sims && att < sims * 20) {
+    att++;
+    var bi = Math.floor(rnd() * n);
+    if (bi === a || keys[bi][0] === ka0 || keys[bi][0] === ka1 || keys[bi][1] === ka0 || keys[bi][1] === ka1) continue;
+    var ci = Math.floor(rnd() * n);
+    if (ci === a || ci === bi || keys[ci][0] === ka0 || keys[ci][0] === ka1 || keys[ci][1] === ka0 || keys[ci][1] === ka1 ||
+        keys[ci][0] === keys[bi][0] || keys[ci][0] === keys[bi][1] || keys[ci][1] === keys[bi][0] || keys[ci][1] === keys[bi][1]) continue;
+    var di = Math.floor(rnd() * n);
+    if (di === a || di === bi || di === ci || keys[di][0] === ka0 || keys[di][0] === ka1 || keys[di][1] === ka0 || keys[di][1] === ka1 ||
+        keys[di][0] === keys[bi][0] || keys[di][0] === keys[bi][1] || keys[di][1] === keys[bi][0] || keys[di][1] === keys[bi][1] ||
+        keys[di][0] === keys[ci][0] || keys[di][0] === keys[ci][1] || keys[di][1] === keys[ci][0] || keys[di][1] === keys[ci][1]) continue;
+    var win = true, tie = false;
+    if (scores[bi] > sa || scores[ci] > sa || scores[di] > sa) win = false;
+    else if (scores[bi] === sa || scores[ci] === sa || scores[di] === sa) tie = true;
+    done++;
+    if (win) wins += tie ? 0.5 : 1;
+  }
+  return done ? wins / done : 0;
+}
 function estimateEquityVsBettingRangeMulti(hole, community, aggression, bluff, extraTiers, bluffThrough) {
   if (!hole || !community || (community.length !== 3 && community.length !== 4 && community.length !== 5)) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
@@ -770,16 +823,23 @@ function estimateEquityVsBettingRangeMulti(hole, community, aggression, bluff, e
     var keys = pool.map(function (h) { return [_key(h[0]), _key(h[1])]; });
     for (var a = 0; a < pool.length; a++) {
       if (heroKnown[keys[a][0]] || heroKnown[keys[a][1]]) continue;
-      var tot = 0, sc = 0;
-      for (var b = 0; b < pool.length; b++) {
-        if (b === a) continue;
-        if (keys[b][0] === keys[a][0] || keys[b][0] === keys[a][1] ||
-            keys[b][1] === keys[a][0] || keys[b][1] === keys[a][1]) continue;
-        tot++;
-        if (scores[a] > scores[b]) sc += 1;
-        else if (scores[a] === scores[b]) sc += 0.5;
+      var eq1 = 0;
+      if (mss[a] >= 0.40 && mss[a] <= 0.74) {
+        if (nOpp === 2) eq1 = eqVsTwoOnRiver(scores, keys, a);
+        else if (nOpp === 3) eq1 = eqVsThreeOnRiver(scores, keys, a, rnd);
+        else {
+          var tot = 0, sc = 0;
+          for (var b = 0; b < pool.length; b++) {
+            if (b === a) continue;
+            if (keys[b][0] === keys[a][0] || keys[b][0] === keys[a][1] ||
+                keys[b][1] === keys[a][0] || keys[b][1] === keys[a][1]) continue;
+            tot++;
+            if (scores[a] > scores[b]) sc += 1;
+            else if (scores[a] === scores[b]) sc += 0.5;
+          }
+          eq1 = tot ? sc / tot : 0;
+        }
       }
-      var eq1 = tot ? sc / tot : 0;
       var p = 0;
       if (mss[a] > 0.74) p = gated ? NEVER_RAISE_MONSTER_PASS : 1;
       else if (mss[a] >= 0.55) p = normCdf((eq1 - betLine) / 0.043) * (gated ? (mss[a] > 0.60 ? NEVER_RAISE_MONSTER_PASS : 0) : 1);
@@ -2405,6 +2465,7 @@ if (typeof module !== 'undefined' && module.exports) {
     estimateEquityVsBettingRangeCustomMulti: estimateEquityVsBettingRangeCustomMulti,
     customBetProb: customBetProb,
     estimateEquityVsBettingRangeMulti: estimateEquityVsBettingRangeMulti,
+    eqVsTwoOnRiver: eqVsTwoOnRiver, eqVsThreeOnRiver: eqVsThreeOnRiver,
     estimateEquityVsRanges: estimateEquityVsRanges,
     estimateEquityVsMadePool: estimateEquityVsMadePool,
     estimateEquityVsMadePoolMulti: estimateEquityVsMadePoolMulti,

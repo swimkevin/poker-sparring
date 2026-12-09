@@ -562,8 +562,8 @@ setTimeout(function () {
       { t: 'action', street: 'river', player: 2, action: 'call', bet: 200, pot: 900 }];
     var multiSecondRiverCaller = postflopVerdict([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'rohan', 'river', 200, 500,
       q7259, 2000, 2000, multiRiverBetCaller, 3, 0, 0, 200);
-    ok(multiSecondRiverCaller.advice === 'call', 'second pair calls Rohan\'s multiway river bet with a tier-3 caller ahead — the gated multi price reads 23% vs an 18% need (ungated 15% folded it) (v1.8.366) (got ' + multiSecondRiverCaller.advice + ')');
-    ok(stripAdvice(multiSecondRiverCaller.html).indexOf('You win about 23%') !== -1, 'multiway second-pair river call quotes the 23% gated multi price (got: ' + stripAdvice(multiSecondRiverCaller.html) + ')');
+    ok(multiSecondRiverCaller.advice === 'call', 'second pair calls Rohan\'s multiway river bet with a tier-3 caller ahead — the gated multi price reads 22% vs an 18% need (ungated 15% folded it; v1.8.371 re-bases 23% to 22% — the river branch now prices holdings on equity vs two opponents, truth 22.1%) (v1.8.366) (got ' + multiSecondRiverCaller.advice + ')');
+    ok(stripAdvice(multiSecondRiverCaller.html).indexOf('You win about 22%') !== -1, 'multiway second-pair river call quotes the 22% gated multi price (got: ' + stripAdvice(multiSecondRiverCaller.html) + ')');
     var multiWeakTurnBehind = postflopVerdict([{ r: 2, s: 3 }, { r: 14, s: 3 }], 'rohan', 'turn', 200, 500,
       q725, 2000, 2000, multiTurnBet, 3);
     ok(multiWeakTurnBehind.advice === 'call', 'weak pair calls Rohan\'s multiway turn bet with a random hand behind — the gated multi price reads 33% vs a 25% bar (ungated 17% folded it) (v1.8.366) (got ' + multiWeakTurnBehind.advice + ')');
@@ -576,6 +576,23 @@ setTimeout(function () {
       q72, 2000, 2000, multiFlopBet, 3);
     ok(multiAirFlopBehind.advice === 'fold', 'ace-high still folds Rohan\'s multiway flop bet with a random hand behind — the gated multi price reads 22% vs a 25% bar (truth 22.3% vs 22.2% need: a 0.1-point +EV call the margin folds) (v1.8.366) (got ' + multiAirFlopBehind.advice + ')');
     ok(stripAdvice(multiAirFlopBehind.html).indexOf('You win about 22%') !== -1, 'multiway ace-high flop fold quotes the 22% gated multi price (got: ' + stripAdvice(multiAirFlopBehind.html) + ')');
+
+    // The wet-river top-pair residual closes in v1.8.371: the multiway
+    // river branch priced holdings on equity vs one opponent while the
+    // bot prices its bet on equity vs two, so top pair on the 3-flush
+    // QJ759 board read 27%/33% against a 30.9%/36.6% truth. It now
+    // prices on equity vs nOpp opponents (exact pairs at nOpp=2) and
+    // quotes 30%/37%.
+    var qj759top = qj75.concat([{ r: 9, s: 1 }]);
+    var multiRiverBet = [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 200, pot: 700 }];
+    var multiTopWetRiverCaller = postflopVerdict([{ r: 12, s: 2 }, { r: 14, s: 1 }], 'rohan', 'river', 200, 500,
+      qj759top, 2000, 2000, multiRiverBetCaller, 3, 0, 0, 200);
+    ok(multiTopWetRiverCaller.advice === 'call', 'top pair calls Rohan\'s multiway wet-river bet with a tier-3 caller ahead — the eq2 multi price reads 30% vs an 18% need (the old eq1 price read 27% against a 30.9% truth) (v1.8.371) (got ' + multiTopWetRiverCaller.advice + ')');
+    ok(stripAdvice(multiTopWetRiverCaller.html).indexOf('You win about 30%') !== -1, 'multiway top-pair wet-river call quotes the 30% eq2 multi price (got: ' + stripAdvice(multiTopWetRiverCaller.html) + ')');
+    var multiTopWetRiverBehind = postflopVerdict([{ r: 12, s: 2 }, { r: 14, s: 1 }], 'rohan', 'river', 200, 500,
+      qj759top, 2000, 2000, multiRiverBet, 3);
+    ok(multiTopWetRiverBehind.advice === 'call', 'top pair calls Rohan\'s multiway wet-river bet with a random hand behind — the eq2 multi price reads 37% vs a 22% need (the old eq1 price read 33% against a 36.6% truth) (v1.8.371) (got ' + multiTopWetRiverBehind.advice + ')');
+    ok(stripAdvice(multiTopWetRiverBehind.html).indexOf('You win about 37%') !== -1, 'multiway top-pair wet-river call quotes the 37% eq2 multi price (got: ' + stripAdvice(multiTopWetRiverBehind.html) + ')');
 
     // Donald's custom price is size-split too (v1.8.368): his small bets
     // are mostly monsters and weak made hands that could not bet big,

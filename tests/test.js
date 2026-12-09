@@ -412,7 +412,18 @@ function hand(str) {
 // cells (truth 30.9%/36.6%, model 27.1%/32.9%) are the residual: the
 // estimator's eq1 is vs one random hand while the bot prices its bet
 // on equity vs two opponents, which matters most for weak-made bluffs
-// on a 3-flush board. That is the next modeling job, not this release.
+// on a 3-flush board. Fixed in v1.8.371: the river branch now prices
+// each holding on equity vs nOpp opponents — an exact pair enumeration
+// (eqVsTwoOnRiver, per-card W/T counts, no sampling noise) at nOpp=2
+// and a seeded 300-sample triple Monte Carlo (eqVsThreeOnRiver) at
+// nOpp=3 — only for holdings in the eq-sensitive ms band [0.40, 0.74];
+// monsters and air never read eq, and the heads-up path is untouched.
+// Re-validated against the same probe
+// (hidden_files/2026-12-09-multiway-after.log): worst gap 0.9 points
+// over 48 cells, the two wet-river top-pair cells at 0.8/0.0, and the
+// new 4-handed cell (hidden_files/371-multiway-river-eq2-after.log)
+// at -0.4. The loose 30-36% pin below is now a tight pin on the fixed
+// price, plus pins for the tier-3 cell and the 4-handed cell.
 (function () {
   var q72 = hand('Qd 7h 2s');
   var q725 = hand('Qd 7h 2s 5c');
@@ -432,7 +443,74 @@ function hand(str) {
   var mgSecondRiver0 = EQ.estimateEquityVsBettingRangeMulti(hand('7s As'), q7259, rohan.ag, rohan.bl, [0], rohan.gt);
   ok(mgSecondRiver0 > 0.38 && mgSecondRiver0 < 0.44, 'gated multiway second pair vs Rohan on dry Q7259 + random behind ~41% (truth 40.6%, ungated 14.7%), got ' + mgSecondRiver0.toFixed(3));
   var mgTopWetRiver0 = EQ.estimateEquityVsBettingRangeMulti(hand('Qd Ah'), qj759, rohan.ag, rohan.bl, [0], rohan.gt);
-  ok(mgTopWetRiver0 > 0.30 && mgTopWetRiver0 < 0.36, 'gated multiway top pair vs Rohan on wet QJ759 + random behind ~33% (truth 36.6%, ungated 31.4% — the 3.8-point flush-board residual, pinned loosely), got ' + mgTopWetRiver0.toFixed(3));
+  ok(mgTopWetRiver0 > 0.35 && mgTopWetRiver0 < 0.38, 'gated multiway top pair vs Rohan on wet QJ759 + random behind ~37% (truth 36.6%, the old 32.9% read the 3.8-point flush-board residual — fixed v1.8.371 by pricing river holdings on equity vs two opponents), got ' + mgTopWetRiver0.toFixed(3));
+  var mgTopWetRiver3 = EQ.estimateEquityVsBettingRangeMulti(hand('Qd Ah'), qj759, rohan.ag, rohan.bl, [3], rohan.gt);
+  ok(mgTopWetRiver3 > 0.28 && mgTopWetRiver3 < 0.32, 'gated multiway top pair vs Rohan on wet QJ759 + tier-3 caller ~30% (truth 30.9%, old 27.1%), got ' + mgTopWetRiver3.toFixed(3));
+  var mgTopWetRiver40 = EQ.estimateEquityVsBettingRangeMulti(hand('Qd Ah'), qj759, rohan.ag, rohan.bl, [3, 0], rohan.gt);
+  ok(mgTopWetRiver40 > 0.22 && mgTopWetRiver40 < 0.29, 'gated multiway top pair vs Rohan on wet QJ759 + tier-3 caller and random behind (4-handed) ~25% (truth 25.0-26.1%, old 22.3% — the nOpp=3 river branch prices on seeded triple Monte Carlo), got ' + mgTopWetRiver40.toFixed(3));
+  (function () {
+    var board = hand('Qh Jh 7s 5d 9h');
+    var known = {};
+    board.forEach(function (c) { known[c.r * 10 + c.s] = 1; });
+    var rest = [];
+    for (var s = 0; s < 4; s++) for (var r = 2; r <= 14; r++) if (!known[r * 10 + s]) rest.push({ r: r, s: s });
+    var pool = [];
+    for (var i = 0; i < rest.length; i++) for (var j = i + 1; j < rest.length; j++) pool.push([rest[i], rest[j]]);
+    var scores = pool.map(function (h) { return E.evaluate7Fast(h.concat(board)).score; });
+    var keys = pool.map(function (h) { return [h[0].r * 10 + h[0].s, h[1].r * 10 + h[1].s]; });
+    function idxOf(str) {
+      var h = hand(str);
+      var k0 = h[0].r * 10 + h[0].s, k1 = h[1].r * 10 + h[1].s;
+      for (var q = 0; q < pool.length; q++) if ((keys[q][0] === k0 && keys[q][1] === k1) || (keys[q][0] === k1 && keys[q][1] === k0)) return q;
+      return -1;
+    }
+    var a = idxOf('Kd Qc');
+    var fast = EQ.eqVsTwoOnRiver(scores, keys, a);
+    var tot = 0, sc = 0;
+    for (var b = 0; b < pool.length; b++) {
+      if (b === a) continue;
+      if (keys[b][0] === keys[a][0] || keys[b][0] === keys[a][1] || keys[b][1] === keys[a][0] || keys[b][1] === keys[a][1]) continue;
+      for (var c = 0; c < pool.length; c++) {
+        if (c === a || c === b) continue;
+        if (keys[c][0] === keys[a][0] || keys[c][0] === keys[a][1] || keys[c][1] === keys[a][0] || keys[c][1] === keys[a][1]) continue;
+        if (keys[c][0] === keys[b][0] || keys[c][0] === keys[b][1] || keys[c][1] === keys[b][0] || keys[c][1] === keys[b][1]) continue;
+        tot++;
+        var wb = scores[a] > scores[b], tb = scores[a] === scores[b];
+        var wc = scores[a] > scores[c], tc = scores[a] === scores[c];
+        if (wb && wc) sc += 1;
+        else if ((tb && wc) || (wb && tc) || (tb && tc)) sc += 0.5;
+      }
+    }
+    var brute = tot ? sc / tot : 0;
+    ok(Math.abs(fast - brute) < 0.001, 'eqVsTwoOnRiver matches brute-force pair enumeration on QJ759 (fast ' + fast.toFixed(4) + ' vs brute ' + brute.toFixed(4) + ')');
+    var rnd1 = EQ.seededRnd(777);
+    var t1 = EQ.eqVsThreeOnRiver(scores, keys, a, rnd1);
+    var rnd2 = EQ.seededRnd(777);
+    var t2 = EQ.eqVsThreeOnRiver(scores, keys, a, rnd2);
+    ok(t1 === t2, 'eqVsThreeOnRiver is deterministic for a fixed seed (got ' + t1.toFixed(4) + ')');
+    ok(t1 < fast && t1 > 0, 'eqVsThreeOnRiver sits below the pair figure (beating three is harder than beating two): triple ' + t1.toFixed(4) + ' vs pair ' + fast.toFixed(4));
+    var rndB = EQ.seededRnd(12345);
+    var wins = 0, done = 0, att = 0;
+    while (done < 20000 && att < 400000) {
+      att++;
+      var bi = Math.floor(rndB() * pool.length);
+      if (bi === a || keys[bi][0] === keys[a][0] || keys[bi][0] === keys[a][1] || keys[bi][1] === keys[a][0] || keys[bi][1] === keys[a][1]) continue;
+      var ci = Math.floor(rndB() * pool.length);
+      if (ci === a || ci === bi || keys[ci][0] === keys[a][0] || keys[ci][0] === keys[a][1] || keys[ci][1] === keys[a][0] || keys[ci][1] === keys[a][1] ||
+          keys[ci][0] === keys[bi][0] || keys[ci][0] === keys[bi][1] || keys[ci][1] === keys[bi][0] || keys[ci][1] === keys[bi][1]) continue;
+      var di = Math.floor(rndB() * pool.length);
+      if (di === a || di === bi || di === ci || keys[di][0] === keys[a][0] || keys[di][0] === keys[a][1] || keys[di][1] === keys[a][0] || keys[di][1] === keys[a][1] ||
+          keys[di][0] === keys[bi][0] || keys[di][0] === keys[bi][1] || keys[di][1] === keys[bi][0] || keys[di][1] === keys[bi][1] ||
+          keys[di][0] === keys[ci][0] || keys[di][0] === keys[ci][1] || keys[di][1] === keys[ci][0] || keys[di][1] === keys[ci][1]) continue;
+      var win = true, tie = false;
+      if (scores[bi] > scores[a] || scores[ci] > scores[a] || scores[di] > scores[a]) win = false;
+      else if (scores[bi] === scores[a] || scores[ci] === scores[a] || scores[di] === scores[a]) tie = true;
+      done++;
+      if (win) wins += tie ? 0.5 : 1;
+    }
+    var brute3 = done ? wins / done : 0;
+    ok(Math.abs(t1 - brute3) < 0.12, 'eqVsThreeOnRiver agrees with an independent 20000-sample triple Monte Carlo within 4.5 sigma of its own 300-sample noise (seeded ' + t1.toFixed(4) + ' vs brute ' + brute3.toFixed(4) + ')');
+  })();
   var ungatedSecondTurn0 = EQ.estimateEquityVsBettingRangeMulti(hand('7s As'), q725, rohan.ag, rohan.bl, [0]);
   ok(ungatedSecondTurn0 > 0.26 && ungatedSecondTurn0 < 0.31, 'the multiway gate is opt-in too: without bluffThrough the turn second pair + random behind still reads ~28% (the old low-biased price), got ' + ungatedSecondTurn0.toFixed(3));
   var mgTopRiver32 = EQ.estimateEquityVsBettingRangeMulti(hand('Qh Ah'), q7259, rohan.ag, rohan.bl, [3], rohan.gt);

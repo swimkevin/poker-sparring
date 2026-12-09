@@ -1862,8 +1862,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('366+ pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (366+; was 354+ at v1.8.369, moved by the twelve Donald overbet spots in v1.8.370 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('369+ pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (369+; was 366+ at v1.8.370, moved by the three multiway river spots in v1.8.371 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -1964,6 +1964,22 @@ console.log('\n145. v1.8.370: Donald\'s overbet slice is priced, and the guard s
     'the over estimator tracks the wet-board over truth within 1.4 points on all 8 cells (worst: second pair flop 45.1% model vs 43.7% truth), and the coach prices overbets off it (pricedEscape consults the over price, the guard quotes it, the overbet caveat retires for Donald) — the old tree folded top pair at 82% to a 1.5x overbet (v1.8.370)');
   ok((fs.readFileSync(__dirname + '/../js/app.js', 'utf8').match(/CustomOverPostflop/g) || []).length === 1,
     'the leak tracker deliberately does NOT mirror the over slice: the weak-fold flag requires toCall < 35% of potTotal, and an overbet is always >= 54% of potTotal, so the flag can never fire vs an overbet — the mirror was written, measured dead, and reverted rather than shipped, so CustomOverPostflop appears exactly once in app.js (the coach wiring) (v1.8.370)');
+}
+
+console.log('\n146. v1.8.371: the multiway river price is vs nOpp opponents, not one');
+{
+  ok(labSrc.indexOf("name: 'rohan-multiway-toppair-river-wet-caller-call'") !== -1 &&
+     labSrc.indexOf("name: 'rohan-multiway-toppair-river-wet-behind-call'") !== -1 &&
+     labSrc.indexOf("name: 'rohan-multiway-toppair-river-wet2-behind-call'") !== -1,
+    'the lab pins the two wet-river top-pair residual cells (caller-ahead quotes 30% vs an 18% need, behind quotes 37% vs 22%) plus a held-out composition spot on a different 3-flush river board (KhTh8s4h2d, top pair quotes 52% vs 22%) — all three call on the fixed price; lab is 369 spots (v1.8.371)');
+  ok(fs.readFileSync(__dirname + '/../js/equity.js', 'utf8').indexOf('function eqVsTwoOnRiver(scores, keys, a)') !== -1 &&
+     fs.readFileSync(__dirname + '/../js/equity.js', 'utf8').indexOf('function eqVsThreeOnRiver(scores, keys, a, rnd)') !== -1,
+    'the generic multiway river branch prices each holding on equity vs nOpp opponents: an exact pair enumeration at nOpp=2 (per-card W/T counts, no sampling noise) and a seeded 300-sample triple Monte Carlo at nOpp=3, only for holdings in the eq-sensitive ms band [0.40, 0.74] — the heads-up path is untouched, and the leak tracker inherits the fix through the same estimator (v1.8.371)');
+  ok(fs.readFileSync(__dirname + '/../tests/test.js', 'utf8').indexOf('gated multiway top pair vs Rohan on wet QJ759 + random behind ~37%') !== -1 &&
+     fs.readFileSync(__dirname + '/../tests/test.js', 'utf8').indexOf('eqVsTwoOnRiver matches brute-force pair enumeration') !== -1,
+    'the loose 30-36% pin tightens to 35-38% on the fixed 36.7% price (truth 36.6%), with new pins for the tier-3 cell (30.1% vs a 30.9% truth) and the 4-handed cell (25.4% vs a 25.0-26.1% truth), and the pair enumerator is verified against brute force while the triple sampler is verified against an independent Monte Carlo (v1.8.371)');
+  ok(/gross-check coverage to 280 of 369 spots/.test(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8')),
+    'the changelog records the new gross-check coverage (v1.8.371)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
