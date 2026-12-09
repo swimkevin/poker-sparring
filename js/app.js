@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.371';
+  var APP_VERSION = '1.8.372';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -2796,6 +2796,12 @@
     }
     if (smallEq != null) smallEq = Math.max(0, smallEq - drawRealizationDiscount(hc));
     var smallPriced = smallEq != null;
+    var bigMultiEq = null;
+    if (multiBetPriced && genericBettor && tell && tell.unit === 'pot' && tell.ratio >= 0.7 && tell.size !== 'overbet') {
+      bigMultiEq = estimateEquityVsBettingRangeBigMulti(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiers.slice(1), vGate);
+    }
+    if (bigMultiEq != null) bigMultiEq = Math.max(0, bigMultiEq - drawRealizationDiscount(hc));
+    var bigMultiPriced = bigMultiEq != null && tell && tell.size !== 'overbet';
     var overEq = null;
     if (table.street !== 'river' && betRangePriced && !raisePriced && customBettor && tell && tell.unit === 'pot' && tell.size === 'overbet') {
       overEq = estimateEquityVsBettingRangeCustomOverPostflop(hero.hole, table.community, V.archetype.id, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly));
@@ -2854,7 +2860,7 @@
       villainFirstRiverAggro(vIdx) && (bigPriced ? bigEq > need2 : adjEq > need2);
     var pricedEscape = (riverBetPriced || betRangePriced || multiBetPriced) &&
       (overEq != null ? overEq > need2 + 0.03 : tell && tell.size !== 'overbet' &&
-      (bigEq != null ? bigEq > need2 + 0.03 : smallEq != null ? smallEq > need2 + 0.03 : adjEq > need2 + 0.10));
+      (bigEq != null ? bigEq > need2 + 0.03 : bigMultiEq != null ? bigMultiEq > need2 + 0.03 : smallEq != null ? smallEq > need2 + 0.03 : adjEq > need2 + 0.10));
     var alicePricedCall = table.street === 'river' && riverBigValue && V && V.archetype && V.archetype.id === 'alice' && riverBetPriced && adjEq > need2 + 0.03 + tourneyRiskPremium(effBB);
     var lagPricedCall = table.street === 'river' && riverBigValue && V && V.archetype && V.archetype.id === 'lag' && riverBetPriced && adjEq > need2 + 0.10 + tourneyRiskPremium(effBB);
     var amoghPricedCall = table.street === 'river' && riverBigValue && V && V.archetype && V.archetype.id === 'amogh' && riverBetPriced && adjEq > need2 + 0.03 + tourneyRiskPremium(effBB);
@@ -2872,16 +2878,22 @@
       } else if (adjEq <= need2 + 0.03) {
         guardPriced = bigEq != null && tell.size !== 'overbet'
           ? ' You win about ' + pct(bigEq) + ' against the big bets ' + vName + ' makes on the ' + table.street + ' — calling ' + fmt(toCall) + ' to win ' + fmt(pot) + ' needs ' + pct(need2) + '.'
+          : bigMultiEq != null && tell.size !== 'overbet'
+          ? ' You win about ' + pct(bigMultiEq) + ' against the big bets ' + vName + ' makes on the ' + table.street + ' — calling ' + fmt(toCall) + ' to win ' + fmt(pot) + ' needs ' + pct(need2) + '.'
           : ' You win about ' + pct(adjEq) + ' against every hand ' + vName + ' ' + guardSource + ' — calling ' + fmt(toCall) + ' to win ' + fmt(pot) + ' needs ' + pct(need2) + '.';
       } else if (tightBigBet && tell && tell.size === 'overbet') {
         guardPriced = ' You win about ' + pct(adjEq) + ' against every hand ' + vName + ' ' + guardSource + ' — but an overbet this big is a much stronger slice than his average bet, so that ' + pct(adjEq) + ' overstates your chances here. Calling ' + fmt(toCall) + ' to win ' + fmt(pot) + ' needs ' + pct(need2) + '.';
       } else if (tightBigBet && tell && table.street === 'river' && tell.size === 'large') {
         guardPriced = bigEq != null
           ? ' You win about ' + pct(bigEq) + ' against the big bets ' + vName + ' makes on the ' + table.street + ' — calling ' + fmt(toCall) + ' to win ' + fmt(pot) + ' needs ' + pct(need2) + '.'
+          : bigMultiEq != null
+          ? ' You win about ' + pct(bigMultiEq) + ' against the big bets ' + vName + ' makes on the ' + table.street + ' — calling ' + fmt(toCall) + ' to win ' + fmt(pot) + ' needs ' + pct(need2) + '.'
           : ' You win about ' + pct(adjEq) + ' against every hand ' + vName + ' ' + guardSource + ' — but a large bet on the river from a tight player is a much stronger slice than his average bet, so that ' + pct(adjEq) + ' overstates your chances here. Calling ' + fmt(toCall) + ' to win ' + fmt(pot) + ' needs ' + pct(need2) + '.';
       } else if (riverBigValue) {
         guardPriced = bigEq != null && tell.size !== 'overbet'
           ? ' You win about ' + pct(bigEq) + ' against the big bets ' + vName + ' makes on the ' + table.street + ' — calling ' + fmt(toCall) + ' to win ' + fmt(pot) + ' needs ' + pct(need2) + '.'
+          : bigMultiEq != null && tell.size !== 'overbet'
+          ? ' You win about ' + pct(bigMultiEq) + ' against the big bets ' + vName + ' makes on the ' + table.street + ' — calling ' + fmt(toCall) + ' to win ' + fmt(pot) + ' needs ' + pct(need2) + '.'
           : ' You win about ' + pct(adjEq) + ' against every hand ' + vName + ' ' + guardSource + ' — but a big bet on the river is a stronger slice than his average bet, so that ' + pct(adjEq) + ' overstates your chances here. Calling ' + fmt(toCall) + ' to win ' + fmt(pot) + ' needs ' + pct(need2) + '.';
       }
     }
@@ -2968,7 +2980,7 @@
     var rp2 = tourneyRiskPremium(effBB);
     var appliedAdjust = (riverBetPriced || betRangePriced || multiBetPriced) ? 0 : rangeAdjust;
     var threshold = need2 + appliedAdjust + rp2;
-    var decEq = overPriced ? overEq : bigPriced ? bigEq : (smallPriced ? smallEq : adjEq);
+    var decEq = overPriced ? overEq : bigPriced ? bigEq : bigMultiPriced ? bigMultiEq : (smallPriced ? smallEq : adjEq);
 
     var riverPrior = (table.street === 'river' && bluffy <= 0.55 && !riverBetPriced && !multiBetPriced) ? 0.03 : 0;
     threshold += riverPrior;
@@ -2992,6 +3004,7 @@
     else if (riverBetPriced && smallPriced) eqSource = 'against the small bets ' + vName + ' makes on the river, weighted by how often he makes them';
     else if (riverBetPriced) eqSource = 'against every hand ' + vName + ' bets on the river, weighted by how often he bets it';
     else if (betRangePriced) eqSource = 'against every hand ' + vName + ' bets on the ' + table.street + ', weighted by how often he bets it';
+    else if (multiBetPriced && bigMultiPriced) eqSource = 'against the big bets ' + vName + ' makes on the ' + table.street + ', weighted by how often he makes them, beating everyone still in';
     else if (multiBetPriced) eqSource = 'simulated ' + (multiBetCustom ? '6,000' : '24,000') + '× against every hand ' + vName + ' bets on the ' + table.street + ', weighted by how often he bets it, beating everyone still in';
     else if (madePriced) eqSource = 'simulated 2,000× vs the made hands ' + vName + ' bets — a betting range is mostly made hands, not bluffs';
 

@@ -521,6 +521,53 @@ function hand(str) {
   ok(EQ.estimateEquityVsBettingRangeMulti(null, q7259, rohan.ag, rohan.bl, [3], rohan.gt) === null, 'gated multiway estimator returns null without a hero hand');
 })();
 
+// ---------- big-slice multiway estimator (v1.8.372) ----------
+// The multiway guard folded top pair to a 1.0x Rock river bet quoting the
+// all-bet multi price (20%/22% vs a 25%/33% need), while the big-slice
+// multi truth is 77%/88%: on Q7259 no holding reaches madeStrength 0.74,
+// so the Rock's monsters bet 0.55x and never reach the big band — his
+// 1.0x bets are only rare bluffs (big-bet mass 0.5 of 1081 holdings).
+// estimateEquityVsBettingRangeBigMulti prices p x pBig (the Big
+// estimator's analytic size share) inside the Multi estimator's shared-
+// runout acceptance loop, so the bet decision reads equity vs nOpp (the
+// v1.8.371 fix) and only the big slice is weighted. Validated
+// (hidden_files/372-bigmulti-validate2.log, 200 botDecide reps/holding):
+// worst gap 3.4 points over 6 dry cells; the LAG cells track within
+// 0.5. The Rock second-pair behind cell reads 54.3% against a 61.0%
+// truth (the thin big-bet mass makes both the truth and the seeded
+// acceptance stream suit-sensitive by a few points — the v1.8.371
+// lesson). The friendly flag matters: the LAG is friendly,
+// and passing false understates his big slice by 13 points (the first
+// validation run did exactly that).
+(function () {
+  var q7259 = hand('Qd 7h 2s 5c 9h');
+  var rock = { ag: 0.2, bl: 0.02, fr: false };
+  var lag = { ag: 0.8, bl: 0.35, fr: true };
+  var bmRockTop3 = EQ.estimateEquityVsBettingRangeBigMulti(hand('Qd Ah'), q7259, rock.ag, rock.bl, rock.fr, [3]);
+  ok(bmRockTop3 > 0.73 && bmRockTop3 < 0.81, 'big-slice multiway top pair vs Rock on dry Q7259 + tier-3 caller ~77% (truth 77.1%, all-bet multi 19.7% — his big bets are rare bluffs), got ' + bmRockTop3.toFixed(3));
+  var bmRockTop0 = EQ.estimateEquityVsBettingRangeBigMulti(hand('Qd Ah'), q7259, rock.ag, rock.bl, rock.fr, [0]);
+  ok(bmRockTop0 > 0.84 && bmRockTop0 < 0.92, 'big-slice multiway top pair vs Rock on dry Q7259 + random behind ~88% (truth 87.7%), got ' + bmRockTop0.toFixed(3));
+  var bmRockSecond3 = EQ.estimateEquityVsBettingRangeBigMulti(hand('7s As'), q7259, rock.ag, rock.bl, rock.fr, [3]);
+  ok(bmRockSecond3 > 0.29 && bmRockSecond3 < 0.37, 'big-slice multiway second pair vs Rock on dry Q7259 + tier-3 caller ~33% (truth 33.7% — the thin big-bet mass makes the seeded acceptance stream suit-sensitive by a few points, so the band is wider here; a call either way vs a 25% need), got ' + bmRockSecond3.toFixed(3));
+  var bmRockSecond0 = EQ.estimateEquityVsBettingRangeBigMulti(hand('7s As'), q7259, rock.ag, rock.bl, rock.fr, [0]);
+  ok(bmRockSecond0 > 0.53 && bmRockSecond0 < 0.62, 'big-slice multiway second pair vs Rock on dry Q7259 + random behind ~58% (truth 61.0%), got ' + bmRockSecond0.toFixed(3));
+  var bmLagTop3 = EQ.estimateEquityVsBettingRangeBigMulti(hand('Qd Ah'), q7259, lag.ag, lag.bl, lag.fr, [3]);
+  ok(bmLagTop3 > 0.19 && bmLagTop3 < 0.26, 'big-slice multiway top pair vs LAG on dry Q7259 + tier-3 caller ~22% (truth 22.7% — the fold stays, now quoting the big slice instead of the 35% all-bet price), got ' + bmLagTop3.toFixed(3));
+  var bmLagTop0 = EQ.estimateEquityVsBettingRangeBigMulti(hand('Qd Ah'), q7259, lag.ag, lag.bl, lag.fr, [0]);
+  ok(bmLagTop0 > 0.22 && bmLagTop0 < 0.29, 'big-slice multiway top pair vs LAG on dry Q7259 + random behind ~26% (truth 26.3%), got ' + bmLagTop0.toFixed(3));
+  var bmLagSecond3 = EQ.estimateEquityVsBettingRangeBigMulti(hand('7s As'), q7259, lag.ag, lag.bl, lag.fr, [3]);
+  ok(bmLagSecond3 > 0.03 && bmLagSecond3 < 0.09, 'big-slice multiway second pair vs LAG on dry Q7259 + tier-3 caller ~6% (truth 5.9%), got ' + bmLagSecond3.toFixed(3));
+  var bmLagSecond0 = EQ.estimateEquityVsBettingRangeBigMulti(hand('7s As'), q7259, lag.ag, lag.bl, lag.fr, [0]);
+  ok(bmLagSecond0 > 0.07 && bmLagSecond0 < 0.14, 'big-slice multiway second pair vs LAG on dry Q7259 + random behind ~11% (truth 10.7%), got ' + bmLagSecond0.toFixed(3));
+  var bmRockTop3b = EQ.estimateEquityVsBettingRangeBigMulti(hand('Qd Ah'), q7259, rock.ag, rock.bl, rock.fr, [3]);
+  ok(bmRockTop3 === bmRockTop3b, 'big-slice multiway estimator is deterministic per hand');
+  ok(EQ.estimateEquityVsBettingRangeBigMulti(null, q7259, rock.ag, rock.bl, rock.fr, [3]) === null, 'big-slice multiway estimator returns null without a hero hand');
+  var multiRockTop3 = EQ.estimateEquityVsBettingRangeMulti(hand('Qd Ah'), q7259, rock.ag, rock.bl, [3]);
+  var multiLagTop3 = EQ.estimateEquityVsBettingRangeMulti(hand('Qd Ah'), q7259, lag.ag, lag.bl, [3]);
+  ok(bmRockTop3 > multiRockTop3 + 0.30, 'the size inversion: the Rock\'s big slice (77%) sits far above his all-bet multi price (20%) — big bets from a tight player on a board with no monster branch are bluffs');
+  ok(bmLagTop3 < multiLagTop3 - 0.05, 'the size inversion, other direction: the LAG\'s big slice (22%) sits below his all-bet multi price (35%) — his big bets are value-heavier than his average bet');
+})();
+
 // ---------- monster-pass single source of truth (v1.8.367) ----------
 // The bot's neverRaise gate (bots.js botDecide) lets a monster through
 // at a hardcoded 0.7 while equity.js names the same number

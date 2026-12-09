@@ -241,6 +241,31 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
       problems.push('gross EV failure: big-range seeded eq ' + (bigEq * 100).toFixed(1) + '% vs need ' + Math.round(needF * 100) + '% on a fold');
     return 'seeded eq ' + (bigEq * 100).toFixed(1) + '% (big range)';
   }
+  if (spot.grossBigMulti) {
+    var archBM = spot.villain
+      ? w.ARCHETYPES.filter(function (a) { return a.id === spot.villain; })[0]
+      : null;
+    if (!archBM) return 'no big-multi-range model (no villain)';
+    if (['alice', 'amogh', 'donald', 'nathan'].indexOf(archBM.id) !== -1)
+      return 'no big-multi-range model (custom villain)';
+    var aggrBM = (typeof archBM.aggression === 'number') ? archBM.aggression : 0.5;
+    var bluffBM = EQ.villainBluffy(archBM);
+    var friendlyBM = !!archBM.friendly;
+    var gateBM = archBM.neverRaise ? (archBM.bluffThrough || 0) : undefined;
+    var tierBM = (archBM && (spot.grossWhich === 'threeBet' ? archBM.threeBetTier : archBM.openTier)) || 3;
+    var tiersBM = [];
+    var callersAheadBM = countCallersAheadSpot(spot);
+    for (var oBM = 0; oBM < (spot.nLive || 2) - 1; oBM++)
+      tiersBM.push(oBM === 0 ? tierBM : (oBM <= callersAheadBM ? 3 : 0));
+    var bigMultiEq = EQ.estimateEquityVsBettingRangeBigMulti(spot.hero, spot.board, aggrBM, bluffBM, friendlyBM, tiersBM.slice(1), gateBM);
+    if (bigMultiEq == null) return 'big-multi-range model empty';
+    bigMultiEq = Math.max(0, bigMultiEq - EQ.drawRealizationDiscount(w.__coachTestHooks.handClass(spot.hero, spot.board)));
+    if (v.advice === 'call' && bigMultiEq < needF - 0.10)
+      problems.push('gross EV failure: big-multi-range seeded eq ' + (bigMultiEq * 100).toFixed(1) + '% vs need ' + Math.round(needF * 100) + '% on a call');
+    if (v.advice === 'fold' && bigMultiEq > needF + 0.10)
+      problems.push('gross EV failure: big-multi-range seeded eq ' + (bigMultiEq * 100).toFixed(1) + '% vs need ' + Math.round(needF * 100) + '% on a fold');
+    return 'seeded eq ' + (bigMultiEq * 100).toFixed(1) + '% (big-multi range)';
+  }
   if (spot.grossSmall) {
     var archS = spot.villain
       ? w.ARCHETYPES.filter(function (a) { return a.id === spot.villain; })[0]
@@ -702,17 +727,28 @@ var SPOTS = [
     hero: [C(14, 1), C(13, 0)], board: Q725, street: 'turn',
     potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'fold',
     timeline: betTimeline('turn', 200, 400), grossCheck: true },
-  { name: 'facing-multiway-toppair-fold', kind: 'facing', villain: 'rock',
+  { name: 'facing-multiway-toppair-big-turn-call', kind: 'facing', villain: 'rock',
     hero: [C(12, 0), C(8, 1)], board: Q725, street: 'turn',
-    potBefore: 100, bet: 100, heroStack: 2000, nLive: 3, expect: 'fold',
-    timeline: betTimeline('turn', 100, 100), grossCheck: true },
-  { name: 'secondpair-rock400-caller-fold', kind: 'facing', villain: 'rock',
+    potBefore: 100, bet: 100, heroStack: 2000, nLive: 3, expect: 'call',
+    timeline: betTimeline('turn', 100, 100), grossBigMulti: true, expectWord: 'big bets' },
+  { name: 'facing-multiway-toppair-big-turn-caller-call', kind: 'facing', villain: 'rock',
+    hero: [C(12, 0), C(8, 1)], board: Q725, street: 'turn',
+    potBefore: 100, bet: 100, heroStack: 2000, nLive: 3, expect: 'call',
+    timeline: [
+      { t: 'action', street: 'turn', player: 1, action: 'bet', bet: 100, pot: 200 },
+      { t: 'action', street: 'turn', player: 2, action: 'call', bet: 100, pot: 300 }
+    ], grossBigMulti: true, expectWord: 'big bets' },
+  { name: 'secondpair-rock400-caller-call', kind: 'facing', villain: 'rock',
     hero: [C(8, 0), C(7, 0)], board: Q725, street: 'turn',
-    potBefore: 500, bet: 400, heroStack: 2000, nLive: 3, expect: 'fold', grossCheck: true,
+    potBefore: 500, bet: 400, heroStack: 2000, nLive: 3, expect: 'call', grossBigMulti: true, expectWord: 'big bets',
     timeline: [
       { t: 'action', street: 'turn', player: 1, action: 'bet', bet: 400, pot: 900 },
       { t: 'action', street: 'turn', player: 2, action: 'call', bet: 400, pot: 1300 }
     ] },
+  { name: 'secondpair-rock400-behind-call', kind: 'facing', villain: 'rock',
+    hero: [C(8, 0), C(7, 0)], board: Q725, street: 'turn',
+    potBefore: 500, bet: 400, heroStack: 2000, nLive: 3, expect: 'call', grossBigMulti: true, expectWord: 'big bets',
+    timeline: betTimeline('turn', 400, 500) },
   { name: 'weakpair-rock300-caller-fold', kind: 'facing', villain: 'rock',
     hero: [C(5, 0), C(9, 1)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(3, 2)], street: 'river',
     potBefore: 500, bet: 300, heroStack: 2000, nLive: 3, expect: 'fold', grossCheck: true,
@@ -1772,6 +1808,61 @@ var SPOTS = [
     hero: [C(2, 3), C(14, 3)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 1)],
     street: 'river', potBefore: 500, bet: 200, heroStack: 2000, nLive: 3, expect: 'fold',
     timeline: betTimeline('river', 200, 500), grossCheck: true, expectWord: 'bets on the river' },
+  { name: 'rock-multiway-toppair-river-big-caller-call', kind: 'facing', villain: 'rock',
+    hero: [C(12, 1), C(14, 1)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 500, bet: 500, heroStack: 2000, nLive: 3, expect: 'call',
+    timeline: [
+      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 500, pot: 1000 },
+      { t: 'action', street: 'river', player: 2, action: 'call', bet: 500, pot: 1500 }
+    ], grossBigMulti: true, expectWord: 'big bets' },
+  { name: 'rock-multiway-toppair-river-big-behind-call', kind: 'facing', villain: 'rock',
+    hero: [C(12, 1), C(14, 1)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 500, bet: 500, heroStack: 2000, nLive: 3, expect: 'call',
+    timeline: betTimeline('river', 500, 500), grossBigMulti: true, expectWord: 'big bets' },
+  { name: 'rock-multiway-secondpair-river-big-caller-call', kind: 'facing', villain: 'rock',
+    hero: [C(7, 0), C(14, 0)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 500, bet: 500, heroStack: 2000, nLive: 3, expect: 'call',
+    timeline: [
+      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 500, pot: 1000 },
+      { t: 'action', street: 'river', player: 2, action: 'call', bet: 500, pot: 1500 }
+    ], grossBigMulti: true, expectWord: 'big bets' },
+  { name: 'rock-multiway-secondpair-river-big-behind-call', kind: 'facing', villain: 'rock',
+    hero: [C(7, 0), C(14, 0)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 500, bet: 500, heroStack: 2000, nLive: 3, expect: 'call',
+    timeline: betTimeline('river', 500, 500), grossBigMulti: true, expectWord: 'big bets' },
+  { name: 'lag-multiway-toppair-river-big-caller-fold', kind: 'facing', villain: 'lag',
+    hero: [C(12, 1), C(14, 1)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 500, bet: 500, heroStack: 2000, nLive: 3, expect: 'fold',
+    timeline: [
+      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 500, pot: 1000 },
+      { t: 'action', street: 'river', player: 2, action: 'call', bet: 500, pot: 1500 }
+    ], grossBigMulti: true, expectWord: 'big bets' },
+  { name: 'lag-multiway-toppair-river-big-behind-fold', kind: 'facing', villain: 'lag',
+    hero: [C(12, 1), C(14, 1)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 500, bet: 500, heroStack: 2000, nLive: 3, expect: 'fold',
+    timeline: betTimeline('river', 500, 500), grossBigMulti: true, expectWord: 'big bets' },
+  { name: 'lag-multiway-secondpair-river-big-caller-fold', kind: 'facing', villain: 'lag',
+    hero: [C(7, 0), C(14, 0)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 500, bet: 500, heroStack: 2000, nLive: 3, expect: 'fold',
+    timeline: [
+      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 500, pot: 1000 },
+      { t: 'action', street: 'river', player: 2, action: 'call', bet: 500, pot: 1500 }
+    ], grossBigMulti: true, expectWord: 'big bets' },
+  { name: 'lag-multiway-secondpair-river-big-behind-fold', kind: 'facing', villain: 'lag',
+    hero: [C(7, 0), C(14, 0)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 500, bet: 500, heroStack: 2000, nLive: 3, expect: 'fold',
+    timeline: betTimeline('river', 500, 500), grossBigMulti: true, expectWord: 'big bets' },
+  { name: 'rock-multiway-toppair-river-big-wet-behind-fold', kind: 'facing', villain: 'rock',
+    hero: [C(12, 2), C(14, 1)], board: [C(12, 1), C(11, 1), C(7, 0), C(5, 2), C(9, 1)],
+    street: 'river', potBefore: 500, bet: 500, heroStack: 2000, nLive: 3, expect: 'fold',
+    timeline: betTimeline('river', 500, 500), grossBigMulti: true, expectWord: 'big bets' },
+  { name: 'lag-multiway-toppair-river-big-wet-caller-fold', kind: 'facing', villain: 'lag',
+    hero: [C(12, 2), C(14, 1)], board: [C(12, 1), C(11, 1), C(7, 0), C(5, 2), C(9, 1)],
+    street: 'river', potBefore: 500, bet: 500, heroStack: 2000, nLive: 3, expect: 'fold',
+    timeline: [
+      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 500, pot: 1000 },
+      { t: 'action', street: 'river', player: 2, action: 'call', bet: 500, pot: 1500 }
+    ], grossBigMulti: true, expectWord: 'big bets' },
   { name: 'weakpair-vs-donald-flop-halfbet-fold', kind: 'facing', villain: 'donald',
     hero: [C(2, 3), C(14, 3)], board: [C(12, 2), C(7, 1), C(2, 0)],
     street: 'flop', potBefore: 400, bet: 200, heroStack: 2000, nLive: 2, expect: 'fold',
@@ -2389,7 +2480,7 @@ setTimeout(function () {
       var overbetCaveat = /overstates your chances here/.test(msg);
       if (pct != null && v.advice === 'fold' && pct > needF + 0.03 && !overbetCaveat)
         problems.push('quoted eq ' + Math.round(pct * 100) + '% above need ' + Math.round(needF * 100) + '% on a fold');
-      if (spot.grossCheck || spot.grossBig) evNote += (evNote ? ' | ' : '') + grossCheckSpot(spot, msg, v, needF, problems);
+      if (spot.grossCheck || spot.grossBig || spot.grossBigMulti) evNote += (evNote ? ' | ' : '') + grossCheckSpot(spot, msg, v, needF, problems);
     }
     // Facing-raise spots carry the same gross check when flagged (v1.8.344):
     // the flag was silently ignored before, because the block above only

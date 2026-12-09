@@ -959,6 +959,211 @@ function estimateEquityVsBettingRangeMulti(hole, community, aggression, bluff, e
   if (!wTot) return null;
   return wEq / wTot;
 }
+function estimateEquityVsBettingRangeBigMulti(hole, community, aggression, bluff, friendly, extraTiers, bluffThrough) {
+  if (!hole || !community || (community.length !== 3 && community.length !== 4 && community.length !== 5)) return null;
+  if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
+  var gated = typeof bluffThrough === 'number';
+  var river = community.length === 5;
+  var boardNeed = 5 - community.length;
+  var seed = 987654321;
+  hole.concat(community).forEach(function (c) { seed = (seed * 31 + c.r * 7 + c.s) % 2147483647; });
+  seed = (seed * 31 + Math.round(aggression * 1000) + Math.round(bluff * 1000)) % 2147483647;
+  (extraTiers || []).forEach(function (t) { seed = (seed * 31 + (t || 0)) % 2147483647; });
+  var rnd = seededRnd(seed);
+  var boardKnown = {};
+  community.forEach(function (c) { boardKnown[_key(c)] = 1; });
+  var rest = [];
+  for (var s = 0; s < 4; s++)
+    for (var r = 2; r <= 14; r++)
+      if (!boardKnown[_key({ r: r, s: s })]) rest.push({ r: r, s: s });
+  var heroKnown = {};
+  hole.forEach(function (c) { heroKnown[_key(c)] = 1; });
+  var betLine = 0.62 - aggression * 0.22 + (river ? 0.04 : 0);
+  var bluffP = bluff * ((extraTiers || []).length ? 0.10 : (0.22 + bluff * 0.25)) * (river ? 1 : 0.55);
+  var nOpp = Math.min(3, (extraTiers || []).length + 1);
+  function bigProbRaw(frac) {
+    if (!(frac > 0)) return 0;
+    var x = 0.7 / frac;
+    if (x <= 0.85) return 1;
+    if (x >= 1.15) return 0;
+    return (1.15 - x) / 0.3;
+  }
+  function bigProb(frac) {
+    if (friendly) frac = Math.min(1.2, frac * 1.25);
+    return bigProbRaw(frac);
+  }
+  function bigProbRange(lo, hi) {
+    if (friendly) { lo = Math.min(1.2, lo * 1.25); hi = Math.min(1.2, hi * 1.25); }
+    var steps = 100, tot = 0;
+    for (var q = 0; q < steps; q++) tot += bigProbRaw(lo + (hi - lo) * (q + 0.5) / steps);
+    return tot / steps;
+  }
+  var bigValue = bigProb(0.65 + aggression * 0.25);
+  var bigMid = bigProb(0.5 + aggression * 0.25);
+  var bigDraw = bigProbRange(0.55, 0.75);
+  var bigWeak = bigProbRange(0.4, 0.6);
+  var bigBluff = bigProb(0.65);
+  var holdings = [];
+  var pBet = [];
+  if (river) {
+    var pool = [];
+    for (var i = 0; i < rest.length; i++)
+      for (var j = i + 1; j < rest.length; j++) pool.push([rest[i], rest[j]]);
+    var scores = pool.map(function (h) { return evaluate7Fast(h.concat(community)).score; });
+    var mss = pool.map(function (h) { return madeStrength(h, community); });
+    var keys = pool.map(function (h) { return [_key(h[0]), _key(h[1])]; });
+    for (var a = 0; a < pool.length; a++) {
+      if (heroKnown[keys[a][0]] || heroKnown[keys[a][1]]) continue;
+      var eq1 = 0;
+      if (mss[a] >= 0.40 && mss[a] <= 0.74) {
+        if (nOpp === 2) eq1 = eqVsTwoOnRiver(scores, keys, a);
+        else if (nOpp === 3) eq1 = eqVsThreeOnRiver(scores, keys, a, rnd);
+        else {
+          var tot = 0, sc = 0;
+          for (var b = 0; b < pool.length; b++) {
+            if (b === a) continue;
+            if (keys[b][0] === keys[a][0] || keys[b][0] === keys[a][1] ||
+                keys[b][1] === keys[a][0] || keys[b][1] === keys[a][1]) continue;
+            tot++;
+            if (scores[a] > scores[b]) sc += 1;
+            else if (scores[a] === scores[b]) sc += 0.5;
+          }
+          eq1 = tot ? sc / tot : 0;
+        }
+      }
+      var p = 0, pBig = 0;
+      if (mss[a] > 0.74) { p = gated ? NEVER_RAISE_MONSTER_PASS : 1; pBig = bigValue; }
+      else if (mss[a] >= 0.55) { p = normCdf((eq1 - betLine) / 0.043) * (gated ? (mss[a] > 0.60 ? NEVER_RAISE_MONSTER_PASS : 0) : 1); pBig = bigMid; }
+      else if (mss[a] >= 0.40 && mss[a] < 0.55) {
+        var ph = normCdf((eq1 - betLine) / 0.043);
+        var pWeak = ph * (0.45 + aggression * 0.25);
+        var pBluff = (1 - ph) * bluffP;
+        if (gated) { pWeak = 0; pBluff = pBluff * bluffThrough; }
+        p = pWeak + pBluff;
+        pBig = p > 0 ? (pWeak * bigWeak + pBluff * bigBluff) / p : 0;
+      }
+      else if (mss[a] < 0.55) { p = gated ? bluffP * bluffThrough : bluffP; pBig = bigBluff; }
+      holdings.push(pool[a]);
+      pBet.push(p * pBig);
+    }
+  } else {
+    for (var i2 = 0; i2 < rest.length; i2++) {
+      for (var j2 = i2 + 1; j2 < rest.length; j2++) {
+        var h = [rest[i2], rest[j2]];
+        if (heroKnown[_key(h[0])] || heroKnown[_key(h[1])]) continue;
+        holdings.push(h);
+        var ms = madeStrengthEv(evaluate7Fast(h.concat(community)), h, community);
+        var rem = [];
+        for (var k = 0; k < rest.length; k++) if (k !== i2 && k !== j2) rem.push(rest[k]);
+        var wins = 0;
+        var useNOpp = (extraTiers || []).length ? nOpp : 1;
+        for (var q = 0; q < 400; q++) {
+          var need = boardNeed + 2 * useNOpp;
+          for (var d = 0; d < need; d++) {
+            var jj = d + Math.floor(rnd() * (rem.length - d));
+            var tmp = rem[d]; rem[d] = rem[jj]; rem[jj] = tmp;
+          }
+          var board2 = community.concat(rem.slice(0, boardNeed));
+          var hs = evaluate7Fast(h.concat(board2)).score;
+          var win = true, tie = false;
+          for (var o = 0; o < useNOpp; o++) {
+            var opp = [rem[boardNeed + o * 2], rem[boardNeed + o * 2 + 1]];
+            var os = evaluate7Fast(opp.concat(board2)).score;
+            if (os > hs) { win = false; break; }
+            if (os === hs) tie = true;
+          }
+          if (win) wins += tie ? 0.5 : 1;
+        }
+        var eq1b = wins / 400;
+        var p2 = 0, pBig2 = 0;
+        if (ms > 0.74) { p2 = gated ? NEVER_RAISE_MONSTER_PASS : 1; pBig2 = bigValue; }
+        else if (ms >= 0.55) { p2 = normCdf((eq1b - betLine) / 0.05) * (gated ? (ms > 0.60 ? NEVER_RAISE_MONSTER_PASS : 0) : 1); pBig2 = bigMid; }
+        else if (ms < 0.55) {
+          var ld2 = detectDraws(h, community);
+          if (ld2.flushDraw || ld2.oesd) { p2 = (0.25 + aggression * 0.35) * (gated ? bluffThrough : 1); pBig2 = bigDraw; }
+          else if (ld2.gutshot) { p2 = (0.12 + aggression * 0.2) * (gated ? bluffThrough : 1); pBig2 = bigDraw; }
+          else if (ms >= 0.40) {
+            var ph2 = normCdf((eq1b - betLine) / 0.05);
+            var pWeak2 = ph2 * (0.45 + aggression * 0.25);
+            var pBluff2 = (1 - ph2) * bluffP;
+            if (gated) { pWeak2 = 0; pBluff2 = pBluff2 * bluffThrough; }
+            p2 = pWeak2 + pBluff2;
+            pBig2 = p2 > 0 ? (pWeak2 * bigWeak + pBluff2 * bigBluff) / p2 : 0;
+          }
+          else { p2 = gated ? bluffP * bluffThrough : bluffP; pBig2 = bigBluff; }
+        }
+        pBet.push(p2 * pBig2);
+      }
+    }
+  }
+  var extraPools = (extraTiers || []).map(function (tier) {
+    if (!tier) return null;
+    var p3 = [];
+    for (var i3 = 0; i3 < rest.length; i3++)
+      for (var j3 = i3 + 1; j3 < rest.length; j3++) {
+        var h3 = [rest[i3], rest[j3]];
+        if (heroKnown[_key(h3[0])] || heroKnown[_key(h3[1])]) continue;
+        if (holeTier(h3) <= Math.min(6, Math.max(1, tier))) p3.push(h3);
+      }
+    return p3;
+  });
+  var deck = [];
+  var hk = {};
+  hole.concat(community).forEach(function (c) { hk[_key(c)] = 1; });
+  for (var s2 = 0; s2 < 4; s2++)
+    for (var r2 = 2; r2 <= 14; r2++)
+      if (!hk[_key({ r: r2, s: s2 })]) deck.push({ r: r2, s: s2 });
+  var wTot = 0, wEq = 0, acc = 0, att = 0;
+  while (acc < 24000 && att < 720000) {
+    att++;
+    var idx = Math.floor(rnd() * holdings.length);
+    var vh = holdings[idx];
+    var pv = pBet[idx];
+    if (pv <= 0 || rnd() > pv) continue;
+    var picked = {};
+    picked[_key(vh[0])] = 1; picked[_key(vh[1])] = 1;
+    var hands = [vh];
+    var ok = true;
+    for (var e = 0; e < extraPools.length; e++) {
+      var h2 = null;
+      for (var t = 0; t < 60; t++) {
+        var cand;
+        if (extraPools[e]) cand = extraPools[e][Math.floor(rnd() * extraPools[e].length)];
+        else {
+          var a2 = Math.floor(rnd() * rest.length);
+          var b2 = Math.floor(rnd() * rest.length);
+          if (a2 === b2) continue;
+          cand = [rest[a2], rest[b2]];
+        }
+        if (heroKnown[_key(cand[0])] || heroKnown[_key(cand[1])]) continue;
+        if (!picked[_key(cand[0])] && !picked[_key(cand[1])]) { h2 = cand; break; }
+      }
+      if (!h2) { ok = false; break; }
+      picked[_key(h2[0])] = 1; picked[_key(h2[1])] = 1;
+      hands.push(h2);
+    }
+    if (!ok) continue;
+    var pool2 = deck.filter(function (c) { return !picked[_key(c)]; });
+    for (var d2 = 0; d2 < boardNeed; d2++) {
+      var jj2 = d2 + Math.floor(rnd() * (pool2.length - d2));
+      var tmp2 = pool2[d2]; pool2[d2] = pool2[jj2]; pool2[jj2] = tmp2;
+    }
+    var full = community.concat(pool2.slice(0, boardNeed));
+    var myScore = evaluate7Fast(hole.concat(full)).score;
+    var best = true, strict = true;
+    hands.forEach(function (hh) {
+      var os2 = evaluate7Fast(hh.concat(full)).score;
+      if (os2 > myScore) { best = false; strict = false; }
+      else if (os2 === myScore) strict = false;
+    });
+    acc++;
+    wTot += 1;
+    if (strict) wEq += 1;
+    else if (best) wEq += 0.5;
+  }
+  if (!wTot) return null;
+  return wEq / wTot;
+}
 function raiseProb(holding, ms, eq1, community, aggression, bluff, margin, needV, station) {
   var d = detectDraws(holding, community);
   var noDraw = !d.flushDraw && !d.oesd;
@@ -2465,6 +2670,7 @@ if (typeof module !== 'undefined' && module.exports) {
     estimateEquityVsBettingRangeCustomMulti: estimateEquityVsBettingRangeCustomMulti,
     customBetProb: customBetProb,
     estimateEquityVsBettingRangeMulti: estimateEquityVsBettingRangeMulti,
+    estimateEquityVsBettingRangeBigMulti: estimateEquityVsBettingRangeBigMulti,
     eqVsTwoOnRiver: eqVsTwoOnRiver, eqVsThreeOnRiver: eqVsThreeOnRiver,
     estimateEquityVsRanges: estimateEquityVsRanges,
     estimateEquityVsMadePool: estimateEquityVsMadePool,

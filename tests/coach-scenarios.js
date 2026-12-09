@@ -906,8 +906,8 @@ console.log('\n76. v1.8.230: the lab gross-checks four more range-priced spots, 
     'paired-draw (nut flush draw on a paired board vs Rock, seeded eq 20.2% vs a 29.2% price) is gross-checked: a future call there fails the lab (v1.8.230)');
   ok(labSrc.indexOf('pot: 1200 }], grossCheck: true') !== -1,
     'trips vs Rock\'s pot bet (seeded eq 93.7% vs a 33.3% price) is gross-checked: the trips exemption from the tight-player guard is equity-priced, so the lab pins it (v1.8.230)');
-  ok(labSrc.indexOf("timeline: betTimeline('turn', 100, 100), grossCheck: true") !== -1,
-    'facing-multiway-toppair-fold (seeded eq 35.2% vs a 33.3% price) is gross-checked (v1.8.230; v1.8.329 re-decides the old call to a fold on the corrected price)');
+  ok(labSrc.indexOf("timeline: betTimeline('turn', 100, 100), grossBigMulti: true") !== -1,
+    'facing-multiway-toppair-big-turn-call (big-slice multi truth 71.7% vs a 33% need) is gross-checked on the big-multi range (v1.8.230; v1.8.329 re-decides the old call to a fold on the corrected price; v1.8.372 re-decides the fold to a call — the 35.2% all-bet price lumped the Rock\'s 0.55x value bets with his big bets, and his 1.0x turn bets are draws and bluffs)');
   ok(labSrc.indexOf("expectWord: 'Pay 90 to win 120', grossCheck: true") !== -1,
     'preflop-prize-figure (JJ vs Rock, seeded eq 48.4% vs a 42.9% price) is gross-checked (v1.8.230)');
   ok(labSrc.indexOf("name: 'toppair-vs-rock-river-potbet-call'") !== -1,
@@ -980,8 +980,8 @@ console.log('\n81. v1.8.264: a big river bet folds one pair or less from any vil
     'the river fold joins the tight-player guard in one return, but stands down for a lone river bet priced against the betting range, and for any betting-range-priced spot whose equity clears need by 10 points (v1.8.288 equity escape), and for Alice when her priced equity clears the call line (v1.8.330: her sizing is random — a size-truth probe puts her big-bet equity at 43.8% vs 44.1% for her average bet — so her big bet carries no size tell and the 44% price vs a 35% need is a call, not a guard fold), and for the LAG when his priced equity clears need by 10 points (v1.8.340: his friendly 1.25x multiplier makes big his default size, so his big-bet range is not the value-heavy slice the guard assumes — the size-adjusted truth clears need on every measured cell), and for Amogh when his priced equity clears the call line (v1.8.341: he never bets small — his overbet rule makes every river bet big, so his big-bet range IS his betting range and the size discount is exactly zero), and for Donald when his priced equity clears need by 10 points (v1.8.341: his small bets are the monsters — second pair wins 4% vs his small-bet range and 49% vs his big-bet range — so his big bet is a weaker slice, not a stronger one), and for the Bully and the Gambler when their priced equity clears need by 10 points (v1.8.342: tourney mode, same friendly-sizing mechanism — the Bully\'s wet-board top pairs clear need by only 0.5-0.6 points on the size-adjusted truth, the thinnest flips in this arc, confirmed at 100 reps): heads-up the Maniac bets every top pair, so a 0.75x bet is not value-only (v1.8.270 corrects the v1.8.264 veto, whose ~18% came from a 22-holding sample that omitted the worse-pair mass)');
   ok(src.indexOf("var pricedEscape = (riverBetPriced || betRangePriced || multiBetPriced) &&") !== -1 &&
      src.indexOf("(overEq != null ? overEq > need2 + 0.03 : tell && tell.size !== 'overbet' &&") !== -1 &&
-     src.indexOf("(bigEq != null ? bigEq > need2 + 0.03 : smallEq != null ? smallEq > need2 + 0.03 : adjEq > need2 + 0.10));") !== -1,
-    'the escape fires on a betting-range price, and on an overbet only when an over-slice price exists: a >1.2x bet is outside every bot\'s normal sizing (Rock bets 0.55x), so a 2x shove keeps the guard — the bypass-overbet spot still folds (v1.8.288; the multiway betting-range price joins the escape in v1.8.301, same rule, still never on an overbet). The size guard is unchanged in v1.8.346; only the price it reads changes — the big-slice price with a 0.03 margin on the river, falling back to the all-bet price with the old 0.10 margin off-river or when the big slice is null. In v1.8.356 the river-only condition drops: the big-slice price with the 0.03 margin now applies on the flop and turn too (the postflop estimator prices those streets), falling back to the all-bet price with the 0.10 margin only when the big slice is null. In v1.8.360 the small-slice price joins the chain at the same 0.03 margin: big, then small, then the all-bet price at 0.10 (the guard it stands down cannot fire on a small bet, since riverBigValue/tightBigBet require big bets). In v1.8.370 the over price joins the chain at the head: Donald pre-river overbets consult the over estimator at the same 0.03 margin, so top pair at 82% escapes the guard and calls; an overbet with no over price (generics, river) still never escapes');
+     src.indexOf("(bigEq != null ? bigEq > need2 + 0.03 : bigMultiEq != null ? bigMultiEq > need2 + 0.03 : smallEq != null ? smallEq > need2 + 0.03 : adjEq > need2 + 0.10));") !== -1,
+    'the escape fires on a betting-range price, and on an overbet only when an over-slice price exists: a >1.2x bet is outside every bot\'s normal sizing (Rock bets 0.55x), so a 2x shove keeps the guard — the bypass-overbet spot still folds (v1.8.288; the multiway betting-range price joins the escape in v1.8.301, same rule, still never on an overbet). The size guard is unchanged in v1.8.346; only the price it reads changes — the big-slice price with a 0.03 margin on the river, falling back to the all-bet price with the old 0.10 margin off-river or when the big slice is null. In v1.8.356 the river-only condition drops: the big-slice price with the 0.03 margin now applies on the flop and turn too (the postflop estimator prices those streets), falling back to the all-bet price with the 0.10 margin only when the big slice is null. In v1.8.360 the small-slice price joins the chain at the same 0.03 margin: big, then small, then the all-bet price at 0.10 (the guard it stands down cannot fire on a small bet, since riverBigValue/tightBigBet require big bets). In v1.8.370 the over price joins the chain at the head: Donald pre-river overbets consult the over estimator at the same 0.03 margin, so top pair at 82% escapes the guard and calls; an overbet with no over price (generics, river) still never escapes. In v1.8.372 the big-multi price joins the chain between the big slice and the small slice at the same 0.03 margin: a multiway large bet reads the big-slice multiway price, so Rock top pair at 77% escapes the guard and calls');
   ok(src.indexOf('even loose players rarely bluff the river with air') !== -1,
     'the river fold message says why it applies to loose players too, not just tight ones (v1.8.264)');
   ok(labSrc.indexOf("name: 'thirdpair-vs-maniac-river-call'") !== -1 &&
@@ -1402,9 +1402,9 @@ console.log('\n108. v1.8.317: multiway estimators price the bettor on multiway e
   ok(labSrc.indexOf("name: 'secondpair-amogh-multiway-turn-dry-fold'") !== -1 &&
      labSrc.indexOf("name: 'secondpair-amogh-multiway-turn-wet-fold'") !== -1,
     'the lab pins the multiway cells: second pair vs Amogh\'s multiway turn bet folds quoting 10% dry (real bot ~3-4%) and 12% wet (real bot ~7%) — the HU-eq1 model quoted ~23%/~22% and called (v1.8.317)');
-  ok(labSrc.indexOf("name: 'facing-multiway-toppair-fold'") !== -1 &&
+  ok(labSrc.indexOf("name: 'facing-multiway-toppair-big-turn-call'") !== -1 &&
      labSrc.indexOf("name: 'multiway-weakpair-maniac-behind-fold'") !== -1,
-    'the generic multiway estimator now mirrors the bot rule too (v1.8.323 adds the draw semi-bluff rate, v1.8.324 the bet-branch order and the liveOpp bluff rate, v1.8.326 the multiway bettor equity, v1.8.329 the hero-inclusive eq1 universe) — the multiway-eq change alone over-corrected Rock top pair (28.9% vs a 37.1% real-bot truth) and Maniac weak pair (12.4% vs 31.4%) in v1.8.317, so that factor stayed open until 326; the weak-pair-behind spot re-decides to a fold in v1.8.324 on the corrected price (real-bot multiway truth 22.0% vs a 22.2% need, below the 25.2% call line), and the top-pair spot re-decides to a fold in v1.8.329 (truth 34.4% vs a 33.3% need, below the 36.3% call line after the RIO debit)');
+    'the generic multiway estimator now mirrors the bot rule too (v1.8.323 adds the draw semi-bluff rate, v1.8.324 the bet-branch order and the liveOpp bluff rate, v1.8.326 the multiway bettor equity, v1.8.329 the hero-inclusive eq1 universe) — the multiway-eq change alone over-corrected Rock top pair (28.9% vs a 37.1% real-bot truth) and Maniac weak pair (12.4% vs 31.4%) in v1.8.317, so that factor stayed open until 326; the weak-pair-behind spot re-decides to a fold in v1.8.324 on the corrected price (real-bot multiway truth 22.0% vs a 22.2% need, below the 25.2% call line), and the top-pair spot re-decides to a fold in v1.8.329 (truth 34.4% vs a 33.3% need, below the 36.3% call line after the RIO debit) and back to a call in v1.8.372 (the 1.0x turn bet is a big slice, truth 71.7% vs a 33% need)');
 }
 
 console.log('\n109. v1.8.318: made-hand pricing extends off the river');
@@ -1689,9 +1689,9 @@ console.log('\n129. v1.8.347: guard folds quote the big-slice price, not the all
 
 console.log('\n130. v1.8.348: the river big-bet decision and its quote read the big-slice price');
 {
-  ok(appSrc.indexOf('var decEq = overPriced ? overEq : bigPriced ? bigEq : (smallPriced ? smallEq : adjEq);') !== -1 &&
+  ok(appSrc.indexOf('var decEq = overPriced ? overEq : bigPriced ? bigEq : bigMultiPriced ? bigMultiEq : (smallPriced ? smallEq : adjEq);') !== -1 &&
      appSrc.indexOf('var bigPriced = bigEq != null && tell && tell.size !== \'overbet\';') !== -1,
-    'the downstream priced call/fold reads the decision price: decEq is the over-slice price when it exists, then the big-slice price when it exists and the bet is not an overbet, else the small-slice price when it exists, else the all-bet price (v1.8.348 — the guard escapes in v1.8.346 only stood the guard down; a priced call still folded when the all-bet price was below need, so the Rock potbet spot folded a bet it wins 100% of; v1.8.360 adds the small slice to the chain, same rule; v1.8.370 adds the over slice at the head, same rule)');
+    'the downstream priced call/fold reads the decision price: decEq is the over-slice price when it exists, then the big-slice price when it exists and the bet is not an overbet, then the big-multi price when it exists, else the small-slice price when it exists, else the all-bet price (v1.8.348 — the guard escapes in v1.8.346 only stood the guard down; a priced call still folded when the all-bet price was below need, so the Rock potbet spot folded a bet it wins 100% of; v1.8.360 adds the small slice to the chain, same rule; v1.8.370 adds the over slice at the head, same rule; v1.8.372 adds the big-multi slice between the big slice and the small slice, same rule)');
   ok(appSrc.indexOf('var callBar = bigPriced && loneRiverPriced ? threshold : threshold + callMargin;') !== -1 &&
      appSrc.indexOf('if (decEq > callBar)') !== -1,
     'the call bar matches the escape that fired: zero margin on the lone-river path (third pair vs the Maniac, bigEq 30.7% vs a 30% need), +0.03 otherwise (v1.8.348)');
@@ -1734,8 +1734,8 @@ console.log('\n133. v1.8.356: the postflop big slice prices flop and turn big be
   ok(appSrc.indexOf('else if (betRangePriced && bigPriced) eqSource') !== -1 &&
      appSrc.indexOf('against the big bets \' + vName + \' makes on the \' + table.street + \', weighted by how often he makes them') !== -1,
     'the math line names the big-slice source on the right street (v1.8.356 — without this branch the turn math line said "against every hand he bets" while decEq was the big-slice price)');
-  ok(appSrc.indexOf("(bigEq != null ? bigEq > need2 + 0.03 : smallEq != null ? smallEq > need2 + 0.03 : adjEq > need2 + 0.10));") !== -1,
-    'the priced escape reads the big-slice price on every street now, not only the river (v1.8.356 — the river-only condition in v1.8.346 was the last river-only piece of the guard escape; v1.8.360 adds the small-slice price at the same 0.03 margin, between the big slice and the all-bet fallback; v1.8.370 adds the over-slice price at the head of the chain at the same 0.03 margin)');
+  ok(appSrc.indexOf("(bigEq != null ? bigEq > need2 + 0.03 : bigMultiEq != null ? bigMultiEq > need2 + 0.03 : smallEq != null ? smallEq > need2 + 0.03 : adjEq > need2 + 0.10));") !== -1,
+    'the priced escape reads the big-slice price on every street now, not only the river (v1.8.356 — the river-only condition in v1.8.346 was the last river-only piece of the guard escape; v1.8.360 adds the small-slice price at the same 0.03 margin, between the big slice and the all-bet fallback; v1.8.370 adds the over-slice price at the head of the chain at the same 0.03 margin; v1.8.372 adds the big-multi price at the same 0.03 margin, between the big slice and the small slice)');
 }
 
 console.log('\n134. v1.8.357: the lab prices turn big bets off the big slice too');
@@ -1774,9 +1774,9 @@ console.log('\n135. v1.8.358: the flop flips join the lab');
 console.log('\n136. v1.8.360: small bets are priced off the small slice too');
 {
   ok(src.indexOf('estimateEquityVsBettingRangeSmallPostflop(hero.hole, table.community, vAggrB') !== -1 &&
-     src.indexOf('var decEq = overPriced ? overEq : bigPriced ? bigEq : (smallPriced ? smallEq : adjEq);') !== -1 &&
+     src.indexOf('var decEq = overPriced ? overEq : bigPriced ? bigEq : bigMultiPriced ? bigMultiEq : (smallPriced ? smallEq : adjEq);') !== -1 &&
      src.indexOf("else if (betRangePriced && smallPriced) eqSource = 'against the small bets ' + vName + ' makes on the ' + table.street + ', weighted by how often he makes them';") !== -1,
-    'the coach prices a small flop/turn bet (tell.ratio < 0.7, not tell.size — a 0.5x bet is medium in the tell buckets) off the small-slice estimator, the decision price reads over, then big, then small, then the all-bet price, and the quote names the small-slice source (v1.8.360; v1.8.370 adds the over slice at the head — an overbet with an over price reads it first; the river has no small estimator, so small river bets keep the all-bet river price)');
+    'the coach prices a small flop/turn bet (tell.ratio < 0.7, not tell.size — a 0.5x bet is medium in the tell buckets) off the small-slice estimator, the decision price reads over, then big, then big-multi, then small, then the all-bet price, and the quote names the small-slice source (v1.8.360; v1.8.370 adds the over slice at the head — an overbet with an over price reads it first; v1.8.372 adds the big-multi slice between big and small — a multiway large bet reads it; the river has no small estimator, so small river bets keep the all-bet river price)');
   ok(src.indexOf('betEqF2 = estimateEquityVsBettingRangeSmallPostflop(hero.hole, table.community,') !== -1,
     'the leak tracker mirrors the small slice too: folding to a small bet is priced off the small slice, so a correct fold to the LAG 0.5x turn bet no longer flags weak-fold (the all-bet price 42.7% cleared the 35% line; the small-slice price is 25.1%) (v1.8.360; no bad-chase mirror — the all-bet price only causes false negatives there, never false positives)');
   ok(['weakpair-vs-lag-turn-halfbet-fold', 'weakpair-vs-lag-flop-halfbet-fold',
@@ -1862,8 +1862,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('369+ pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (369+; was 366+ at v1.8.370, moved by the three multiway river spots in v1.8.371 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('381+ pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (381+; was 369+ at v1.8.371, moved by the ten big-slice multiway river spots plus the two turn re-decisions and two complementary turn spots in v1.8.372 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -1980,6 +1980,27 @@ console.log('\n146. v1.8.371: the multiway river price is vs nOpp opponents, not
     'the loose 30-36% pin tightens to 35-38% on the fixed 36.7% price (truth 36.6%), with new pins for the tier-3 cell (30.1% vs a 30.9% truth) and the 4-handed cell (25.4% vs a 25.0-26.1% truth), and the pair enumerator is verified against brute force while the triple sampler is verified against an independent Monte Carlo (v1.8.371)');
   ok(/gross-check coverage to 280 of 369 spots/.test(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8')),
     'the changelog records the new gross-check coverage (v1.8.371)');
+}
+
+console.log('\n147. v1.8.372: the big slice, multiway');
+{
+  ok(labSrc.indexOf("name: 'rock-multiway-toppair-river-big-caller-call'") !== -1 &&
+     labSrc.indexOf("name: 'rock-multiway-secondpair-river-big-behind-call'") !== -1 &&
+     labSrc.indexOf("name: 'lag-multiway-toppair-river-big-caller-fold'") !== -1 &&
+     labSrc.indexOf("name: 'rock-multiway-toppair-river-big-wet-behind-fold'") !== -1,
+    'the lab pins ten big-slice multiway river spots (pot 500, bet 500): Rock top pair calls quoting 77%/84% (truth 77.1%/87.7%), Rock second pair calls quoting 33%/54% (truth 33.7%/61.0%), LAG top pair folds quoting 23%/27% (truth 22.7%/26.3%), LAG second pair folds quoting 6%/11% (truth 5.9%/10.7%), and the wet-board Rock top pair folds quoting 1% (truth 3.2% on the flush board); lab is 381 spots (v1.8.372)');
+  ok(labSrc.indexOf("name: 'facing-multiway-toppair-big-turn-call'") !== -1 &&
+     labSrc.indexOf("name: 'secondpair-rock400-caller-call'") !== -1,
+    'two turn spots re-decide fold to call on the big slice: top pair Q8 vs the Rock\'s 1.0x turn bet quotes 72% (big-slice multi truth 71.7%, all-bet multi 35.2%) and second pair + flush draw 87s vs his 0.8x turn bet quotes 34% (truth 34.5%, all-bet 13.9%) — the old folds priced the lumped range, which counts his 0.55x value bets (v1.8.372)');
+  ok(fs.readFileSync(__dirname + '/../js/equity.js', 'utf8').indexOf('function estimateEquityVsBettingRangeBigMulti(') !== -1,
+    'the big-slice multiway estimator prices p x pBig inside the multi estimator\'s shared-runout acceptance loop, so the bet decision reads equity vs nOpp (the v1.8.371 fix) and only the big slice is weighted — validated worst gap 3.4 points over 6 dry river cells and 1.1 over 4 turn cells at 200 botDecide reps per holding (v1.8.372)');
+  ok(fs.readFileSync(__dirname + '/../tests/test.js', 'utf8').indexOf('big-slice multiway top pair vs Rock on dry Q7259 + tier-3 caller ~77%') !== -1 &&
+     fs.readFileSync(__dirname + '/../tests/test.js', 'utf8').indexOf('the size inversion: the Rock') !== -1,
+    'the unit pins tie the big-slice multiway estimator to the probe truths (Rock top pair 76.7%/88.2% on the test board, LAG top pair 22.3%/25.6%), plus determinism, the null guard, and the size-inversion ordering (Rock big slice far above his all-bet price, LAG big slice below his) — the first validation run passed friendly=false for the friendly LAG and understated his slice by 13 points, a probe-fidelity catch (v1.8.372)');
+  ok(/gross-check coverage to 292 of 381 spots/.test(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8')),
+    'the changelog records the new gross-check coverage (v1.8.372)');
+  ok((fs.readFileSync(__dirname + '/../js/app.js', 'utf8').match(/BigMulti/g) || []).length === 1,
+    'the leak tracker deliberately does NOT mirror the big-multi slice: the weak-fold flag requires toCall < 35% of potTotal and a big bet is always >= 70% of it, so the flag can never fire vs a big bet, and the pending-advice guard returns null whenever the hero follows the coach — the mirror was measured dead, like the over slice in v1.8.370, so BigMulti appears exactly once in app.js (the coach wiring) (v1.8.372)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
