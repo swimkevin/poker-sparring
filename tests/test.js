@@ -568,6 +568,49 @@ function hand(str) {
   ok(bmLagTop3 < multiLagTop3 - 0.05, 'the size inversion, other direction: the LAG\'s big slice (22%) sits below his all-bet multi price (35%) — his big bets are value-heavier than his average bet');
 })();
 
+// ---------- small-slice multiway estimator (v1.8.373) ----------
+// The multiway guard quoted the all-bet multi price (35%/40% vs an
+// 18%/22% need) to a 0.4x LAG river bet, while the small-slice multi
+// truth is 58%/67%: his small bets are mostly top pair and weaker
+// holdings he is trying to get cheap value from, not the monsters that
+// dominate his all-bet average. estimateEquityVsBettingRangeSmallMulti
+// prices p x (1 - pBig) inside the Multi estimator's shared-runout
+// acceptance loop. Validated (hidden_files/373-smallmulti-validate.log,
+// 200 botDecide reps/holding): worst gap 1.5 points over 8 dry cells.
+// The Rock's small slice is essentially his all-bet price (20%/22% vs
+// 20%/22%) — his small bets ARE his normal value bets, so the quote
+// barely moves; the LAG's moves 23-27 points. The friendly flag
+// matters here too: the LAG is friendly, and passing false understates
+// his small slice (the v1.8.371 lesson, re-learned on the big slice).
+(function () {
+  var q7259 = hand('Qd 7h 2s 5c 9h');
+  var rock = { ag: 0.2, bl: 0.02, fr: false };
+  var lag = { ag: 0.8, bl: 0.35, fr: true };
+  var smLagTop3 = EQ.estimateEquityVsBettingRangeSmallMulti(hand('Qh Ah'), q7259, lag.ag, lag.bl, lag.fr, [3]);
+  ok(smLagTop3 > 0.56 && smLagTop3 < 0.62, 'small-slice multiway top pair vs LAG on dry Q7259 + tier-3 caller ~59% (truth 57.6% for Qh Ah, all-bet multi 34.7% — the flagship fix: the quote moves 35% to 59%), got ' + smLagTop3.toFixed(3));
+  var smLagTop0 = EQ.estimateEquityVsBettingRangeSmallMulti(hand('Qh Ah'), q7259, lag.ag, lag.bl, lag.fr, [0]);
+  ok(smLagTop0 > 0.64 && smLagTop0 < 0.70, 'small-slice multiway top pair vs LAG on dry Q7259 + random behind ~67% (truth 67.2%), got ' + smLagTop0.toFixed(3));
+  var smLagSecond3 = EQ.estimateEquityVsBettingRangeSmallMulti(hand('7s As'), q7259, lag.ag, lag.bl, lag.fr, [3]);
+  ok(smLagSecond3 > 0.00 && smLagSecond3 < 0.03, 'small-slice multiway second pair vs LAG on dry Q7259 + tier-3 caller ~1% (truth 0.8%), got ' + smLagSecond3.toFixed(3));
+  var smLagSecond0 = EQ.estimateEquityVsBettingRangeSmallMulti(hand('7s As'), q7259, lag.ag, lag.bl, lag.fr, [0]);
+  ok(smLagSecond0 > 0.00 && smLagSecond0 < 0.04, 'small-slice multiway second pair vs LAG on dry Q7259 + random behind ~2% (truth 1.4%), got ' + smLagSecond0.toFixed(3));
+  var smRockTop3 = EQ.estimateEquityVsBettingRangeSmallMulti(hand('Qh Ah'), q7259, rock.ag, rock.bl, rock.fr, [3]);
+  ok(smRockTop3 > 0.17 && smRockTop3 < 0.23, 'small-slice multiway top pair vs Rock on dry Q7259 + tier-3 caller ~20% (truth 18.2% — his small slice is his all-bet price, the quote barely moves), got ' + smRockTop3.toFixed(3));
+  var smRockTop0 = EQ.estimateEquityVsBettingRangeSmallMulti(hand('Qh Ah'), q7259, rock.ag, rock.bl, rock.fr, [0]);
+  ok(smRockTop0 > 0.19 && smRockTop0 < 0.25, 'small-slice multiway top pair vs Rock on dry Q7259 + random behind ~22% (truth 22.1%), got ' + smRockTop0.toFixed(3));
+  var smRockSecond3 = EQ.estimateEquityVsBettingRangeSmallMulti(hand('7s As'), q7259, rock.ag, rock.bl, rock.fr, [3]);
+  ok(smRockSecond3 > 0.00 && smRockSecond3 < 0.02, 'small-slice multiway second pair vs Rock on dry Q7259 + tier-3 caller ~0% (truth 0.2%), got ' + smRockSecond3.toFixed(3));
+  var smRockSecond0 = EQ.estimateEquityVsBettingRangeSmallMulti(hand('7s As'), q7259, rock.ag, rock.bl, rock.fr, [0]);
+  ok(smRockSecond0 > 0.00 && smRockSecond0 < 0.02, 'small-slice multiway second pair vs Rock on dry Q7259 + random behind ~1% (truth 0.4%), got ' + smRockSecond0.toFixed(3));
+  var smLagTop3b = EQ.estimateEquityVsBettingRangeSmallMulti(hand('Qh Ah'), q7259, lag.ag, lag.bl, lag.fr, [3]);
+  ok(smLagTop3 === smLagTop3b, 'small-slice multiway estimator is deterministic per hand');
+  ok(EQ.estimateEquityVsBettingRangeSmallMulti(null, q7259, lag.ag, lag.bl, lag.fr, [3]) === null, 'small-slice multiway estimator returns null without a hero hand');
+  var multiLagTop3 = EQ.estimateEquityVsBettingRangeMulti(hand('Qh Ah'), q7259, lag.ag, lag.bl, [3]);
+  var multiRockTop3 = EQ.estimateEquityVsBettingRangeMulti(hand('Qh Ah'), q7259, rock.ag, rock.bl, [3]);
+  ok(smLagTop3 > multiLagTop3 + 0.15, 'the size inversion, small side: the LAG\'s small slice (59%) sits far above his all-bet multi price (35%) — his small bets are value-heavy on weak holdings');
+  ok(Math.abs(smRockTop3 - multiRockTop3) < 0.03, 'the Rock\'s small slice (~20%) is his all-bet price (~20%): his small bets are his normal value bets, so slicing changes nothing here');
+})();
+
 // ---------- monster-pass single source of truth (v1.8.367) ----------
 // The bot's neverRaise gate (bots.js botDecide) lets a monster through
 // at a hardcoded 0.7 while equity.js names the same number

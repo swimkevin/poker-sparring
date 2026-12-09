@@ -157,8 +157,8 @@ setTimeout(function () {
   ok(fdMw.advice === 'call', 'dilution multiway calls under the true shared-runout sim (got ' + fdMw.advice + ', v1.8.148)');
   ok(strip(fdMw.html).indexOf('beating everyone still in') !== -1,
     'dilution multiway message says everyone still in must lose (v1.8.141)');
-  ok(strip(fdMw.html).indexOf('24,000×') !== -1,
-    'dilution multiway message names the 24,000-sample multi sim (v1.8.148, 500 sims v1.8.183, 5,000 sims v1.8.294, 24,000 accepted samples v1.8.301: the multiway price is now the betting-range sim, not the 5,000-sample tier sim)');
+  ok(strip(fdMw.html).indexOf('small bets') !== -1,
+    'dilution multiway message names the small slice (v1.8.373: the 0.4x bet is small, so the price is now the small slice of the shared-runout betting-range sim, not the lumped 24,000-sample multi sim — the sim is still the shared-runout one, "beating everyone still in")');
   var weakPair = [{ r: 2, s: 1 }, { r: 13, s: 0 }];
   var fdMwFold = setupFacing('lag', weakPair, [{ r: 12, s: 2 }, { r: 7, s: 1 }, { r: 2, s: 0 }, { r: 5, s: 3 }], 4, 500, 400);
   console.log('  dilution multiway weak-pair says: ' + strip(fdMwFold.html).slice(0, 200));
@@ -204,7 +204,18 @@ setTimeout(function () {
   // At 200 the price is 22% and the call clears it by ~8 points.
   var pairedDrawControl = setupFacing('rock', nutDraw, unpairedDrawBoard, 4, 500, 200);
   console.log('  paired-draw control says: ' + strip(pairedDrawControl.html).slice(0, 200));
-  ok(pairedDrawControl.advice === 'call', 'same nut draw on an unpaired board still calls (got ' + pairedDrawControl.advice + ', v1.8.152)');
+  // Re-decided to a fold in v1.8.373: the 0.4x bet is small, so the coach
+  // now quotes the small-slice multiway price — raw 24.9% (small-slice
+  // truth 25.7%, hidden_files/373-nutdraw-small-truth.log) against a
+  // 22.2% need, but the 5-point draw realization discount takes it to
+  // 19.9%, a fold. The old call quoted the multiway all-bet price, which
+  // never carried the discount (and added ~10 points of implied-odds
+  // credit on top): every other draw price in the coach — heads-up and
+  // both slices — carries the discount since v1.8.356, so the multiway
+  // small-bet quote now matches them. The raw edge was only +3.5 points
+  // to begin with, and the v1.8.182 "~8 points" clearance was under the
+  // old estimator (raw ~30%); the corrected raw is 25.7%.
+  ok(pairedDrawControl.advice === 'fold', 'same nut draw on an unpaired board now folds (got ' + pairedDrawControl.advice + ', v1.8.152 re-decided v1.8.373: realized 19.9% vs a 22.2% need)');
   var airCapControl = setupFacing('lag', airTop, dryBoard, 2, 500, 50);
   console.log('  air-cap control says: ' + strip(airCapControl.html).slice(0, 200));
   ok(airCapControl.advice === 'call', 'same air spot vs a bluffer still calls (got ' + airCapControl.advice + ', v1.8.150)');

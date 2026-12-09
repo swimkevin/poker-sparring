@@ -549,33 +549,33 @@ setTimeout(function () {
       [{ t: 'action', street: 'flop', player: 2, action: 'call', bet: 200, pot: 900 }]);
     var multiWeakFlopCaller = postflopVerdict([{ r: 2, s: 3 }, { r: 14, s: 3 }], 'rohan', 'flop', 200, 500,
       q72, 2000, 2000, multiFlopBetCaller, 3, 0, 0, 200);
-    ok(multiWeakFlopCaller.advice === 'call', 'weak pair calls Rohan\'s multiway flop bet with a tier-3 caller ahead — the gated multi price reads 24% vs an 18% need (ungated 18% folded it) (v1.8.366) (got ' + multiWeakFlopCaller.advice + ')');
-    ok(stripAdvice(multiWeakFlopCaller.html).indexOf('You win about 24%') !== -1, 'multiway weak-pair flop call quotes the 24% gated multi price (got: ' + stripAdvice(multiWeakFlopCaller.html) + ')');
+    ok(multiWeakFlopCaller.advice === 'call', 'weak pair calls Rohan\'s multiway flop bet with a tier-3 caller ahead — the gated small-slice multi price reads 23% vs an 18% need (v1.8.373 re-bases 24% to 23%: the bet is 0.4x, so the coach now quotes the small slice) (v1.8.366) (got ' + multiWeakFlopCaller.advice + ')');
+    ok(stripAdvice(multiWeakFlopCaller.html).indexOf('You win about 23%') !== -1, 'multiway weak-pair flop call quotes the 23% gated small-slice multi price (got: ' + stripAdvice(multiWeakFlopCaller.html) + ')');
     var multiTurnBet = [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 200, pot: 700 }];
     var multiTurnBetCaller = multiTurnBet.concat(
       [{ t: 'action', street: 'turn', player: 2, action: 'call', bet: 200, pot: 900 }]);
     var multiSecondTurnCaller = postflopVerdict([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'rohan', 'turn', 200, 500,
       q725, 2000, 2000, multiTurnBetCaller, 3, 0, 0, 200);
-    ok(multiSecondTurnCaller.advice === 'call', 'second pair calls Rohan\'s multiway turn bet with a tier-3 caller ahead — the gated multi price reads 29% vs an 18% need (ungated 16% folded it) (v1.8.366) (got ' + multiSecondTurnCaller.advice + ')');
-    ok(stripAdvice(multiSecondTurnCaller.html).indexOf('You win about 29%') !== -1, 'multiway second-pair turn call quotes the 29% gated multi price (got: ' + stripAdvice(multiSecondTurnCaller.html) + ')');
+    ok(multiSecondTurnCaller.advice === 'call', 'second pair calls Rohan\'s multiway turn bet with a tier-3 caller ahead — the gated small-slice multi price reads 27% vs an 18% need (v1.8.373 re-bases 29% to 27%: the bet is 0.4x, so the coach now quotes the small slice) (v1.8.366) (got ' + multiSecondTurnCaller.advice + ')');
+    ok(stripAdvice(multiSecondTurnCaller.html).indexOf('You win about 27%') !== -1, 'multiway second-pair turn call quotes the 27% gated small-slice multi price (got: ' + stripAdvice(multiSecondTurnCaller.html) + ')');
     var multiRiverBetCaller = [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 200, pot: 700 },
       { t: 'action', street: 'river', player: 2, action: 'call', bet: 200, pot: 900 }];
     var multiSecondRiverCaller = postflopVerdict([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'rohan', 'river', 200, 500,
       q7259, 2000, 2000, multiRiverBetCaller, 3, 0, 0, 200);
-    ok(multiSecondRiverCaller.advice === 'call', 'second pair calls Rohan\'s multiway river bet with a tier-3 caller ahead — the gated multi price reads 22% vs an 18% need (ungated 15% folded it; v1.8.371 re-bases 23% to 22% — the river branch now prices holdings on equity vs two opponents, truth 22.1%) (v1.8.366) (got ' + multiSecondRiverCaller.advice + ')');
-    ok(stripAdvice(multiSecondRiverCaller.html).indexOf('You win about 22%') !== -1, 'multiway second-pair river call quotes the 22% gated multi price (got: ' + stripAdvice(multiSecondRiverCaller.html) + ')');
+    ok(multiSecondRiverCaller.advice === 'fold', 'second pair now folds Rohan\'s multiway river bet with a tier-3 caller ahead — the gated small-slice multi price reads 20% vs an 18% need (v1.8.373 re-bases 22% to 20%: the bet is 0.4x, so the coach now quotes the small slice; the small-slice truth is 20.0% against an 18.2% need, so this is a deliberate-margin fold of a +1.8-point EV call, same class as the v1.8.364 air cell — the old 22% was the all-bet price, whose truth is 22.1%) (v1.8.366) (got ' + multiSecondRiverCaller.advice + ')');
+    ok(stripAdvice(multiSecondRiverCaller.html).indexOf('You win about 20%') !== -1, 'multiway second-pair river fold quotes the 20% gated small-slice multi price (got: ' + stripAdvice(multiSecondRiverCaller.html) + ')');
     var multiWeakTurnBehind = postflopVerdict([{ r: 2, s: 3 }, { r: 14, s: 3 }], 'rohan', 'turn', 200, 500,
       q725, 2000, 2000, multiTurnBet, 3);
-    ok(multiWeakTurnBehind.advice === 'call', 'weak pair calls Rohan\'s multiway turn bet with a random hand behind — the gated multi price reads 33% vs a 25% bar (ungated 17% folded it) (v1.8.366) (got ' + multiWeakTurnBehind.advice + ')');
-    ok(stripAdvice(multiWeakTurnBehind.html).indexOf('You win about 33%') !== -1, 'multiway weak-pair turn call quotes the 33% gated multi price (got: ' + stripAdvice(multiWeakTurnBehind.html) + ')');
+    ok(multiWeakTurnBehind.advice === 'call', 'weak pair calls Rohan\'s multiway turn bet with a random hand behind — the gated small-slice multi price reads 32% vs a 25% bar (v1.8.373 re-bases 33% to 32%: the bet is 0.4x, so the coach now quotes the small slice) (v1.8.366) (got ' + multiWeakTurnBehind.advice + ')');
+    ok(stripAdvice(multiWeakTurnBehind.html).indexOf('You win about 32%') !== -1, 'multiway weak-pair turn call quotes the 32% gated small-slice multi price (got: ' + stripAdvice(multiWeakTurnBehind.html) + ')');
     // Knife-edge control: ace-high folds at 22% vs a 25% bar — the
     // truth is 22.3% against a 22.2% need, a 0.1-point +EV call the
     // deliberate 3-point margin folds, same class as the 9sTs dry-turn
     // air cell (v1.8.364). Recorded, not carved out.
     var multiAirFlopBehind = postflopVerdict([{ r: 9, s: 0 }, { r: 10, s: 0 }], 'rohan', 'flop', 200, 500,
       q72, 2000, 2000, multiFlopBet, 3);
-    ok(multiAirFlopBehind.advice === 'fold', 'ace-high still folds Rohan\'s multiway flop bet with a random hand behind — the gated multi price reads 22% vs a 25% bar (truth 22.3% vs 22.2% need: a 0.1-point +EV call the margin folds) (v1.8.366) (got ' + multiAirFlopBehind.advice + ')');
-    ok(stripAdvice(multiAirFlopBehind.html).indexOf('You win about 22%') !== -1, 'multiway ace-high flop fold quotes the 22% gated multi price (got: ' + stripAdvice(multiAirFlopBehind.html) + ')');
+    ok(multiAirFlopBehind.advice === 'fold', 'ace-high still folds Rohan\'s multiway flop bet with a random hand behind — the gated small-slice multi price reads 21% vs a 25% bar (v1.8.373 re-bases 22% to 21%: the bet is 0.4x, so the coach now quotes the small slice; truth 22.3% vs 22.2% need: a 0.1-point +EV call the margin folds) (v1.8.366) (got ' + multiAirFlopBehind.advice + ')');
+    ok(stripAdvice(multiAirFlopBehind.html).indexOf('You win about 21%') !== -1, 'multiway ace-high flop fold quotes the 21% gated small-slice multi price (got: ' + stripAdvice(multiAirFlopBehind.html) + ')');
 
     // The wet-river top-pair residual closes in v1.8.371: the multiway
     // river branch priced holdings on equity vs one opponent while the
@@ -587,12 +587,12 @@ setTimeout(function () {
     var multiRiverBet = [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 200, pot: 700 }];
     var multiTopWetRiverCaller = postflopVerdict([{ r: 12, s: 2 }, { r: 14, s: 1 }], 'rohan', 'river', 200, 500,
       qj759top, 2000, 2000, multiRiverBetCaller, 3, 0, 0, 200);
-    ok(multiTopWetRiverCaller.advice === 'call', 'top pair calls Rohan\'s multiway wet-river bet with a tier-3 caller ahead — the eq2 multi price reads 30% vs an 18% need (the old eq1 price read 27% against a 30.9% truth) (v1.8.371) (got ' + multiTopWetRiverCaller.advice + ')');
-    ok(stripAdvice(multiTopWetRiverCaller.html).indexOf('You win about 30%') !== -1, 'multiway top-pair wet-river call quotes the 30% eq2 multi price (got: ' + stripAdvice(multiTopWetRiverCaller.html) + ')');
+    ok(multiTopWetRiverCaller.advice === 'call', 'top pair calls Rohan\'s multiway wet-river bet with a tier-3 caller ahead — the eq2 small-slice multi price reads 29% vs an 18% need (v1.8.373 re-bases 30% to 29%: the bet is 0.4x, so the coach now quotes the small slice; the old eq1 price read 27% against a 30.9% truth) (v1.8.371) (got ' + multiTopWetRiverCaller.advice + ')');
+    ok(stripAdvice(multiTopWetRiverCaller.html).indexOf('You win about 29%') !== -1, 'multiway top-pair wet-river call quotes the 29% eq2 small-slice multi price (got: ' + stripAdvice(multiTopWetRiverCaller.html) + ')');
     var multiTopWetRiverBehind = postflopVerdict([{ r: 12, s: 2 }, { r: 14, s: 1 }], 'rohan', 'river', 200, 500,
       qj759top, 2000, 2000, multiRiverBet, 3);
-    ok(multiTopWetRiverBehind.advice === 'call', 'top pair calls Rohan\'s multiway wet-river bet with a random hand behind — the eq2 multi price reads 37% vs a 22% need (the old eq1 price read 33% against a 36.6% truth) (v1.8.371) (got ' + multiTopWetRiverBehind.advice + ')');
-    ok(stripAdvice(multiTopWetRiverBehind.html).indexOf('You win about 37%') !== -1, 'multiway top-pair wet-river call quotes the 37% eq2 multi price (got: ' + stripAdvice(multiTopWetRiverBehind.html) + ')');
+    ok(multiTopWetRiverBehind.advice === 'call', 'top pair calls Rohan\'s multiway wet-river bet with a random hand behind — the eq2 small-slice multi price reads 35% vs a 22% need (v1.8.373 re-bases 37% to 35%: the bet is 0.4x, so the coach now quotes the small slice; the old eq1 price read 33% against a 36.6% truth) (v1.8.371) (got ' + multiTopWetRiverBehind.advice + ')');
+    ok(stripAdvice(multiTopWetRiverBehind.html).indexOf('You win about 35%') !== -1, 'multiway top-pair wet-river call quotes the 35% eq2 small-slice multi price (got: ' + stripAdvice(multiTopWetRiverBehind.html) + ')');
 
     // The big slice, multiway (v1.8.372): the guard folded top pair to a
     // 1.0x Rock river bet quoting the all-bet multi price (20%/22% vs a
@@ -610,7 +610,7 @@ setTimeout(function () {
     ok(bigRockTopCaller.advice === 'call', 'top pair calls the Rock\'s multiway 1.0x river bet with a tier-3 caller ahead — the big-slice multi price reads 77% vs a 25% need (truth 77.1%; the all-bet multi 20% folded it) (v1.8.372) (got ' + bigRockTopCaller.advice + ')');
     ok(stripAdvice(bigRockTopCaller.html).indexOf('You win about 77%') !== -1, 'multiway top-pair Rock big-bet call quotes the 77% big-slice multi price (got: ' + stripAdvice(bigRockTopCaller.html) + ')');
     var bigRockTopBehind = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 1 }], 'rock', 'river', 500, 500,
-      q7259, 2000, 2000, bigRiverBet, 3, 0, 0, 500);
+      q7259, 2000, 2000, bigRiverBet, 3, 0, 0, 0);
     ok(bigRockTopBehind.advice === 'call', 'top pair calls the Rock\'s multiway 1.0x river bet with a random hand behind — the big-slice multi price reads 84% vs a 33% need (truth 87.7%) (v1.8.372) (got ' + bigRockTopBehind.advice + ')');
     ok(stripAdvice(bigRockTopBehind.html).indexOf('You win about 84%') !== -1, 'multiway top-pair Rock big-bet call quotes the 84% big-slice multi price (got: ' + stripAdvice(bigRockTopBehind.html) + ')');
     var bigRockSecondCaller = postflopVerdict([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'rock', 'river', 500, 500,
@@ -618,7 +618,7 @@ setTimeout(function () {
     ok(bigRockSecondCaller.advice === 'call', 'second pair calls the Rock\'s multiway 1.0x river bet with a tier-3 caller ahead — the big-slice multi price reads 33% vs a 25% need (truth 33.7%; the all-bet multi 0.3% folded it) (v1.8.372) (got ' + bigRockSecondCaller.advice + ')');
     ok(stripAdvice(bigRockSecondCaller.html).indexOf('You win about 33%') !== -1, 'multiway second-pair Rock big-bet call quotes the 33% big-slice multi price (got: ' + stripAdvice(bigRockSecondCaller.html) + ')');
     var bigRockSecondBehind = postflopVerdict([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'rock', 'river', 500, 500,
-      q7259, 2000, 2000, bigRiverBet, 3, 0, 0, 500);
+      q7259, 2000, 2000, bigRiverBet, 3, 0, 0, 0);
     ok(bigRockSecondBehind.advice === 'call', 'second pair calls the Rock\'s multiway 1.0x river bet with a random hand behind — the big-slice multi price reads 54% vs a 33% need (truth 61.0%) (v1.8.372) (got ' + bigRockSecondBehind.advice + ')');
     ok(stripAdvice(bigRockSecondBehind.html).indexOf('You win about 54%') !== -1, 'multiway second-pair Rock big-bet call quotes the 54% big-slice multi price (got: ' + stripAdvice(bigRockSecondBehind.html) + ')');
     var bigLagTopCaller = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 1 }], 'lag', 'river', 500, 500,
@@ -626,7 +626,7 @@ setTimeout(function () {
     ok(bigLagTopCaller.advice === 'fold', 'top pair still folds the LAG\'s multiway 1.0x river bet with a tier-3 caller ahead — the big-slice multi price reads 23% vs a 25% need (truth 22.7%; the guard now quotes the big slice, not the 35% all-bet price) (v1.8.372) (got ' + bigLagTopCaller.advice + ')');
     ok(stripAdvice(bigLagTopCaller.html).indexOf('You win about 23%') !== -1, 'multiway top-pair LAG big-bet fold quotes the 23% big-slice multi price (got: ' + stripAdvice(bigLagTopCaller.html) + ')');
     var bigLagTopBehind = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 1 }], 'lag', 'river', 500, 500,
-      q7259, 2000, 2000, bigRiverBet, 3, 0, 0, 500);
+      q7259, 2000, 2000, bigRiverBet, 3, 0, 0, 0);
     ok(bigLagTopBehind.advice === 'fold', 'top pair still folds the LAG\'s multiway 1.0x river bet with a random hand behind — the big-slice multi price reads 27% vs a 33% need (truth 26.3%) (v1.8.372) (got ' + bigLagTopBehind.advice + ')');
     ok(stripAdvice(bigLagTopBehind.html).indexOf('You win about 27%') !== -1, 'multiway top-pair LAG big-bet fold quotes the 27% big-slice multi price (got: ' + stripAdvice(bigLagTopBehind.html) + ')');
     var bigLagSecondCaller = postflopVerdict([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'lag', 'river', 500, 500,
@@ -634,9 +634,54 @@ setTimeout(function () {
     ok(bigLagSecondCaller.advice === 'fold', 'second pair still folds the LAG\'s multiway 1.0x river bet with a tier-3 caller ahead — the big-slice multi price reads 6% vs a 25% need (truth 5.9%) (v1.8.372) (got ' + bigLagSecondCaller.advice + ')');
     ok(stripAdvice(bigLagSecondCaller.html).indexOf('You win about 6%') !== -1, 'multiway second-pair LAG big-bet fold quotes the 6% big-slice multi price (got: ' + stripAdvice(bigLagSecondCaller.html) + ')');
     var bigLagSecondBehind = postflopVerdict([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'lag', 'river', 500, 500,
-      q7259, 2000, 2000, bigRiverBet, 3, 0, 0, 500);
+      q7259, 2000, 2000, bigRiverBet, 3, 0, 0, 0);
     ok(bigLagSecondBehind.advice === 'fold', 'second pair still folds the LAG\'s multiway 1.0x river bet with a random hand behind — the big-slice multi price reads 11% vs a 33% need (truth 10.7%) (v1.8.372) (got ' + bigLagSecondBehind.advice + ')');
     ok(stripAdvice(bigLagSecondBehind.html).indexOf('You win about 11%') !== -1, 'multiway second-pair LAG big-bet fold quotes the 11% big-slice multi price (got: ' + stripAdvice(bigLagSecondBehind.html) + ')');
+
+    // The small slice, multiway (v1.8.373): the guard quoted the all-bet
+    // multi price (35%/40% vs an 18%/22% need) to a 0.4x LAG river bet,
+    // while the small-slice multi truth is 58%/67% — his small bets are
+    // mostly top pair and weaker holdings trying to get cheap value, not
+    // the monsters that dominate his all-bet average. The new small-slice
+    // multiway estimator prices p x (1 - pBig) on shared runouts: the LAG
+    // top-pair cells now call quoting 59%/67%, and the Rock cells still
+    // fold — his small slice IS his all-bet price (20%/22%). Pot 500,
+    // bet 200.
+    var smallRiverBet = [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 200, pot: 700 }];
+    var smallRiverBetCaller = smallRiverBet.concat(
+      [{ t: 'action', street: 'river', player: 2, action: 'call', bet: 200, pot: 900 }]);
+    var smallLagTopCaller = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 1 }], 'lag', 'river', 200, 500,
+      q7259, 2000, 2000, smallRiverBetCaller, 3, 0, 0, 200);
+    ok(smallLagTopCaller.advice === 'call', 'top pair calls the LAG\'s multiway 0.4x river bet with a tier-3 caller ahead — the small-slice multi price reads 59% vs an 18% need (truth 57.6%; the all-bet multi 35% quoted a much worse price) (v1.8.373) (got ' + smallLagTopCaller.advice + ')');
+    ok(stripAdvice(smallLagTopCaller.html).indexOf('You win about 59%') !== -1, 'multiway top-pair LAG small-bet call quotes the 59% small-slice multi price (got: ' + stripAdvice(smallLagTopCaller.html) + ')');
+    var smallLagTopBehind = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 1 }], 'lag', 'river', 200, 500,
+      q7259, 2000, 2000, smallRiverBet, 3, 0, 0, 0);
+    ok(smallLagTopBehind.advice === 'call', 'top pair calls the LAG\'s multiway 0.4x river bet with a random hand behind — the small-slice multi price reads 67% vs a 22% need (truth 67.2%) (v1.8.373) (got ' + smallLagTopBehind.advice + ')');
+    ok(stripAdvice(smallLagTopBehind.html).indexOf('You win about 67%') !== -1, 'multiway top-pair LAG small-bet call quotes the 67% small-slice multi price (got: ' + stripAdvice(smallLagTopBehind.html) + ')');
+    var smallLagSecondCaller = postflopVerdict([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'lag', 'river', 200, 500,
+      q7259, 2000, 2000, smallRiverBetCaller, 3, 0, 0, 200);
+    ok(smallLagSecondCaller.advice === 'fold', 'second pair still folds the LAG\'s multiway 0.4x river bet with a tier-3 caller ahead — the small-slice multi price reads 1% vs an 18% need (truth 0.8%) (v1.8.373) (got ' + smallLagSecondCaller.advice + ')');
+    ok(stripAdvice(smallLagSecondCaller.html).indexOf('You win about 1%') !== -1, 'multiway second-pair LAG small-bet fold quotes the 1% small-slice multi price (got: ' + stripAdvice(smallLagSecondCaller.html) + ')');
+    var smallLagSecondBehind = postflopVerdict([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'lag', 'river', 200, 500,
+      q7259, 2000, 2000, smallRiverBet, 3, 0, 0, 0);
+    ok(smallLagSecondBehind.advice === 'fold', 'second pair still folds the LAG\'s multiway 0.4x river bet with a random hand behind — the small-slice multi price reads 2% vs a 22% need (truth 1.4%) (v1.8.373) (got ' + smallLagSecondBehind.advice + ')');
+    ok(stripAdvice(smallLagSecondBehind.html).indexOf('You win about 2%') !== -1, 'multiway second-pair LAG small-bet fold quotes the 2% small-slice multi price (got: ' + stripAdvice(smallLagSecondBehind.html) + ')');
+    var smallRockTopCaller = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 1 }], 'rock', 'river', 200, 500,
+      q7259, 2000, 2000, smallRiverBetCaller, 3, 0, 0, 200);
+    ok(smallRockTopCaller.advice === 'fold', 'top pair still folds the Rock\'s multiway 0.4x river bet with a tier-3 caller ahead — the small-slice multi price reads 20% vs an 18% need (truth 18.2%: a 1.4-point +EV call the 0.03 margin folds — the callBar would call it, the pricedEscape margin does not) (v1.8.373) (got ' + smallRockTopCaller.advice + ')');
+    ok(stripAdvice(smallRockTopCaller.html).indexOf('You win about 20%') !== -1, 'multiway top-pair Rock small-bet fold quotes the 20% small-slice multi price (got: ' + stripAdvice(smallRockTopCaller.html) + ')');
+    var smallRockTopBehind = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 1 }], 'rock', 'river', 200, 500,
+      q7259, 2000, 2000, smallRiverBet, 3, 0, 0, 0);
+    ok(smallRockTopBehind.advice === 'fold', 'top pair still folds the Rock\'s multiway 0.4x river bet with a random hand behind — the small-slice multi price reads 22% vs a 22% need (truth 22.1%: 0.1 points below the need, so even the margin is not what folds it) (v1.8.373) (got ' + smallRockTopBehind.advice + ')');
+    ok(stripAdvice(smallRockTopBehind.html).indexOf('You win about 22%') !== -1, 'multiway top-pair Rock small-bet fold quotes the 22% small-slice multi price (got: ' + stripAdvice(smallRockTopBehind.html) + ')');
+    var smallRockSecondCaller = postflopVerdict([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'rock', 'river', 200, 500,
+      q7259, 2000, 2000, smallRiverBetCaller, 3, 0, 0, 200);
+    ok(smallRockSecondCaller.advice === 'fold', 'second pair still folds the Rock\'s multiway 0.4x river bet with a tier-3 caller ahead — the small-slice multi price reads 0% vs an 18% need (truth 0.2%) (v1.8.373) (got ' + smallRockSecondCaller.advice + ')');
+    ok(stripAdvice(smallRockSecondCaller.html).indexOf('You win about 0%') !== -1, 'multiway second-pair Rock small-bet fold quotes the 0% small-slice multi price (got: ' + stripAdvice(smallRockSecondCaller.html) + ')');
+    var smallRockSecondBehind = postflopVerdict([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'rock', 'river', 200, 500,
+      q7259, 2000, 2000, smallRiverBet, 3, 0, 0, 0);
+    ok(smallRockSecondBehind.advice === 'fold', 'second pair still folds the Rock\'s multiway 0.4x river bet with a random hand behind — the small-slice multi price reads 0% vs a 22% need (truth 0.4%) (v1.8.373) (got ' + smallRockSecondBehind.advice + ')');
+    ok(stripAdvice(smallRockSecondBehind.html).indexOf('You win about 0%') !== -1, 'multiway second-pair Rock small-bet fold quotes the 0% small-slice multi price (got: ' + stripAdvice(smallRockSecondBehind.html) + ')');
 
     // Donald's custom price is size-split too (v1.8.368): his small bets
     // are mostly monsters and weak made hands that could not bet big,
@@ -1970,8 +2015,8 @@ setTimeout(function () {
         'weak pair vs the Maniac\'s turn bet multiway folds quoting 19-25% (estimator 22%, truth 23.1%; v1.8.324: the old 31% call was the p=1 quote — the corrected price is below the 25% call line)');
       var topMultiRock = postflopVerdict([{ r: 12, s: 0 }, { r: 8, s: 1 }], 'rock', 'turn', 200, 500, Q725, 2000, 2000,
         [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 200, pot: 700 }], 3);
-      ok(topMultiRock.advice === 'call' && quotedEq(topMultiRock) >= 35 && quotedEq(topMultiRock) <= 38,
-        'top pair vs the Rock\'s turn bet multiway quotes 35-38% (estimator 37%, truth 34.4% — the v1.8.326 fix prices the bettor on multiway equity vs min(3, liveOpp) opponents, moving the quote 39% -> 37%, and v1.8.329 moves it 38% -> 37% on the hero-inclusive eq1 universe; the residual 2.2 points is within-class composition, same shape as the 772 cell; v1.8.324: the old 57% was the p=1 quote)');
+      ok(topMultiRock.advice === 'call' && quotedEq(topMultiRock) >= 32 && quotedEq(topMultiRock) <= 38,
+        'top pair vs the Rock\'s turn bet multiway quotes 32-38% (estimator 33%, small-slice truth ~33-34% — v1.8.373 re-bases 37% to 33%: the turn bet is 0.4x, so the coach now quotes the small slice instead of the all-bet multi price (35.2%); the v1.8.326 fix prices the bettor on multiway equity vs min(3, liveOpp) opponents, moving the quote 39% -> 37%, and v1.8.329 moves it 38% -> 37% on the hero-inclusive eq1 universe; the residual 2.2 points is within-class composition, same shape as the 772 cell; v1.8.324: the old 57% was the p=1 quote)');
       var secondRiverRockMulti = postflopVerdict([{ r: 8, s: 0 }, { r: 7, s: 0 }], 'rock', 'river', 300, 800, Q7259, 2000, 2000,
         [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 300, pot: 800 },
          { t: 'action', street: 'river', player: 2, action: 'call', bet: 300, pot: 1100 }], 3);
