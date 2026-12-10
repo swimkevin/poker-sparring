@@ -991,9 +991,9 @@ console.log('\n81. v1.8.264: a big river bet folds one pair or less from any vil
 
 console.log('\n82. v1.8.265: air is priced vs the made hands he bets, on every street');
 {
-  ok(src.indexOf('adjEq = Math.max(0, Math.min(1, eqMade + huDrawNet - drawRealizationDiscount(hc)));') !== -1 &&
+  ok(src.indexOf('adjEq = Math.max(0, Math.min(1, eqMade + huDrawNet));') !== -1 &&
      src.indexOf('a betting range is mostly made hands, not bluffs') !== -1,
-    'air is priced vs the made range alone on every street: the Maniac bets air 9.1%/3.2%/1.9% (flop/turn/river) and the LAG 4.7%/1.5%/1.4%, while the old bluff-rate blend priced ace-high at 35-55% against true 2-15% (v1.8.265; v1.8.378: huDrawNet is 0 for air, so the air price is unchanged by the draw-credit unification)');
+    'air is priced vs the made range alone on every street: the Maniac bets air 9.1%/3.2%/1.9% (flop/turn/river) and the LAG 4.7%/1.5%/1.4%, while the old bluff-rate blend priced ace-high at 35-55% against true 2-15% (v1.8.265; v1.8.378: huDrawNet is 0 for air, so the air price is unchanged by the draw-credit unification; v1.8.379: the all-bet draw price drops the realization discount, so adjEq is the raw + huDrawNet)');
   ok(src.indexOf("bluffy > 0.5 && hc !== 'air' && !madePriced") !== -1,
     'air and weak pair are excluded from the bluffy marginal call: their equity is already priced against the betting range, so the bluff credit would double-count (v1.8.265, v1.8.266)');
   ok(labSrc.indexOf("name: 'air-vs-maniac-river-fold'") !== -1 &&
@@ -1080,8 +1080,8 @@ console.log('\n87. v1.8.270: river one-pair hands are priced vs the betting rang
 console.log('\n88. v1.8.271: the leak tracker mirrors the betting-range price');
 {
   ok(src.indexOf('betEqL = estimateEquityVsBettingRange') !== -1 &&
-     src.indexOf('if (betEqL != null) chaseEq = Math.max(0, Math.min(1, betEqL + huDrawNetL - drawRealizationDiscount(hc)));') !== -1,
-    'bad-chase prices a river one-pair call against the betting range, falling back to the pair-plus pool off the river or for a non-generic villain: calling 7x vs the Maniac 200 is a correct call at 38%, not a chase (v1.8.271; draws join in v1.8.280 and the chase price is the realized equity, 5 points under the raw betting-range figure; v1.8.378: the chase price mirrors the coach\'s unified draw price, adding huDrawNetL)');
+     src.indexOf('if (betEqL != null) chaseEq = Math.max(0, Math.min(1, betEqL + huDrawNetL - (bigBetL ? drawRealizationDiscount(hc) : 0)));') !== -1,
+    'bad-chase prices a river one-pair call against the betting range, falling back to the pair-plus pool off the river or for a non-generic villain: calling 7x vs the Maniac 200 is a correct call at 38%, not a chase (v1.8.271; draws join in v1.8.280 and the chase price is the realized equity, 5 points under the raw betting-range figure; v1.8.378: the chase price mirrors the coach\'s unified draw price, adding huDrawNetL; v1.8.379: the discount is kept only for big bets — bigBetL is the bet at least 0.75x the pot before it — because a draw facing a big bet from an aggressive villain realizes less, and dropping it there un-flagged the gutshot-vs-Maniac pot-bet bad chase)');
   ok(src.indexOf('var foldEq = eq;') !== -1 &&
      src.indexOf('if (betEqF != null) foldEq = betEqF;') !== -1,
     'weak-fold prices a river one-pair fold against the betting range too: folding 7x vs the Rock 50 is correct at ~2%, not a weak fold, while folding it vs the Maniac 50 still flags at ~35% (v1.8.271; v1.8.324: the old ~6%/~38% were the old model\'s figures)');
@@ -1137,12 +1137,12 @@ console.log('\n92. v1.8.280: draws are priced vs the betting range off the river
      equitySrc.indexOf("hc === 'draw' || hc === 'draw-weak' || hc === 'draw-strong') ? 0.05 : 0") !== -1,
     'a draw realizes 5 points under its raw betting-range equity: it folds when it misses and faces another bet, so the coach prices the realized figure, not the raw one (v1.8.280, probe28/30)');
   ok(src.indexOf("} else if (genericL && (hc === 'draw' || hc === 'draw-weak' || hc === 'draw-strong') && table.street !== 'river')") !== -1 &&
-     src.indexOf('eqMade + huDrawNet - drawRealizationDiscount(hc)') !== -1,
-    'the leak tracker prices draws against the betting range off the river (postflop estimator only, never the river one — a draw has no river) and subtracts the realization discount: the tier price overshot the truth by 9-19 points vs loose villains plus a flat +10 credit, over-calling 18 of 54 cells (probe28) — the draw branch is generic-only since v1.8.290, customs take the custom pricer first (v1.8.378: the tracker mirrors the coach\'s unified draw price, adding huDrawNetL — the same credit-minus-debit — so a call the coach makes is not flagged as a bad chase)');
+     src.indexOf('eqMade + huDrawNet)') !== -1,
+    'the leak tracker prices draws against the betting range off the river (postflop estimator only, never the river one — a draw has no river) and subtracts the realization discount: the tier price overshot the truth by 9-19 points vs loose villains plus a flat +10 credit, over-calling 18 of 54 cells (probe28) — the draw branch is generic-only since v1.8.290, customs take the custom pricer first (v1.8.378: the tracker mirrors the coach\'s unified draw price, adding huDrawNetL — the same credit-minus-debit — so a call the coach makes is not flagged as a bad chase; v1.8.379: the all-bet draw price drops the discount and the debit for non-combo draws, so adjEq is the raw + huDrawNet)');
   ok(src.indexOf('var callMargin = (betRangePriced && anyDraw) ? 0 : 0.03;') !== -1,
     'the +0.03 call margin is zeroed for betting-range-priced draws: the realization discount already is their margin, and stacking the two folded hands the truth calls (nut FD vs LAG 3/4-pot, combo vs Rock 3/4-pot) — probe30 goes 23 flips to 4, all within 1.4 points of the line');
-  ok(src.indexOf('if (betEqF2 != null) foldEq = Math.max(0, Math.min(1, betEqF2 + huDrawNetL - drawRealizationDiscount(hc)));') !== -1,
-    'the leak tracker mirrors the draw price for weak-fold too, so a fold the coach would call still flags (v1.8.280; v1.8.378: the weak-fold price adds huDrawNetL, the same unified draw credit the coach uses)');
+  ok(src.indexOf('if (betEqF2 != null) foldEq = Math.max(0, Math.min(1, betEqF2 + huDrawNetL - (bigBetL ? drawRealizationDiscount(hc) : 0)));') !== -1,
+    'the leak tracker mirrors the draw price for weak-fold too, so a fold the coach would call still flags (v1.8.280; v1.8.378: the weak-fold price adds huDrawNetL, the same unified draw credit the coach uses; v1.8.379: the discount is kept only for big bets, via bigBetL)');
   ok(labSrc.indexOf("name: 'draw-gutshot-flop-vs-maniac-call'") !== -1 &&
      labSrc.indexOf("name: 'draw-nutfd-turn-vs-rock-call'") !== -1 &&
      labSrc.indexOf("name: 'draw-nutfd-turn-vs-lag-call'") !== -1 &&
@@ -2087,22 +2087,40 @@ console.log('\n152. v1.8.377: the eval contradiction key includes the villain');
 
 console.log('\n153. v1.8.378: the heads-up draw price carries the implied-odds credit');
 {
-  ok(fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('var huDrawNet = anyDraw ? ((hc === \'draw-weak\' ? credit * 0.5 : credit) - debit) : 0;') !== -1,
-    'the heads-up draw price adds the implied-odds credit net of the reverse-implied-odds debit: the forward sim (hidden_files/377-implied-odds-probe2.log, hidden_files/377-implied-odds-rock.log) measures draws earning +6 to +11 points of later-street value heads-up, so pricing the raw minus 5 understated every draw by about the credit (v1.8.378)');
+  ok(fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('var huDrawNet = anyDraw ? ((hc === \'draw-weak\' ? credit * 0.5 : credit) - (hc === \'draw-strong\' ? debit : 0)) : 0;') !== -1,
+    'the heads-up draw price adds the implied-odds credit net of the reverse-implied-odds debit: the forward sim (hidden_files/377-implied-odds-probe2.log, hidden_files/377-implied-odds-rock.log) measures draws earning +6 to +11 points of later-street value heads-up, so pricing the raw minus 5 understated every draw by about the credit (v1.8.378; v1.8.379: the debit is dropped for non-combo draws — the draw-type forward sim proves the tight-villain non-nut debit overstates by 7-8 points — and kept only for combo draws, which have no forward-sim evidence)');
   ok(fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('hc === \'draw-weak\' ? credit * 0.5 : credit') !== -1,
-    'a gutshot gets half the credit: 4 outs hit about half as often as a 9-out flush draw, and the full +10 flipped the gutshot-vs-Maniac cell to a call on a 5-point overstatement — halving it leaves the price at the raw 29% and the call rests on the +4 edge over need, not on the credit (v1.8.378)');
+    'a gutshot gets half the credit: 4 outs hit about half as often as a 9-out flush draw, and the full +10 flipped the gutshot-vs-Maniac cell to a call on a 5-point overstatement — halving it leaves the price at the raw 29% and the call rests on the +4 edge over need, not on the credit (v1.8.378; v1.8.379: the draw-type forward sim measures a true gutshot earning +4.7 vs the LAG and +1.7 vs the Rock, validating the half credit)');
   ok(fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('var huDrawNetL = 0;') !== -1 &&
-     fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('betEqL + huDrawNetL - drawRealizationDiscount(hc)') !== -1 &&
-     fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('betEqF2 + huDrawNetL - drawRealizationDiscount(hc)') !== -1,
-    'the leak tracker mirrors the unified draw price in both flags: the bad-chase price and the weak-fold price add huDrawNetL, computed the same way as the coach\'s huDrawNet, so a call the coach makes is not flagged as a chase and a fold the coach would call still flags (v1.8.378)');
+     fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('betEqL + huDrawNetL - (bigBetL ? drawRealizationDiscount(hc) : 0)') !== -1 &&
+     fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('betEqF2 + huDrawNetL - (bigBetL ? drawRealizationDiscount(hc) : 0)') !== -1,
+    'the leak tracker mirrors the unified draw price in both flags: the bad-chase price and the weak-fold price add huDrawNetL, computed the same way as the coach\'s huDrawNet, so a call the coach makes is not flagged as a chase and a fold the coach would call still flags (v1.8.378; v1.8.379: the discount is kept only for big bets, via bigBetL)');
   ok(fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf("name: 'draw-gutshot-flop-vs-maniac-call'") !== -1,
-    'the lab re-decides the gutshot cell to a call: the half credit cancels the discount, the quote is 28% vs a 25% need, and the call clears the 3-point margin (v1.8.378)');
+    'the lab re-decides the gutshot cell to a call: the half credit cancels the discount, the quote is 28% vs a 25% need, and the call clears the 3-point margin (v1.8.378; v1.8.379: the quote is 33% now that the discount is dropped from the all-bet price)');
   ok(fs.readFileSync(__dirname + '/../tests/coach-advice.test.js', 'utf8').indexOf('nonNutTurnBlankManiac.advice === \'call\'') !== -1 &&
      fs.readFileSync(__dirname + '/../tests/coach-advice.test.js', 'utf8').indexOf('gutFlopManiac.advice === \'call\'') !== -1,
-    'the coach-advice suite pins the two flips the unification causes: the non-nut flush draw vs the Maniac and the gutshot vs the Maniac both call now, and the four re-based bands (Rock nut FD 38-42% twice, LAG nut FD 53-57%, Rock combo 53-57%) match the forward-sim realized values (v1.8.378)');
+    'the coach-advice suite pins the two flips the unification causes: the non-nut flush draw vs the Maniac and the gutshot vs the Maniac both call now, and the four re-based bands (Rock nut FD 45-49% and 43-47%, non-nut FD 33-37%, gutshot 31-35%) match the forward-sim realized values (v1.8.378; v1.8.379)');
   ok((function () { var s = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
     return s.indexOf('var huDrawNet = anyDraw') > s.indexOf('var debit = rioPenalty'); })(),
     'huDrawNet is defined after the credit and debit, not beside anyDraw: defining it at the anyDraw line read credit and debit before they were assigned (both undefined), which NaN\'d every draw price and flipped seven lab spots to folds with no equity figure (v1.8.378 — the lab caught it before any push)');
+}
+
+console.log('\n154. v1.8.379: the draw-type forward sim refines the heads-up draw price');
+{
+  ok(fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('var multiDrawNet = anyDraw ? ((hc === \'draw-weak\' ? credit * 0.5 : credit) - debit) : 0;') !== -1 &&
+     fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('if (bigMultiEq != null) bigMultiEq = Math.max(0, Math.min(1, bigMultiEq + multiDrawNet - drawRealizationDiscount(hc)));') !== -1 &&
+     fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('if (smallMultiEq != null) smallMultiEq = Math.max(0, Math.min(1, smallMultiEq + multiDrawNet - drawRealizationDiscount(hc)));') !== -1,
+    'the multiway slices keep the v1.8.378 formula (credit minus debit minus discount) via a separate multiDrawNet: the draw-type forward sim measures heads-up value only, so the multiway price is left alone until a multiway forward sim exists (v1.8.379)');
+  ok(fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('if (bigEq != null) bigEq = Math.max(0, Math.min(1, bigEq + huDrawNet - drawRealizationDiscount(hc)));') !== -1 &&
+     fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('if (overEq != null) overEq = Math.max(0, Math.min(1, overEq + huDrawNet - drawRealizationDiscount(hc)));') !== -1 &&
+     fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('if (smallEq != null) smallEq = Math.max(0, Math.min(1, smallEq + huDrawNet));') !== -1,
+    'the discount is kept for the big and overbet slices but dropped from the small and all-bet prices: the big-slice raw is already high (the LAG\'s big bets are draw-heavy, so the draw flips against draws) and the realized big-slice value does not grow by the full credit, while the small-bet forward sim measures draws realizing the full credit (v1.8.379)');
+  ok(fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('var bigBetL = pot > legal.toCall && legal.toCall / (pot - legal.toCall) >= 0.75;') !== -1,
+    'the tracker measures a big bet against the pot before the bet, not the pot total: potTotal includes the villain\'s bet, so toCall / potTotal reads 0.5 for a pot-sized bet and the discount was dropped for exactly the cell that needs it (the gutshot-vs-Maniac pot-bet bad chase) (v1.8.379)');
+  ok(fs.readFileSync(__dirname + '/../tests/coach-advice.test.js', 'utf8').indexOf('gutFlopManiac.advice === \'call\' && quotedEq(gutFlopManiac) >= 31') !== -1 &&
+     fs.readFileSync(__dirname + '/../tests/coach-advice.test.js', 'utf8').indexOf('nutTurnRock.advice === \'call\' && quotedEq(nutTurnRock) >= 43') !== -1 &&
+     fs.readFileSync(__dirname + '/../tests/coach-advice.test.js', 'utf8').indexOf('nonNutTurnBlankManiac.advice === \'call\' && quotedEq(nonNutTurnBlankManiac) >= 33') !== -1,
+    'the four re-based bands match the refined price: gutshot 31-35%, Rock nut FD 43-47% (half-pot) and 45-49% (medium), non-nut FD 33-37% — the draw-type forward sim (hidden_files/379-drawtype-lag2.log, hidden_files/379-drawtype-rock.log) measures nut FD +10.2/+7.5, pure non-nut FD +11.9/+8.3, OESD +14.1/+7.4 and true gutshot +4.7/+1.7 (LAG/Rock), so the coach price (raw + credit, no discount, no non-nut debit) lands within ~2 points of the realized value on every cell (v1.8.379)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
