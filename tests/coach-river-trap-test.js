@@ -204,18 +204,20 @@ setTimeout(function () {
   // At 200 the price is 22% and the call clears it by ~8 points.
   var pairedDrawControl = setupFacing('rock', nutDraw, unpairedDrawBoard, 4, 500, 200);
   console.log('  paired-draw control says: ' + strip(pairedDrawControl.html).slice(0, 200));
-  // Re-decided to a fold in v1.8.373: the 0.4x bet is small, so the coach
-  // now quotes the small-slice multiway price — raw 24.9% (small-slice
+  // Re-decided to a call in v1.8.378: the 0.4x bet is small, so the coach
+  // quotes the small-slice multiway price — raw 24.9% (small-slice
   // truth 25.7%, hidden_files/373-nutdraw-small-truth.log) against a
-  // 22.2% need, but the 5-point draw realization discount takes it to
-  // 19.9%, a fold. The old call quoted the multiway all-bet price, which
-  // never carried the discount (and added ~10 points of implied-odds
-  // credit on top): every other draw price in the coach — heads-up and
-  // both slices — carries the discount since v1.8.356, so the multiway
-  // small-bet quote now matches them. The raw edge was only +3.5 points
-  // to begin with, and the v1.8.182 "~8 points" clearance was under the
-  // old estimator (raw ~30%); the corrected raw is 25.7%.
-  ok(pairedDrawControl.advice === 'fold', 'same nut draw on an unpaired board now folds (got ' + pairedDrawControl.advice + ', v1.8.152 re-decided v1.8.373: realized 19.9% vs a 22.2% need)');
+  // 22.2% need. The v1.8.373 fold priced it at raw minus the 5-point
+  // draw realization discount (19.9%), but the forward sim
+  // (hidden_files/377-implied-odds-probe2.log) proves draws earn
+  // later-street value: a nut draw vs the Rock earns +5.9 heads-up, and
+  // multiway the pot is bigger with more payers, so the earned value is
+  // at least that. The unified price adds the +10 implied-odds credit
+  // (nut draw on an unpaired board, so the reverse-implied-odds debit
+  // is 0) net of the discount: 24.9 + 10 - 5 = 29.9%, quoted 30% —
+  // within 2 points of the estimated realized 31.6% (25.7 + 5.9) — and
+  // the call clears the 22.2% need by ~8 points.
+  ok(pairedDrawControl.advice === 'call', 'same nut draw on an unpaired board now calls (got ' + pairedDrawControl.advice + ', v1.8.152 re-decided v1.8.373 to a fold, re-decided v1.8.378 to a call: realized ~30% vs a 22.2% need)');
   var airCapControl = setupFacing('lag', airTop, dryBoard, 2, 500, 50);
   console.log('  air-cap control says: ' + strip(airCapControl.html).slice(0, 200));
   ok(airCapControl.advice === 'call', 'same air spot vs a bluffer still calls (got ' + airCapControl.advice + ', v1.8.150)');

@@ -1196,8 +1196,8 @@ setTimeout(function () {
       [{ r: 12, s: 1 }, { r: 7, s: 1 }, { r: 2, s: 0 }, { r: 5, s: 3 }], 2000, 2000,
       [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 250, pot: 750 }], 2);
     var drawRockEq = (function () { var m = /You win about (\d+)%/.exec(stripAdvice(drawRock.html)); return m ? parseInt(m[1], 10) : null; })();
-    ok(drawRock.advice === 'call' && drawRockEq >= 30 && drawRockEq <= 34,
-      'nut flush draw calls vs Rock medium turn bet quoting 30-34% (realized 32%, raw 37% vs a 25% need — v1.8.324: the faithful estimator prices the Rock\'s draw bluffs at the semi-bluff rate; the old 29% raw was the p=1 fall-through quote)');
+    ok(drawRock.advice === 'call' && drawRockEq >= 38 && drawRockEq <= 42,
+      'nut flush draw calls vs Rock medium turn bet quoting 38-42% (realized 41%, raw 37% vs a 25% need — v1.8.324: the faithful estimator prices the Rock\'s draw bluffs at the semi-bluff rate; the old 29% raw was the p=1 fall-through quote. v1.8.378 re-bases the band on the unified draw price: the forward sim (hidden_files/377-implied-odds-probe2.log) measures the Rock nut flush draw realizing 40.8% on the turn, so the coach now adds the +10 implied-odds credit, net of the 6-point tight debit, instead of pricing the raw minus 5)');
 
     // Range note respects a tight villain (v1.8.230): a medium bet from Rock
     // does not make him "wide" — the note says the bet barely narrows him
@@ -2243,24 +2243,24 @@ setTimeout(function () {
       var WET_TURN_BLANK = [{ r: 12, s: 2 }, { r: 11, s: 2 }, { r: 7, s: 0 }, { r: 3, s: 3 }];
       var gutFlopManiac = postflopVerdict([{ r: 10, s: 3 }, { r: 8, s: 0 }], 'maniac', 'flop', 200, 400, QJ7wet, 2000, 2000,
         [{ t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 }], 2);
-      ok(gutFlopManiac.advice === 'fold' && quotedEq(gutFlopManiac) >= 20 && quotedEq(gutFlopManiac) <= 28,
-        'gutshot vs the Maniac half-pot flop bet folds quoting 20-28% (realized 24%, raw 29%; the tier price quoted 53% and called)');
+      ok(gutFlopManiac.advice === 'call' && quotedEq(gutFlopManiac) >= 26 && quotedEq(gutFlopManiac) <= 30,
+        'gutshot vs the Maniac half-pot flop bet calls quoting 26-30% (realized ~30%, raw 29%; the tier price quoted 53% and called. v1.8.378 re-decides the fold to a call: the forward sim (hidden_files/377-implied-odds-probe2.log) proves draws earn later-street value — the gutshot gets half the flush-draw credit (4 outs, not 9), which exactly cancels the 5-point realization discount, so the price is the raw 29% and the +4 edge over a 25% need clears the 3-point margin)');
       var nutTurnRock = postflopVerdict([{ r: 14, s: 2 }, { r: 13, s: 2 }], 'rock', 'turn', 200, 400, DRY_TURN, 2000, 2000,
         [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 200, pot: 600 }], 2);
-      ok(nutTurnRock.advice === 'call' && quotedEq(nutTurnRock) >= 28 && quotedEq(nutTurnRock) <= 32,
-        'nut flush draw vs the Rock half-pot turn bet calls quoting 28-32% (realized small-slice 30%, raw 35% vs a 25% need; the old 31-35% band was the realized all-bet price — the Rock\'s small bets are his value range, so the draw prices lower against them, v1.8.360)');
+      ok(nutTurnRock.advice === 'call' && quotedEq(nutTurnRock) >= 38 && quotedEq(nutTurnRock) <= 42,
+        'nut flush draw vs the Rock half-pot turn bet calls quoting 38-42% (realized small-slice ~41%, raw 35% vs a 25% need; the old 31-35% band was the realized all-bet price — the Rock\'s small bets are his value range, so the draw prices lower against them, v1.8.360. v1.8.378 re-bases the band on the unified draw price: the forward sim measures the Rock nut flush draw realizing 40.8%, so the small-slice quote rises to the realized value)');
       var nonNutTurnBlankManiac = postflopVerdict([{ r: 8, s: 2 }, { r: 6, s: 2 }], 'maniac', 'turn', 200, 400, WET_TURN_BLANK, 2000, 2000,
         [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 200, pot: 600 }], 2);
-      ok(nonNutTurnBlankManiac.advice === 'fold' && quotedEq(nonNutTurnBlankManiac) >= 16 && quotedEq(nonNutTurnBlankManiac) <= 24,
-        'non-nut flush draw vs the Maniac half-pot blank-turn bet folds quoting 16-24% (realized 20%, raw 25%; the tier price quoted 43% and called)');
+      ok(nonNutTurnBlankManiac.advice === 'call' && quotedEq(nonNutTurnBlankManiac) >= 29 && quotedEq(nonNutTurnBlankManiac) <= 33,
+        'non-nut flush draw vs the Maniac half-pot blank-turn bet calls quoting 29-33% (realized ~38%, raw 25%; the tier price quoted 43% and called. v1.8.378 re-decides the fold to a call: the forward sim (hidden_files/377-implied-odds-probe2.log) measures a non-nut flush draw realizing 38.3% vs the loose LAG, so the +10 credit lifts the price over the 28% call line even though the coach quotes the conservative 31%)');
       var nutTurnLagQ = postflopVerdict([{ r: 14, s: 2 }, { r: 13, s: 2 }], 'lag', 'turn', 300, 400, DRY_TURN, 2000, 2000,
         [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 300, pot: 700 }], 2);
-      ok(nutTurnLagQ.advice === 'call' && quotedEq(nutTurnLagQ) >= 42 && quotedEq(nutTurnLagQ) <= 48,
-        'nut flush draw vs the LAG 3/4-pot turn bet calls quoting 42-48% (realized big-slice 45%, raw 50% vs a 30% need; v1.8.324: the faithful estimator prices the LAG\'s draw bluffs at the semi-bluff rate — the old 36% raw was the p=1 quote. v1.8.356 re-bases the band on the big slice: the 0.75x bet is big, so the 37-43% all-bet band is the wrong slice; the big-slice price also keeps the 5-point draw realization discount, hidden_files/draw-air-big-truth-probe.js)');
+      ok(nutTurnLagQ.advice === 'call' && quotedEq(nutTurnLagQ) >= 53 && quotedEq(nutTurnLagQ) <= 57,
+        'nut flush draw vs the LAG 3/4-pot turn bet calls quoting 53-57% (realized big-slice ~55%, raw 50% vs a 30% need; v1.8.324: the faithful estimator prices the LAG\'s draw bluffs at the semi-bluff rate — the old 36% raw was the p=1 quote. v1.8.356 re-bases the band on the big slice: the 0.75x bet is big, so the 37-43% all-bet band is the wrong slice; the big-slice price also keeps the 5-point draw realization discount, hidden_files/draw-air-big-truth-probe.js. v1.8.378 re-bases the band again on the unified draw price: the forward sim measures the LAG nut flush draw realizing 45.8% all-bet, and the big-slice quote rises by the +10 credit net of the discount)');
       var comboTurnBlankRockQ = postflopVerdict([{ r: 10, s: 2 }, { r: 9, s: 2 }], 'rock', 'turn', 300, 400, WET_TURN_BLANK, 2000, 2000,
         [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 300, pot: 700 }], 2);
-      ok(comboTurnBlankRockQ.advice === 'call' && quotedEq(comboTurnBlankRockQ) >= 48 && quotedEq(comboTurnBlankRockQ) <= 54,
-        'combo draw vs the Rock 3/4-pot blank-turn bet calls quoting 48-54% (realized big-slice 51%, raw 56%; the 28-34% band was the all-bet price — v1.8.356 re-bases it on the big slice, since the Rock\'s big bets are draw-heavy and a combo draw flips against draws, and keeps the 5-point draw realization discount, hidden_files/draw-air-big-truth-probe.js)');
+      ok(comboTurnBlankRockQ.advice === 'call' && quotedEq(comboTurnBlankRockQ) >= 53 && quotedEq(comboTurnBlankRockQ) <= 57,
+        'combo draw vs the Rock 3/4-pot blank-turn bet calls quoting 53-57% (realized big-slice ~55%, raw 56%; the 28-34% band was the all-bet price — v1.8.356 re-bases it on the big slice, since the Rock\'s big bets are draw-heavy and a combo draw flips against draws, and keeps the 5-point draw realization discount, hidden_files/draw-air-big-truth-probe.js. v1.8.378 re-bases the band on the unified draw price: the +10 credit net of the 6-point tight debit lifts the quote to the realized value)');
       // The tracker mirrors the estimator for draws too (v1.8.280):
       // calling a gutshot into a pot-sized turn bet flags bad-chase
       // (realized eq ~13% vs a 38% line), while folding a nut flush draw
