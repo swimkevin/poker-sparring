@@ -766,8 +766,8 @@ setTimeout(function () {
       { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }];
     var maniacTopCall = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 1 }], 'maniac', 'river', 600, 400,
       q7259, 2000, 2000, maniacRaiseTimeline, 2, 0, 200);
-    ok(maniacTopCall.advice === 'call', 'top pair calls the Maniac\'s river raise on dry Q7259 — the raise-range price reads 34% vs a 25% need (measured 32.9%) (v1.8.369) (got ' + maniacTopCall.advice + ')');
-    ok(stripAdvice(maniacTopCall.html).indexOf('You win about 34%') !== -1, 'Maniac top-pair raise call quotes the 34% raise-range price (got: ' + stripAdvice(maniacTopCall.html) + ')');
+    ok(maniacTopCall.advice === 'call', 'top pair calls the Maniac\'s river raise on dry Q7259 — the raise-range price reads 32% vs a 25% need (measured 32.0%) (v1.8.376) (got ' + maniacTopCall.advice + ')');
+    ok(stripAdvice(maniacTopCall.html).indexOf('You win about 32%') !== -1, 'Maniac top-pair raise call quotes the 32% raise-range price (got: ' + stripAdvice(maniacTopCall.html) + ')');
     var maniacSecondFold = postflopVerdict([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'maniac', 'river', 600, 400,
       q7259, 2000, 2000, maniacRaiseTimeline, 2, 0, 200);
     ok(maniacSecondFold.advice === 'fold', 'second pair folds the Maniac\'s river raise on dry Q7259 — the raise-range price reads 0% (measured 0.1%) (v1.8.369) (got ' + maniacSecondFold.advice + ')');
@@ -1331,7 +1331,9 @@ setTimeout(function () {
     // ~57%, raise truth ~17-20% — fold. Turn top pair QJ vs the LAG's
     // raise: raise truth ~59% — call, and the message quotes the raise
     // price (~59%), not the ~80% bet price. River top pair QJ vs the
-    // Maniac's raise: raise truth ~49-51% — call.
+    // Maniac's raise: raise truth ~27% (measured 27.7% by botDecide on the
+    // exact cell, v1.8.376 — the old ~49-51% was never botDecide-verified) —
+    // fold: a +2-point edge the deliberate 3-point call margin folds.
     var raiseTimeline = function (street) {
       return [
         { t: 'action', street: street, player: 0, action: 'bet', bet: 200, pot: 600 },
@@ -1354,7 +1356,7 @@ setTimeout(function () {
     var raiseRiverTop = postflopVerdict([{ r: 12, s: 1 }, { r: 11, s: 0 }], 'maniac', 'river', 600, 400,
       [{ r: 12, s: 2 }, { r: 7, s: 1 }, { r: 2, s: 0 }, { r: 5, s: 3 }, { r: 9, s: 1 }], 2000, 2000,
       raiseTimeline('river'), 2, 0, 200);
-    ok(raiseRiverTop.advice === 'call', 'river top pair calls the Maniac raise — the raise price is ~51% vs a 25% need (got ' + raiseRiverTop.advice + ')');
+    ok(raiseRiverTop.advice === 'fold', 'river top pair folds the Maniac raise — the raise price is ~27% vs a 25% need (measured 27.7%: a +2-point edge the deliberate 3-point call margin folds, same class as the v1.8.366 Rohan cell) (v1.8.376) (got ' + raiseRiverTop.advice + ')');
 
     // A custom villain's RAISE is priced vs his own raise rule, not the tier
     // price (v1.8.337): Alice raises monsters only (40% shove), Amogh

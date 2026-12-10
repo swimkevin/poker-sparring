@@ -148,10 +148,16 @@ function checkContradictions() {
       var a = decisions[idxs[n - 1]].advice, b = decisions[idxs[n]].advice;
       var strong = function (x) { return x === 'fold' || x === 'bet' || x === 'raise'; };
       if (strong(a) && strong(b) &&
-          ((a === 'fold') !== (b === 'fold')))
+          ((a === 'fold') !== (b === 'fold'))) {
+        var da = decisions[idxs[n - 1]], db = decisions[idxs[n]];
+        var summ = function (x) {
+          return x.advice + ' (toCall=' + x.toCall + ' pot=' + x.pot +
+            ' action=' + (x.action || '?') + '): ' + String(x.msgText || '').slice(0, 220);
+        };
         flag('contradiction', 'hand ' + decisions[idxs[n]].hand + ' ' +
           decisions[idxs[n]].street + ': advice flipped ' + a + ' -> ' + b +
-          ' with no new cards');
+          ' with no new cards | first: ' + summ(da) + ' | second: ' + summ(db));
+      }
     }
   });
 }
@@ -373,6 +379,11 @@ function finish() {
     var prof = Object.keys(handProfit).map(function (h) { return handProfit[h]; });
     var tot = prof.reduce(function (a, b) { return a + b; }, 0);
     console.log('hero net over eval: ' + tot + ' chips across ' + prof.length + ' hands');
+    console.log('decisions:');
+    decisions.forEach(function (x) {
+      console.log('  h' + x.hand + ' ' + x.street + ' toCall=' + x.toCall +
+        ' pot=' + x.pot + ' advice=' + x.advice + ' action=' + (x.action || '?'));
+    });
     var kinds = {};
     flags.forEach(function (f) { kinds[f.kind] = (kinds[f.kind] || 0) + 1; });
     console.log('flags: ' + flags.length + ' ' + JSON.stringify(kinds));

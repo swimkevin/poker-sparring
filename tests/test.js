@@ -753,13 +753,13 @@ function hand(str) {
   var qj759 = hand('Qh Jh 7s 5d 9h');
   var man = { ag: 0.95, bl: 0.55, st: 0.65 };
   var rTopDry = EQ.estimateEquityVsRaiseRange(hand('Qh Ah'), q7259, man.ag, man.bl, man.st, 0.25, false);
-  ok(rTopDry > 0.31 && rTopDry < 0.36, 'top pair vs the Maniac\'s river raise on dry Q7259 ~34% (measured 32.9%, a call vs a 25% need), got ' + rTopDry.toFixed(3));
+  ok(rTopDry > 0.31 && rTopDry < 0.36, 'top pair vs the Maniac\'s river raise on dry Q7259 ~32% (measured 32.0%, a call vs a 25% need, v1.8.376), got ' + rTopDry.toFixed(3));
   var rSecondDry = EQ.estimateEquityVsRaiseRange(hand('7s As'), q7259, man.ag, man.bl, man.st, 0.25, false);
-  ok(rSecondDry === 0, 'second pair vs the Maniac\'s river raise on dry Q7259 is 0% (measured 0.1% — every hand he raises with there beats it), got ' + rSecondDry);
+  ok(rSecondDry >= 0 && rSecondDry < 0.01, 'second pair vs the Maniac\'s river raise on dry Q7259 is ~0% (measured 0.1% — every hand he raises with there beats it; the ramp tail reads 0.3%, v1.8.376), got ' + rSecondDry);
   var rTopWet = EQ.estimateEquityVsRaiseRange(hand('Qd Ah'), qj759, man.ag, man.bl, man.st, 0.25, false);
   ok(rTopWet > 0.10 && rTopWet < 0.14, 'top pair vs the Maniac\'s river raise on wet QJ759 ~12% (measured 11.6% — the wet raise pool is monster-heavy: straights, flushes and two pair raise at 52%, so top pair folds vs a 25% need), got ' + rTopWet.toFixed(3));
   var rSecondWet = EQ.estimateEquityVsRaiseRange(hand('Js Ad'), qj759, man.ag, man.bl, man.st, 0.25, false);
-  ok(rSecondWet === 0, 'second pair vs the Maniac\'s river raise on wet QJ759 is 0% (measured 1.2%, inside the 1.5-point validation band), got ' + rSecondWet);
+  ok(rSecondWet >= 0 && rSecondWet < 0.02, 'second pair vs the Maniac\'s river raise on wet QJ759 is ~1% (measured 1.2%, inside the 1.5-point validation band; the ramp tail reads 1.4%, v1.8.376), got ' + rSecondWet);
   var rNutWet = EQ.estimateEquityVsRaiseRange(hand('7h Ah'), qj759, man.ag, man.bl, man.st, 0.25, false);
   ok(rNutWet > 0.97 && rNutWet < 1.00, 'the nut flush vs the Maniac\'s river raise on wet QJ759 ~99% (measured 98.9% — 7hAh is the nut flush there, not weak pair), got ' + rNutWet.toFixed(3));
   var rTopDry2 = EQ.estimateEquityVsRaiseRange(hand('Qh Ah'), q7259, man.ag, man.bl, man.st, 0.25, false);
@@ -909,9 +909,9 @@ function hand(str) {
   var rAliceQF = EQ.estimateEquityVsRaiseRangeCustom(hand('Qs Qh'), boardP, 'alice', 0.35, 0, 0.85, 0.25);
   ok(rAliceQF > 0.93 && rAliceQF < 0.97, 'Queens-full vs Alice\'s river raise ~95% (got ' + rAliceQF.toFixed(3) + ')');
   var rAmogh2p = EQ.estimateEquityVsRaiseRangeCustom(hand('Qh Ac'), boardP, 'amogh', 1.0, 0.15, 0.7, 0.25);
-  ok(rAmogh2p > 0.38 && rAmogh2p < 0.42, 'two pair vs Amogh\'s river raise ~40% — monsters at 60% plus the generic fallback (got ' + rAmogh2p.toFixed(3) + ')');
+  ok(rAmogh2p > 0.40 && rAmogh2p < 0.46, 'two pair vs Amogh\'s river raise ~43% — monsters at 60% plus the generic fallback (measured 43.1% by botDecide on the exact cell, v1.8.376; the old 40% pin was the step estimator, not truth) (got ' + rAmogh2p.toFixed(3) + ')');
   var rDonald2p = EQ.estimateEquityVsRaiseRangeCustom(hand('Qh Ac'), boardP, 'donald', 0.45, 0.5, 0.9, 0.25);
-  ok(rDonald2p > 0.40 && rDonald2p < 0.44, 'two pair vs Donald\'s river raise ~42% — the generic fallback\'s range (got ' + rDonald2p.toFixed(3) + ')');
+  ok(rDonald2p > 0.42 && rDonald2p < 0.48, 'two pair vs Donald\'s river raise ~45% — the generic fallback\'s range (measured 44.8% by botDecide on the exact cell, v1.8.376; the old 42% pin was the step estimator, not truth) (got ' + rDonald2p.toFixed(3) + ')');
   var rNathan = EQ.estimateEquityVsRaiseRangeCustom(hand('Qh Ac'), boardP, 'nathan', 0.05, 0.02, 0.9, 0.25);
   ok(rNathan == null, 'Nathan\'s river raise range is empty — he never raises, so the estimator returns null and the coach keeps the tier price');
   var rAliceUnpaired = EQ.estimateEquityVsRaiseRangeCustom(hand('Qh Ac'), hand('Qd 7h 2s 5c 9h'), 'alice', 0.35, 0, 0.85, 0.25);

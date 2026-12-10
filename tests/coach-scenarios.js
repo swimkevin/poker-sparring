@@ -1196,9 +1196,10 @@ console.log('\n95. v1.8.289: facing a raise is priced vs the raise range');
   ok(eqSrc.indexOf('function estimateEquityVsRaiseRange(') !== -1 &&
      eqSrc.indexOf('function estimateEquityVsRaiseRangePostflop(') !== -1,
     'the raise pricers exist: an exact river enumerator and a seeded postflop sampler, mirroring the betting-range pricers (v1.8.289)');
-  ok(eqSrc.indexOf("if (eq1 > needV + margin) return eq1 > 0.74 ? (ms > 0.55 ? aggression * 0.55 : aggression * 0.22) : 0;") !== -1 &&
-     eqSrc.indexOf("if (ms > 0.22 && eq1 > 0.25) return bluff * 0.16;") !== -1,
-    'the raise rule mirrors the bot exactly: a value raise needs eq over need+margin AND over 0.74 (prob agg*0.55 when ms is over 0.55, agg*0.22 otherwise — the bot\'s facing-bet rule is ms > 0.55 ? aggression*0.55 : aggression*0.22, and the old model credited every eq1 > 0.74 holding at 0.55, so top pair raised 52% in the model but 18–24% in botDecide; v1.8.331 corrects it with a decomposition probe, hidden_files/raise-decompose-probe.js), a bluff raise needs ms over 0.22 and eq over 0.25 (prob bluff*0.16) — the coach no longer prices a raise with the betting range (v1.8.289)');
+  ok(eqSrc.indexOf('var valueGate = Math.max(needV + margin, 0.74);') !== -1 &&
+     eqSrc.indexOf('normCdf((eq1 - valueGate) / 0.043)') !== -1 &&
+     eqSrc.indexOf('normCdf((eq1 - 0.25) / 0.043) - normCdf((eq1 - needV - margin) / 0.043)') !== -1,
+    'the raise rule models the bot\'s noisy threshold with normCdf ramps (v1.8.376 replaces the v1.8.289 hard steps): a value raise needs eq over need+margin AND over 0.74, but the probability ramps through the gate with sigma 0.043 (prob agg*0.55 when ms is over 0.55, agg*0.22 otherwise — the bot decides on a 150-sim noisy eq, so holdings just above 0.74 raised about half as often as the step predicted; the per-eq1-bin calibration proves the bot follows Phi((polluted eq1 - 0.74)/0.043)), and a bluff raise needs ms over 0.22 with eq in the (0.25, need+margin] window ramped the same way (prob bluff*0.16) — the coach no longer prices a raise with the betting range (v1.8.289)');
   ok(src.indexOf('function villainRaiseInfo(idx)') !== -1 &&
      src.indexOf("entries[i].action === 'raise'") !== -1 &&
      src.indexOf('needV: heroBet / (heroPot + heroBet)') !== -1,
@@ -1211,8 +1212,8 @@ console.log('\n95. v1.8.289: facing a raise is priced vs the raise range');
   ok(labSrc.indexOf("name: 'river-2ndpair-vs-maniac-raise-fold'") !== -1 &&
      labSrc.indexOf("name: 'flop-2ndpair-vs-lag-raise-fold'") !== -1 &&
      labSrc.indexOf("name: 'turn-toppair-vs-lag-raise-call'") !== -1 &&
-     labSrc.indexOf("name: 'river-toppair-vs-maniac-raise-call'") !== -1,
-    'the lab pins all four raise spots: second pair folds to a raise on the river and the flop, top pair calls it on the turn and the river — the lab had zero postflop raise-facing spots before (v1.8.289)');
+     labSrc.indexOf("name: 'river-toppair-vs-maniac-raise-fold'") !== -1,
+    'the lab pins all four raise spots: second pair folds to a raise on the river and the flop, top pair calls it on the turn and folds it on the river (v1.8.376 re-decides the river call to a fold: the ramp re-prices it 28% to 27% vs a 28% bar) — the lab had zero postflop raise-facing spots before (v1.8.289)');
 }
 
 console.log('\n96. v1.8.290: custom villains are priced vs their own betting rule');
@@ -1283,8 +1284,8 @@ console.log('\n99. v1.8.305: the lab gross check prices the raise range for vill
     'the gross-check need counts only the extra chips to call a raise (bet minus hero\'s own bet) and the pot including hero\'s bet — the old facing formula overstated the need on raise spots (38% instead of 25% on the four villain-raise spots) (v1.8.305)');
   ok(labSrc.indexOf("name: 'flop-2ndpair-vs-lag-raise-fold'") !== -1 &&
      labSrc.indexOf("name: 'turn-toppair-vs-lag-raise-call'") !== -1 &&
-     labSrc.indexOf("name: 'river-toppair-vs-maniac-raise-call'") !== -1,
-    'the lab gross-checks three villain-raise spots: the tier model fails one outright (second pair vs the LAG on the flop: tier 56.0% against a 45% fold line) and runs 16-33 points loose on the other two (top pair vs the LAG on the turn 75.3% vs a 59% coach price; top pair vs the Maniac on the river 84.2% vs 51%) while the raise-range model passes all three within 0.4 points of the coach\'s price (v1.8.305)');
+     labSrc.indexOf("name: 'river-toppair-vs-maniac-raise-fold'") !== -1,
+    'the lab gross-checks three villain-raise spots: the tier model fails one outright (second pair vs the LAG on the flop: tier 56.0% against a 45% fold line) and runs 16-57 points loose on the other two (top pair vs the LAG on the turn 75.3% vs a 59% coach price; top pair vs the Maniac on the river 84.2% vs 27% — v1.8.376 re-prices the 51% to 27%) while the raise-range model passes all three within 0.4 points of the coach\'s price (v1.8.305)');
 }
 
 console.log('\n100. v1.8.308: the lab gross check prices the made range for air spots');
@@ -1503,8 +1504,8 @@ console.log('\n117. v1.8.332: the raise estimators use the bot\'s equity univers
     'no eq1 stage excludes hero\'s cards any more: the river raise estimator\'s inner opponent pool and the postflop raise estimator\'s rem both dropped the heroKnown exclusion (v1.8.332 completes the arc the betting estimators closed in v1.8.329) — the outer villain pool still excludes them, a deck fact, not a model choice');
   ok(equitySrc.indexOf("if (heroKnown[keys[a][0]] || heroKnown[keys[a][1]]) continue;") !== -1,
     'the weighting stage still excludes hero\'s cards from the villain pool: a real opponent cannot hold them (v1.8.332)');
-  ok(labSrc.indexOf("name: 'river-toppair-vs-maniac-raise-call'") !== -1,
-    'the river top-pair raise call now quotes 28% against a 28% call line (100-rep botDecide truth 27.8%) — a knife-edge the changelog records honestly, not a confident call (v1.8.332); the Dec 2 200-rep re-measurement puts the truth at 27.1% ± 0.25pp with no systematic bias across five cells (worst error 1.2pt either way), so the call stands — it clears the 25% break-even need by 2.1pt and only the +0.03 judgment margin is breached');
+  ok(labSrc.indexOf("name: 'river-toppair-vs-maniac-raise-fold'") !== -1,
+    'the river top-pair raise cell re-decides to a fold at 27% against a 28% call line (100-rep botDecide truth 27.7% on the exact cell, v1.8.376; the Dec 2 200-rep re-measurement put the truth at 27.1% ± 0.25pp) — the v1.8.332 knife-edge call stood on a 28% quote the step estimator overstated; the ramp prices it at 27%, a +2-point edge the deliberate 3-point call margin folds, same class as the v1.8.366 Rohan cell');
 }
 
 console.log('\n118. v1.8.333: the gross check extends to three more facing spots');
@@ -1862,8 +1863,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('396+ pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (396+; was 393+ at v1.8.373, moved by the three multiway draw spots in v1.8.375 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('397 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (397; was 396+ at v1.8.375, moved by the renamed plus new raise spots in v1.8.376 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2053,6 +2054,24 @@ console.log('\n150. v1.8.375: the multiway all-bet price carries the draw-realiz
   ok(fs.readFileSync(__dirname + '/../tests/coach-advice.test.js', 'utf8').indexOf('nonnutDonaldTurn.advice === \'fold\'') !== -1 &&
      fs.readFileSync(__dirname + '/../tests/coach-advice.test.js', 'utf8').indexOf('nutLagOverbetTurn.advice === \'fold\'') !== -1,
     'the coach-advice suite pins the two flips and the nut-draw control: non-nut vs Donald folds quoting 23%, nut vs LAG overbet folds quoting 38%, nut vs Donald still calls quoting 42% (v1.8.375)');
+}
+
+console.log('\n151. v1.8.376: the raise estimator models the bot\'s noisy threshold, not a step');
+{
+  ok(fs.readFileSync(__dirname + '/../js/equity.js', 'utf8').indexOf('var valueGate = Math.max(needV + margin, 0.74);') !== -1 &&
+     fs.readFileSync(__dirname + '/../js/equity.js', 'utf8').indexOf('normCdf((eq1 - valueGate) / 0.043)') !== -1,
+    'raiseProb ramps the value gate with sigma 0.043 instead of stepping at 0.74 / need+margin: the bot decides on a 150-sim noisy eq, so holdings just above the threshold raised about half as often as the step predicted (v1.8.376)');
+  ok(fs.readFileSync(__dirname + '/../js/equity.js', 'utf8').indexOf('if (heroKnown[keys[b][0]] || heroKnown[keys[b][1]]) continue;') === -1 &&
+     fs.readFileSync(__dirname + '/../js/equity.js', 'utf8').indexOf('!heroKnown[_key(rest[k])]') === -1,
+    'the raise estimators keep hero\'s cards in the eq1 pool: the per-eq1-bin calibration proves the bot\'s raise probability follows Phi((polluted eq1 - 0.74)/0.043) — from the villain\'s perspective hero\'s cards are unknown and in its opponent pool, so excluding them moved the dry top-pair quote away from truth (32.2% vs 27.7% measured) (v1.8.376)');
+  ok(fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf("name: 'river-toppair-vs-maniac-raise-fold'") !== -1 &&
+     fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf("name: 'river-toppair-ace-kicker-vs-maniac-raise-call'") !== -1,
+    'the lab pins the re-decided fold and the new ace-kicker call: Qh Jd top pair folds quoting 27% vs a 25% need (measured 27.7% — a +2-point edge the deliberate 3-point margin folds), Qh Ah still calls quoting 32% (measured 32.0%) (v1.8.376)');
+  ok(fs.readFileSync(__dirname + '/../tests/coach-advice.test.js', 'utf8').indexOf('maniacTopCall.advice === \'call\'') !== -1 &&
+     fs.readFileSync(__dirname + '/../tests/coach-advice.test.js', 'utf8').indexOf('raiseRiverTop.advice === \'fold\'') !== -1,
+    'the coach-advice suite pins both flips: the ace-kicker call quoting 32% and the jack-kicker fold quoting 27% (the old ~51% truth was never botDecide-verified on the exact cell) (v1.8.376)');
+  ok(fs.readFileSync(__dirname + '/../tests/coach-eval.js', 'utf8').indexOf('with no new cards | first: ') !== -1,
+    'the eval contradiction flag dumps both decisions when it fires, so the next flip is diagnosable from the log instead of a bare hand number (v1.8.376; the run-A flag did not reproduce in runs B, C or D)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

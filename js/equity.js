@@ -1375,9 +1375,11 @@ function raiseProb(holding, ms, eq1, community, aggression, bluff, margin, needV
   var foldMs = station ? 0.15 : 0.30;
   var foldNeed = station ? 0.30 : 0.25;
   if (ms < foldMs && noDraw && needV >= foldNeed) return 0;
-  if (eq1 > needV + margin) return eq1 > 0.74 ? (ms > 0.55 ? aggression * 0.55 : aggression * 0.22) : 0;
-  if (ms > 0.22 && eq1 > 0.25) return bluff * 0.16;
-  return 0;
+  var valueGate = Math.max(needV + margin, 0.74);
+  var pValue = (ms > 0.55 ? aggression * 0.55 : aggression * 0.22) * normCdf((eq1 - valueGate) / 0.043);
+  if (ms <= 0.22) return pValue;
+  var pBluff = bluff * 0.16 * Math.max(0, normCdf((eq1 - 0.25) / 0.043) - normCdf((eq1 - needV - margin) / 0.043));
+  return pValue + pBluff;
 }
 function estimateEquityVsRaiseRange(hole, community, aggression, bluff, stubborn, needV, station) {
   if (!hole || !community || community.length !== 5) return null;
