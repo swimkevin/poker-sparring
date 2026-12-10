@@ -2045,15 +2045,15 @@ console.log('\n149. v1.8.374: the eval samples the 10th hand');
 
 console.log('\n150. v1.8.375: the multiway all-bet price carries the draw-realization discount');
 {
-  ok(fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('+ credit - debit - drawRealizationDiscount(hc)))') !== -1,
-    'the multiway adjEq branch subtracts the draw-realization discount: the heads-up betting-range path and every slice estimator already carry it, but the multiway all-bet price priced draws at raw + credit with no haircut — a draw is worth less than its raw equity multiway (miss and hero folds to the next bet; a non-nut draw can be drawing dead) (v1.8.375)');
-  ok(fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf('nonnutdraw-donald-multiway-turn-small-fold') !== -1 &&
+  ok(fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('+ credit - (hc === \'draw-strong\' ? debit : 0) - drawRealizationDiscount(hc)))') !== -1,
+    'the multiway adjEq branch subtracts the draw-realization discount: the heads-up betting-range path and every slice estimator already carry it, but the multiway all-bet price priced draws at raw + credit with no haircut — a draw is worth less than its raw equity multiway (miss and hero folds to the next bet; a non-nut draw can be drawing dead) (v1.8.375; v1.8.380: the debit is dropped for non-combo draws — the multiway forward sim proves the tight non-nut debit overstates by ~14 points — and kept only for combo draws)');
+  ok(fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf('nonnutdraw-donald-multiway-turn-small-call') !== -1 &&
      fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf('nutdraw-donald-multiway-turn-small-call') !== -1 &&
      fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf('nutdraw-lag-multiway-turn-overbet-fold') !== -1,
-    'the lab pins the three draw cells: the non-nut draw folds Donald\'s 0.4x turn bet (23% vs a 25% escape bar; raw custom-multi 28%, truth 26.8%), the nut draw still calls Donald (42%), and the nut draw folds the LAG\'s 1.4x turn overbet (38% vs a 40% escape bar; raw multi 33%) (v1.8.375)');
-  ok(fs.readFileSync(__dirname + '/../tests/coach-advice.test.js', 'utf8').indexOf('nonnutDonaldTurn.advice === \'fold\'') !== -1 &&
+    'the lab pins the three draw cells: the non-nut draw calls Donald\'s 0.4x turn bet (37% vs a 22% need; raw custom-multi 28%, truth 26.8%; v1.8.375 folded it at 23% on the discount plus a 14-point tight non-nut debit, and v1.8.380 re-decides it to a call on the multiway forward sim), the nut draw still calls Donald (42%), and the nut draw folds the LAG\'s 1.4x turn overbet (38% vs a 40% escape bar; raw multi 33%) (v1.8.375)');
+  ok(fs.readFileSync(__dirname + '/../tests/coach-advice.test.js', 'utf8').indexOf('nonnutDonaldTurn.advice === \'call\'') !== -1 &&
      fs.readFileSync(__dirname + '/../tests/coach-advice.test.js', 'utf8').indexOf('nutLagOverbetTurn.advice === \'fold\'') !== -1,
-    'the coach-advice suite pins the two flips and the nut-draw control: non-nut vs Donald folds quoting 23%, nut vs LAG overbet folds quoting 38%, nut vs Donald still calls quoting 42% (v1.8.375)');
+    'the coach-advice suite pins the two flips and the nut-draw control: non-nut vs Donald calls quoting 37% (v1.8.380), nut vs LAG overbet folds quoting 38%, nut vs Donald still calls quoting 42% (v1.8.375)');
 }
 
 console.log('\n151. v1.8.376: the raise estimator models the bot\'s noisy threshold, not a step');
@@ -2107,10 +2107,10 @@ console.log('\n153. v1.8.378: the heads-up draw price carries the implied-odds c
 
 console.log('\n154. v1.8.379: the draw-type forward sim refines the heads-up draw price');
 {
-  ok(fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('var multiDrawNet = anyDraw ? ((hc === \'draw-weak\' ? credit * 0.5 : credit) - debit) : 0;') !== -1 &&
+  ok(fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('var multiDrawNet = anyDraw ? ((hc === \'draw-weak\' ? credit * 0.5 : credit) - (hc === \'draw-strong\' ? debit : 0)) : 0;') !== -1 &&
      fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('if (bigMultiEq != null) bigMultiEq = Math.max(0, Math.min(1, bigMultiEq + multiDrawNet - drawRealizationDiscount(hc)));') !== -1 &&
      fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('if (smallMultiEq != null) smallMultiEq = Math.max(0, Math.min(1, smallMultiEq + multiDrawNet - drawRealizationDiscount(hc)));') !== -1,
-    'the multiway slices keep the v1.8.378 formula (credit minus debit minus discount) via a separate multiDrawNet: the draw-type forward sim measures heads-up value only, so the multiway price is left alone until a multiway forward sim exists (v1.8.379)');
+    'the multiway slices carry the refined draw net via a separate multiDrawNet: the credit (half for a gutshot) minus the discount, with the debit dropped for non-combo draws and kept only for combo draws — v1.8.379 left the multiway price alone because the draw-type forward sim measured heads-up value only, and v1.8.380 builds the multiway forward sim and drops the debit (see section 155)');
   ok(fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('if (bigEq != null) bigEq = Math.max(0, Math.min(1, bigEq + huDrawNet - drawRealizationDiscount(hc)));') !== -1 &&
      fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('if (overEq != null) overEq = Math.max(0, Math.min(1, overEq + huDrawNet - drawRealizationDiscount(hc)));') !== -1 &&
      fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('if (smallEq != null) smallEq = Math.max(0, Math.min(1, smallEq + huDrawNet));') !== -1,
@@ -2121,6 +2121,17 @@ console.log('\n154. v1.8.379: the draw-type forward sim refines the heads-up dra
      fs.readFileSync(__dirname + '/../tests/coach-advice.test.js', 'utf8').indexOf('nutTurnRock.advice === \'call\' && quotedEq(nutTurnRock) >= 43') !== -1 &&
      fs.readFileSync(__dirname + '/../tests/coach-advice.test.js', 'utf8').indexOf('nonNutTurnBlankManiac.advice === \'call\' && quotedEq(nonNutTurnBlankManiac) >= 33') !== -1,
     'the four re-based bands match the refined price: gutshot 31-35%, Rock nut FD 43-47% (half-pot) and 45-49% (medium), non-nut FD 33-37% — the draw-type forward sim (hidden_files/379-drawtype-lag2.log, hidden_files/379-drawtype-rock.log) measures nut FD +10.2/+7.5, pure non-nut FD +11.9/+8.3, OESD +14.1/+7.4 and true gutshot +4.7/+1.7 (LAG/Rock), so the coach price (raw + credit, no discount, no non-nut debit) lands within ~2 points of the realized value on every cell (v1.8.379)');
+}
+
+console.log('\n155. v1.8.380: the multiway forward sim drops the debit from the multiway draw price');
+{
+  ok(fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('var multiDrawNet = anyDraw ? ((hc === \'draw-weak\' ? credit * 0.5 : credit) - (hc === \'draw-strong\' ? debit : 0)) : 0;') !== -1,
+    'the multiway slices carry the same refined draw net as the heads-up price: multiDrawNet is the credit (half for a gutshot) with the debit dropped for non-combo draws and kept only for combo draws, mirroring huDrawNet — the multiway forward sim proves the tight non-nut debit overstates by ~14 points (v1.8.380)');
+  ok(fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf('nonnutdraw-donald-multiway-turn-small-call') !== -1,
+    'the lab re-decides the Donald multiway non-nut cell to a call: the multiway forward sim (hidden_files/380-multiway-probe.js, hidden_files/380-multiway2.log) measures the draw realizing 31-38% (mean ~34%) against Donald plus a station caller, immediate multiway eq 28.3%, so the quote rises to 37% vs a 22% need and the 1-point margin fold becomes a clear call (v1.8.380)');
+  ok(fs.readFileSync(__dirname + '/../tests/coach-advice.test.js', 'utf8').indexOf('nonnutDonaldTurn.advice === \'call\'') !== -1 &&
+     fs.readFileSync(__dirname + '/../tests/coach-advice.test.js', 'utf8').indexOf('You win about 37%') !== -1,
+    'the coach-advice suite pins the re-decision: the non-nut flush draw vs Donald\'s multiway 0.4x turn bet calls quoting 37%, while the nut draw vs Donald still calls at 42% and the nut draw vs the LAG overbet still folds at 38% (their debits are 0 — the nut-draw early return — so the debit removal does not move them) (v1.8.380)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
