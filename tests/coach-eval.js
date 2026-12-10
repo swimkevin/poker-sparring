@@ -126,10 +126,16 @@ function situationKey(dec) {
   // contradiction while same-count flips still flag.
   // (v1.8.107: the old hand|street|facing bucket flagged raise->fold across
   // facing-open->facing-3bet; v1.8.113: the spot alone still conflated r0/r1.)
+  // Postflop, the villain is the situation too (v1.8.377): pickVillain returns
+  // the live opponent with the biggest current bet, so the aggressor changes
+  // when a new player bets after hero calls — and the coach prices against
+  // THAT villain's range, so a fold->raise across the change is correct
+  // coaching, not a contradiction (the run-A flag, never reproduced in
+  // runs B/C/D). A flip against the same villain still flags.
   var base = dec.hand + '|' + dec.street + '|';
   if (dec.street === 'preflop' && dec.spot)
     return base + dec.spot + '|r' + (dec.raises == null ? '?' : dec.raises);
-  return base + (dec.toCall > 0 ? 'facing' : 'open');
+  return base + (dec.toCall > 0 ? 'facing' : 'open') + '|v' + (dec.villain || '?');
 }
 
 function checkContradictions() {
@@ -151,7 +157,7 @@ function checkContradictions() {
           ((a === 'fold') !== (b === 'fold'))) {
         var da = decisions[idxs[n - 1]], db = decisions[idxs[n]];
         var summ = function (x) {
-          return x.advice + ' (toCall=' + x.toCall + ' pot=' + x.pot +
+          return x.advice + ' vs ' + (x.villain || '?') + ' (toCall=' + x.toCall + ' pot=' + x.pot +
             ' action=' + (x.action || '?') + '): ' + String(x.msgText || '').slice(0, 220);
         };
         flag('contradiction', 'hand ' + decisions[idxs[n]].hand + ' ' +
@@ -215,8 +221,8 @@ if (process.argv[2] === '--selftest') {
     if (!cond) { selfFails++; console.log('SELFTEST FAIL: ' + msg); }
     else console.log('SELFTEST ok: ' + msg);
   }
-  function synth(advice, street, toCall, spot, raises) {
-    return { hand: 1, street: street, toCall: toCall, advice: advice, spot: spot, raises: raises };
+  function synth(advice, street, toCall, spot, raises, villain) {
+    return { hand: 1, street: street, toCall: toCall, advice: advice, spot: spot, raises: raises, villain: villain };
   }
   decisions = [synth('raise', 'preflop', 20, 'facing-open', 1),
                synth('fold', 'preflop', 80, 'facing-3bet', 2)];
@@ -246,6 +252,18 @@ if (process.argv[2] === '--selftest') {
   checkContradictions();
   selfCheck(flags.length === 1,
     'postflop bet->fold while facing still flags');
+  decisions = [synth('fold', 'turn', 200, null, null, 'rock'),
+               synth('raise', 'turn', 400, null, null, 'maniac')];
+  flags = [];
+  checkContradictions();
+  selfCheck(flags.length === 0,
+    'postflop fold->raise across a villain change is a changed situation, not a contradiction (v1.8.377: pickVillain returns the biggest current bettor, so the aggressor changes when a new player bets after hero calls)');
+  decisions = [synth('fold', 'turn', 200, null, null, 'rock'),
+               synth('raise', 'turn', 400, null, null, 'rock')];
+  flags = [];
+  checkContradictions();
+  selfCheck(flags.length === 1 && flags[0].kind === 'contradiction',
+    'postflop fold->raise against the SAME villain still flags');
   recaps = []; handProfit = {};
   for (var ri = 1; ri <= 9; ri++) { recaps.push({ hand: ri, hasRecap: true }); handProfit[ri] = 0; }
   flags = [];
@@ -331,6 +349,7 @@ var iv = setInterval(function () {
         canBet: st.canBet, canRaise: st.canRaise,
         spot: st.street === 'preflop' && hooks ? hooks.preflopSpot() : null,
         raises: st.street === 'preflop' && hooks ? hooks.preflopRaises() : null,
+        villain: hooks ? hooks.villainId() : null,
         advice: vd.advice, strength: vd.strength, lesson: vd.lesson,
         msgHtml: vd.html || '', msgText: strip(vd.html),
         state: st, stackBefore: st.stack
@@ -381,7 +400,7 @@ function finish() {
     console.log('hero net over eval: ' + tot + ' chips across ' + prof.length + ' hands');
     console.log('decisions:');
     decisions.forEach(function (x) {
-      console.log('  h' + x.hand + ' ' + x.street + ' toCall=' + x.toCall +
+      console.log('  h' + x.hand + ' ' + x.street + ' vs ' + (x.villain || '?') + ' toCall=' + x.toCall +
         ' pot=' + x.pot + ' advice=' + x.advice + ' action=' + (x.action || '?'));
     });
     var kinds = {};
