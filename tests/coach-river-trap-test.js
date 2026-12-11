@@ -177,6 +177,21 @@ setTimeout(function () {
   ok(narrowed.advice === 'fold', 'called-big villain narrows to a strong range and folds air (got ' + narrowed.advice + ', v1.8.149)');
   ok(strip(narrowed.html).indexOf('called a big bet earlier') !== -1,
     'narrowed message names the earlier big call (v1.8.149)');
+  var fdBoard382 = [{ r: 12, s: 2 }, { r: 7, s: 2 }, { r: 2, s: 0 }, { r: 5, s: 3 }];
+  var nonNutFd = [{ r: 9, s: 2 }, { r: 3, s: 2 }];
+  var narrowedFdRock = setupFacing('rock', nonNutFd, fdBoard382, 2, 500, 340, narrowedTimeline);
+  console.log('  narrowed-fd-rock says: ' + strip(narrowedFdRock.html).slice(0, 220));
+  ok(narrowedFdRock.advice === 'call' && strip(narrowedFdRock.html).indexOf('34%') !== -1,
+    'non-nut flush draw vs a narrowed tight villain calls quoting 34%: the fallback price carries huDrawNet like every slice price, not the full reverse-implied-odds debit the forward sim refuted (was a fold at 24%, v1.8.382)');
+  var narrowedFdLag = setupFacing('lag', nonNutFd, fdBoard382, 2, 500, 340, narrowedTimeline);
+  ok(narrowedFdLag.advice === 'call' && strip(narrowedFdLag.html).indexOf('34%') !== -1,
+    'same draw vs a narrowed loose villain still calls quoting 34% — no debit there before or after (control, v1.8.382)');
+  var narrowedGutRock = setupFacing('rock', [{ r: 9, s: 0 }, { r: 8, s: 0 }],
+    [{ r: 12, s: 2 }, { r: 11, s: 1 }, { r: 7, s: 3 }, { r: 2, s: 0 }], 2, 500, 340, narrowedTimeline);
+  console.log('  narrowed-gut-rock says: ' + strip(narrowedGutRock.html).slice(0, 220));
+  ok(narrowedGutRock.advice === 'fold' && strip(narrowedGutRock.html).indexOf('15%') !== -1 &&
+     strip(narrowedGutRock.html).indexOf('even hitting might not win') === -1,
+    'gutshot vs a narrowed tight villain folds quoting 15% (half credit, no debit — was 10% with the trap clause; the clause now fires only where the debit stays in the price, v1.8.382)');
   var airTop = [{ r: 14, s: 0 }, { r: 13, s: 1 }];
   var airCap = setupFacing('nathan', airTop, dryBoard, 2, 500, 150);
   console.log('  air-cap says: ' + strip(airCap.html).slice(0, 220));

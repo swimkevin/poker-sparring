@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.381';
+  var APP_VERSION = '1.8.382';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -2699,7 +2699,7 @@
       vulnerableMade: (hc === 'trips' || hc === 'twopair' || anyDraw) && boardPaired });
     var huDrawNet = anyDraw ? ((hc === 'draw-weak' ? credit * 0.5 : credit) - (hc === 'draw-strong' ? debit : 0)) : 0;
     var multiDrawNet = anyDraw ? ((hc === 'draw-weak' ? credit * 0.5 : credit) - (hc === 'draw-strong' ? debit : 0)) : 0;
-    var adjEq = Math.max(0, Math.min(1, eq2 + credit - debit));
+    var adjEq = Math.max(0, Math.min(1, eq2 + (anyDraw ? huDrawNet : credit - debit)));
     var diluted = false;
     var multiBetPriced = false;
     var multiBetCustom = false;
@@ -3060,7 +3060,7 @@
       return mkVerdict('call', 'marginal',
         mathLine + 'Close — but ' + vName + ' bluffs a lot, so lean <b>call</b>.',
         'Against heavy bluffers, call lighter: their range holds more air than usual.');
-    if (debit > 0 && decEq <= threshold)
+    if (debit > 0 && (hc === 'draw-strong' || !anyDraw) && decEq <= threshold)
       return mkVerdict('fold', 'strong',
         mathLine + 'Math says <b>fold</b> — and even hitting might not win: you could make your hand and still lose to a better one.' + bluffCatchNote,
         'Non-nut draws against tight ranges are trap hands: hitting can still lose.');

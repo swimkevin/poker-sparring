@@ -557,6 +557,9 @@ console.log('\n44. v1.8.149: preflop-to-postflop range consistency — an earlie
     'facing math narrows the range when the villain called a big bet earlier');
   ok(src.indexOf('called a big bet earlier in the hand, so his range is still strong') !== -1,
     'narrowed message explains the earlier big call');
+  ok(src.indexOf('adjEq = Math.max(0, Math.min(1, eq2 + (anyDraw ? huDrawNet : credit - debit)));') !== -1 &&
+     src.indexOf('if (debit > 0 && (hc === \'draw-strong\' || !anyDraw) && decEq <= threshold)') !== -1,
+    'the eq2 fallback price carries huDrawNet for draws like every slice price (v1.8.382: it was the last price with the full credit and full debit — gutshots over-credited, non-combo draws debited 10 points the forward sim refuted; non-nut FD vs a narrowed Rock flipped fold 24% to call 34%, gutshot re-based 10% to 15%; the trap fold clause fires only where the debit stays in the price)');
 }
 
 console.log('\n45. v1.8.167/265/266: air and weak pair priced vs the made hands he bets, not the bluff rate');
@@ -1863,8 +1866,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('397 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (397; was 396+ at v1.8.375, moved by the renamed plus new raise spots in v1.8.376 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('400 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (400; was 397 at v1.8.381, moved by the three narrowed-range draw spots in v1.8.382 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
