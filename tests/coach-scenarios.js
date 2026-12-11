@@ -2081,8 +2081,14 @@ console.log('\n152. v1.8.377: the eval contradiction key includes the villain');
 {
   ok(fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('villainId: function () { var V = pickVillain();') !== -1,
     'the test hooks expose the current villain id: pickVillain returns the live opponent with the biggest current bet, so the eval can record who the coach priced against (v1.8.377)');
-  ok(fs.readFileSync(__dirname + '/../tests/coach-eval.js', 'utf8').indexOf("return base + (dec.toCall > 0 ? 'facing' : 'open') + '|v' + (dec.villain || '?');") !== -1,
+  ok(fs.readFileSync(__dirname + '/../tests/coach-eval.js', 'utf8').indexOf("return base + (dec.toCall > 0 ? 'facing' : 'open') + '|v' + (dec.villain || '?') +") !== -1,
     'the postflop situation key includes the villain: a fold->raise across a villain change is a changed situation (a new player bet after hero called), while a flip against the same villain still flags (v1.8.377; the run-A flag never reproduced in runs B/C/D)');
+  ok(fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('streetRaises: streetRaiseCount') !== -1 &&
+     fs.readFileSync(__dirname + '/../tests/coach-eval.js', 'utf8').indexOf('hooks.streetRaises()') !== -1,
+    'the test hooks expose the street raise count and the eval records it postflop: hero raises a bet, the same villain re-raises, hero folds — the price changed between decisions, so the count is part of the situation like the preflop count (v1.8.383)');
+  ok(fs.readFileSync(__dirname + '/../tests/coach-eval.js', 'utf8').indexOf('postflop raise->fold after the SAME villain re-raises is a changed situation') !== -1 &&
+     fs.readFileSync(__dirname + '/../tests/coach-eval.js', 'utf8').indexOf('postflop raise->fold at the same raise count against the same villain still flags') !== -1,
+    'the eval selftest pins both directions of the raise-count key: the re-raise case passes, the same-count case flags; the re-raise case failed on the old key (v1.8.383)');
   ok(fs.readFileSync(__dirname + '/../tests/coach-eval.js', 'utf8').indexOf('postflop fold->raise across a villain change is a changed situation') !== -1 &&
      fs.readFileSync(__dirname + '/../tests/coach-eval.js', 'utf8').indexOf('postflop fold->raise against the SAME villain still flags') !== -1,
     'the eval selftest pins both directions of the villain key: the change case passes, the same-villain case flags (v1.8.377)');

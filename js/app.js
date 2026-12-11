@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.382';
+  var APP_VERSION = '1.8.383';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -1318,6 +1318,14 @@
     });
     return raises;
   }
+  function streetRaiseCount() {
+    var raises = 0;
+    if (handRec && handRec.timeline && table) handRec.timeline.forEach(function (t) {
+      if (t.t === 'action' && t.street === table.street &&
+          (t.action === 'bet' || t.action === 'raise')) raises++;
+    });
+    return raises;
+  }
   function preflopSpot() {
     var legal = table.legalActions(0);
     if (legal.toCall === 0) return 'open';
@@ -1838,6 +1846,7 @@
       estimateVillainRange: estimateVillainRange,
       preflopSpot: preflopSpot,
       preflopRaises: preflopRaiseCount,
+      streetRaises: streetRaiseCount,
       villainId: function () { var V = pickVillain(); return V && V.archetype ? V.archetype.id : null; },
 
       testScenario: function (name) {

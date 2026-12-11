@@ -132,10 +132,15 @@ function situationKey(dec) {
   // THAT villain's range, so a fold->raise across the change is correct
   // coaching, not a contradiction (the run-A flag, never reproduced in
   // runs B/C/D). A flip against the same villain still flags.
+  // The street raise count is part of the situation too (v1.8.383): hero
+  // raises a bet, the same villain re-raises, hero folds — the price changed
+  // between decisions, mirroring the preflop raise count. Same-count flips
+  // against the same villain still flag.
   var base = dec.hand + '|' + dec.street + '|';
   if (dec.street === 'preflop' && dec.spot)
     return base + dec.spot + '|r' + (dec.raises == null ? '?' : dec.raises);
-  return base + (dec.toCall > 0 ? 'facing' : 'open') + '|v' + (dec.villain || '?');
+  return base + (dec.toCall > 0 ? 'facing' : 'open') + '|v' + (dec.villain || '?') +
+    '|r' + (dec.raises == null ? '?' : dec.raises);
 }
 
 function checkContradictions() {
@@ -264,6 +269,18 @@ if (process.argv[2] === '--selftest') {
   checkContradictions();
   selfCheck(flags.length === 1 && flags[0].kind === 'contradiction',
     'postflop fold->raise against the SAME villain still flags');
+  decisions = [synth('raise', 'turn', 200, null, 1, 'rock'),
+               synth('fold', 'turn', 600, null, 3, 'rock')];
+  flags = [];
+  checkContradictions();
+  selfCheck(flags.length === 0,
+    'postflop raise->fold after the SAME villain re-raises is a changed situation, not a contradiction (v1.8.383: the price tripled between decisions; the street raise count is part of the situation, mirroring the preflop count)');
+  decisions = [synth('raise', 'turn', 200, null, 1, 'rock'),
+               synth('fold', 'turn', 200, null, 1, 'rock')];
+  flags = [];
+  checkContradictions();
+  selfCheck(flags.length === 1 && flags[0].kind === 'contradiction',
+    'postflop raise->fold at the same raise count against the same villain still flags');
   recaps = []; handProfit = {};
   for (var ri = 1; ri <= 9; ri++) { recaps.push({ hand: ri, hasRecap: true }); handProfit[ri] = 0; }
   flags = [];
@@ -348,7 +365,7 @@ var iv = setInterval(function () {
         hand: hn, street: st.street, toCall: st.toCall, pot: st.pot,
         canBet: st.canBet, canRaise: st.canRaise,
         spot: st.street === 'preflop' && hooks ? hooks.preflopSpot() : null,
-        raises: st.street === 'preflop' && hooks ? hooks.preflopRaises() : null,
+        raises: hooks ? (st.street === 'preflop' ? hooks.preflopRaises() : hooks.streetRaises()) : null,
         villain: hooks ? hooks.villainId() : null,
         advice: vd.advice, strength: vd.strength, lesson: vd.lesson,
         msgHtml: vd.html || '', msgText: strip(vd.html),
