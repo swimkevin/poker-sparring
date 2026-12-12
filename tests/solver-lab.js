@@ -2662,7 +2662,7 @@ setTimeout(function () {
       var overbetCaveat = /overstates your chances here/.test(msg);
       if (pct != null && v.advice === 'fold' && pct > needF + 0.03 && !overbetCaveat)
         problems.push('quoted eq ' + Math.round(pct * 100) + '% above need ' + Math.round(needF * 100) + '% on a fold');
-      if (spot.grossCheck || spot.grossBig || spot.grossBigMulti || spot.grossSmallMulti) evNote += (evNote ? ' | ' : '') + grossCheckSpot(spot, msg, v, needF, problems);
+      if (spot.grossCheck || spot.grossBig || spot.grossBigMulti || spot.grossSmallMulti || spot.grossSmall || spot.grossOver) evNote += (evNote ? ' | ' : '') + grossCheckSpot(spot, msg, v, needF, problems);
     }
     // Facing-raise spots carry the same gross check when flagged (v1.8.344):
     // the flag was silently ignored before, because the block above only

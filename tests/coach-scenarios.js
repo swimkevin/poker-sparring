@@ -2168,5 +2168,11 @@ console.log('\n158. v1.8.387: the multiway all-bet price halves the gutshot cred
     'the lab pins the re-decision gross-checked: gutshot vs Donald multiway small turn bet folds (v1.8.387)');
 }
 
+console.log('\n159. v1.8.388: the lab runner actually runs the grossSmall and grossOver checks');
+{
+  ok(fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf('spot.grossSmallMulti || spot.grossSmall || spot.grossOver') !== -1,
+    'the facing-spot gross-check condition includes grossSmall and grossOver: the branches existed in grossCheckSpot but the call-site condition omitted both flags, so 53 spots (41 grossSmall, 12 grossOver) were counted in the coverage claim but never checked — the v1.8.387 lab log has 264 seeded-eq lines against 317 claimed (v1.8.388)');
+}
+
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
 process.exit(fail ? 1 : 0);
