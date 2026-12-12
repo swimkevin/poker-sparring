@@ -1866,8 +1866,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('410 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (410; was 409 at v1.8.387, moved by the gutshot overbet spot in v1.8.389 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('418 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (418; was 410 at v1.8.389, moved by the eight raise spots in v1.8.390 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2182,6 +2182,16 @@ console.log('\n160. v1.8.389: the guard fold names the current street, not alway
     'the tight-big-bet guard source and lesson are street-aware: multiBetPriced forced "bets on the river" on every street, so a turn overbet fold quoted equity against hands the villain "bets on the river" and taught a river lesson (v1.8.389)');
   ok(fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf("name: 'gutshot-rock-multiway-turn-overbet-fold'") !== -1,
     'the lab pins the turn overbet guard fold gross-checked with expectWord "bets on the turn" (v1.8.389)');
+}
+
+console.log('\n161. v1.8.390: the raise estimator is validated for the Nit, Pro, Rock and Station');
+{
+  var labSrc390 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(['nit', 'pro', 'rock', 'station'].every(function (v) {
+       return labSrc390.indexOf("name: 'toppair-vs-" + v + "-raise-call'") !== -1 &&
+         labSrc390.indexOf("name: 'toppair-vs-" + v + "-raise-fold-wet'") !== -1;
+     }),
+    'the lab prices top pair against a river raise from the last four generic villains without facing-raise coverage: the raise-truth probe (hidden_files/385-raise-truth-probe.js, logs hidden_files/388-raise-*.log) measures the estimator within 2.7 points of the bots\' true raise ranges (Nit dry top pair 29.4% measured vs 32.2% model, still clearing the 28% call bar; Pro/Rock/Station within 0.7; wet board 10.5-11.9% vs 11.7-11.8%), so no estimator change — dry cells call, wet cells fold, all gross-checked (v1.8.390)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
