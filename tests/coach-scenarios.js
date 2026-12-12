@@ -1866,8 +1866,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('418 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (418; was 410 at v1.8.389, moved by the eight raise spots in v1.8.390 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('426 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (426; was 418 at v1.8.390, moved by the eight turn raise spots in v1.8.391 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2192,6 +2192,16 @@ console.log('\n161. v1.8.390: the raise estimator is validated for the Nit, Pro,
          labSrc390.indexOf("name: 'toppair-vs-" + v + "-raise-fold-wet'") !== -1;
      }),
     'the lab prices top pair against a river raise from the last four generic villains without facing-raise coverage: the raise-truth probe (hidden_files/385-raise-truth-probe.js, logs hidden_files/388-raise-*.log) measures the estimator within 2.7 points of the bots\' true raise ranges (Nit dry top pair 29.4% measured vs 32.2% model, still clearing the 28% call bar; Pro/Rock/Station within 0.7; wet board 10.5-11.9% vs 11.7-11.8%), so no estimator change — dry cells call, wet cells fold, all gross-checked (v1.8.390)');
+}
+
+console.log('\n162. v1.8.391: the turn raise estimator is validated for the Nit, Pro, Rock and Station');
+{
+  var labSrc391 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(['nit', 'pro', 'rock', 'station'].every(function (v) {
+       return labSrc391.indexOf("name: 'toppair-vs-" + v + "-turn-raise-call'") !== -1 &&
+         labSrc391.indexOf("name: 'secondpair-vs-" + v + "-turn-raise-fold'") !== -1;
+     }),
+    'the lab prices top pair and second pair against a turn raise from the four villains validated on the river in v1.8.390: the turn raise-truth probe (hidden_files/391-turn-raise-truth-probe.js, exact river runouts, logs hidden_files/391-turn-raise-*.log) measures the postflop raise estimator within 4.1 points across 32 cells (top pair dry 49.9-54.3% measured vs 49.2-51.9% model; second pair dry 15.9-19.8% vs 16.7-19.4%; worst cell Nit wet second pair 21.2% vs 25.3% on 19 holdings, a fold either way against the 28% bar), so no estimator change — top pair calls, second pair folds, all gross-checked (v1.8.391)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
