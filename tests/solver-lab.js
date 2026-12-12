@@ -2535,7 +2535,49 @@ var SPOTS = [
   { name: 'draw-combo-small-turn-vs-rock-call', kind: 'facing', villain: 'rock',
     hero: [C(11, 2), C(10, 2)], board: [C(12, 2), C(9, 1), C(2, 2), C(5, 3)],
     street: 'turn', potBefore: 500, bet: 200, heroStack: 2000, nLive: 2, expect: 'call',
-    timeline: betTimeline('turn', 200, 500), grossCheck: true }
+    timeline: betTimeline('turn', 200, 500), grossCheck: true },
+  { name: 'toppair-vs-bully-raise-call', kind: 'facing', villain: 'bully',
+    hero: [C(12, 1), C(14, 1)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 600, heroBet: 200, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: [
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }
+    ], grossCheck: true, expectWord: 'raises with on the river' },
+  { name: 'toppair-vs-bully-raise-fold-wet', kind: 'facing', villain: 'bully',
+    hero: [C(12, 2), C(14, 1)], board: [C(12, 1), C(11, 1), C(7, 0), C(5, 2), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 600, heroBet: 200, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: [
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }
+    ], grossCheck: true, expectWord: 'raises with on the river' },
+  { name: 'toppair-vs-gambler-raise-call', kind: 'facing', villain: 'gambler',
+    hero: [C(12, 1), C(14, 1)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 600, heroBet: 200, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: [
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }
+    ], grossCheck: true, expectWord: 'raises with on the river' },
+  { name: 'toppair-vs-gambler-raise-fold-wet', kind: 'facing', villain: 'gambler',
+    hero: [C(12, 2), C(14, 1)], board: [C(12, 1), C(11, 1), C(7, 0), C(5, 2), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 600, heroBet: 200, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: [
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }
+    ], grossCheck: true, expectWord: 'raises with on the river' },
+  { name: 'toppair-vs-shark-raise-call', kind: 'facing', villain: 'shark',
+    hero: [C(12, 1), C(14, 1)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 600, heroBet: 200, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: [
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }
+    ], grossCheck: true, expectWord: 'raises with on the river' },
+  { name: 'toppair-vs-shark-raise-fold-wet', kind: 'facing', villain: 'shark',
+    hero: [C(12, 2), C(14, 1)], board: [C(12, 1), C(11, 1), C(7, 0), C(5, 2), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 600, heroBet: 200, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: [
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }
+    ], grossCheck: true, expectWord: 'raises with on the river' }
 ];
 
 setTimeout(function () {

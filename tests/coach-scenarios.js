@@ -1866,8 +1866,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('401 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (401; was 400 at v1.8.383, moved by the combo small-slice spot in v1.8.384 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('407 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (407; was 401 at v1.8.384, moved by the six Bully/Gambler/Shark raise spots in v1.8.385 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2141,6 +2141,17 @@ console.log('\n155. v1.8.380: the multiway forward sim drops the debit from the 
   ok(fs.readFileSync(__dirname + '/../tests/coach-advice.test.js', 'utf8').indexOf('nonnutDonaldTurn.advice === \'call\'') !== -1 &&
      fs.readFileSync(__dirname + '/../tests/coach-advice.test.js', 'utf8').indexOf('You win about 37%') !== -1,
     'the coach-advice suite pins the re-decision: the non-nut flush draw vs Donald\'s multiway 0.4x turn bet calls quoting 37%, while the nut draw vs Donald still calls at 42% and the nut draw vs the LAG overbet still folds at 38% (their debits are 0 — the nut-draw early return — so the debit removal does not move them) (v1.8.380)');
+}
+
+console.log('\n156. v1.8.385: the raise estimator is validated for the Bully, Gambler and Shark');
+{
+  ok(fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf("name: 'toppair-vs-bully-raise-call'") !== -1 &&
+     fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf("name: 'toppair-vs-gambler-raise-call'") !== -1 &&
+     fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf("name: 'toppair-vs-shark-raise-call'") !== -1 &&
+     fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf("name: 'toppair-vs-bully-raise-fold-wet'") !== -1 &&
+     fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf("name: 'toppair-vs-gambler-raise-fold-wet'") !== -1 &&
+     fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf("name: 'toppair-vs-shark-raise-fold-wet'") !== -1,
+    'the lab prices top pair against a river raise from the three thinnest-covered generic villains: the raise-truth probe (hidden_files/385-raise-truth-probe.js) measures the estimator within 1.2 points of the bots\' true raise ranges for the Bully, Gambler and Shark (top pair 31-33% measured vs 32% model on the dry board, 11-12% vs 12% on the wet board), so no estimator change — the dry cells call at 32% vs a 25% need and the wet cells fold, all gross-checked (v1.8.385)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
