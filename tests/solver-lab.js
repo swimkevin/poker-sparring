@@ -2588,6 +2588,13 @@ var SPOTS = [
     timeline: [
       { t: 'action', street: 'turn', player: 1, action: 'bet', bet: 100, pot: 600 },
       { t: 'action', street: 'turn', player: 2, action: 'call', bet: 100, pot: 700 }
+    ], grossCheck: true, expectWord: 'bets on the turn' },
+  { name: 'gutshot-rock-multiway-turn-overbet-fold', kind: 'facing', villain: 'rock',
+    hero: [C(10, 3), C(8, 0)], board: [C(12, 2), C(11, 1), C(7, 0), C(2, 3)],
+    street: 'turn', potBefore: 500, bet: 700, heroStack: 2000, nLive: 3, expect: 'fold',
+    timeline: [
+      { t: 'action', street: 'turn', player: 1, action: 'bet', bet: 700, pot: 1200 },
+      { t: 'action', street: 'turn', player: 2, action: 'call', bet: 700, pot: 1900 }
     ], grossCheck: true, expectWord: 'bets on the turn' }
 ];
 

@@ -1866,8 +1866,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('409 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (409; was 408 at v1.8.386, moved by the gutshot multiway spot in v1.8.387 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('410 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (410; was 409 at v1.8.387, moved by the gutshot overbet spot in v1.8.389 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2172,6 +2172,16 @@ console.log('\n159. v1.8.388: the lab runner actually runs the grossSmall and gr
 {
   ok(fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf('spot.grossSmallMulti || spot.grossSmall || spot.grossOver') !== -1,
     'the facing-spot gross-check condition includes grossSmall and grossOver: the branches existed in grossCheckSpot but the call-site condition omitted both flags, so 53 spots (41 grossSmall, 12 grossOver) were counted in the coverage claim but never checked — the v1.8.387 lab log has 264 seeded-eq lines against 317 claimed (v1.8.388)');
+}
+
+console.log('\n160. v1.8.389: the guard fold names the current street, not always the river');
+{
+  var appSrc389 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  ok(appSrc389.indexOf("(riverBetPriced || multiBetPriced) ? 'bets on the river'") === -1 &&
+     appSrc389.indexOf("table.street === 'river'\n          ? 'Respect big bets on the river:") !== -1,
+    'the tight-big-bet guard source and lesson are street-aware: multiBetPriced forced "bets on the river" on every street, so a turn overbet fold quoted equity against hands the villain "bets on the river" and taught a river lesson (v1.8.389)');
+  ok(fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf("name: 'gutshot-rock-multiway-turn-overbet-fold'") !== -1,
+    'the lab pins the turn overbet guard fold gross-checked with expectWord "bets on the turn" (v1.8.389)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

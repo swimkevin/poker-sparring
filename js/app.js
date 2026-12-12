@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.388';
+  var APP_VERSION = '1.8.389';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -2909,7 +2909,6 @@
     if (riverBetPriced || betRangePriced || multiBetPriced) {
       var guardSource = (riverBetPriced && raisePriced) ? 'raises with on the river'
         : (betRangePriced && raisePriced) ? 'raises with on the ' + table.street
-        : (riverBetPriced || multiBetPriced) ? 'bets on the river'
         : 'bets on the ' + table.street;
       if (overEq != null) {
         guardPriced = ' You win about ' + pct(overEq) + ' against the overbets ' + vName + ' makes on the ' + table.street + ' — calling ' + fmt(toCall) + ' to win ' + fmt(pot) + ' needs ' + pct(need2) + '.';
@@ -2942,7 +2941,9 @@
           : tightBigBet && tell.size === 'overbet'
           ? 'an overbet from a tight player is almost always the nuts. Don\'t pay it off.'
           : 'a big bet on the river is almost always a better hand — even loose players rarely bluff the river with air. Don\'t pay it off.') + guardPriced + rangeNote,
-        'Respect big bets on the river: it\'s a better hand far more often than a bluff.');
+        table.street === 'river'
+          ? 'Respect big bets on the river: it\'s a better hand far more often than a bluff.'
+          : 'Respect overbets from tight players: it\'s a better hand far more often than a bluff.');
 
     if (commit === 'commit' && sprV <= 1 && (hc === 'nut' || hc === 'overpair') &&
         toCall <= 0.5 * pot && !polarStrong)
