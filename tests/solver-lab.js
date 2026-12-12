@@ -2577,7 +2577,11 @@ var SPOTS = [
     timeline: [
       { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }
-    ], grossCheck: true, expectWord: 'raises with on the river' }
+    ], grossCheck: true, expectWord: 'raises with on the river' },
+  { name: 'combo-rock-multiway-turn-small-call', kind: 'facing', villain: 'rock',
+    hero: [C(11, 2), C(10, 2)], board: [C(12, 2), C(9, 1), C(2, 2), C(5, 3)],
+    street: 'turn', potBefore: 500, bet: 200, heroStack: 2000, nLive: 3, expect: 'call',
+    timeline: betTimeline('turn', 200, 500), grossCheck: true, expectWord: 'makes on the turn' }
 ];
 
 setTimeout(function () {

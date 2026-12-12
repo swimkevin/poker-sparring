@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.385';
+  var APP_VERSION = '1.8.386';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -962,7 +962,7 @@
           villainTight: vTight, multiway: isMultiway(),
           nonNutDraw: (hc === 'draw' || hc === 'draw-weak') && !isNutFlushDraw(hero.hole, table.community),
           vulnerableMade: boardPairedL });
-        huDrawNetL = (hc === 'draw-weak' ? creditL * 0.5 : creditL) - (hc === 'draw-strong' && isMultiway() ? debitL : 0);
+        huDrawNetL = hc === 'draw-weak' ? creditL * 0.5 : creditL;
       }
       if (rangeTier && liveOpponents().length >= 2) {
         var nOppL = Math.min(3, table.livePlayers().length - 1);
@@ -2707,7 +2707,7 @@
       nonNutDraw: (hc === 'draw' || hc === 'draw-weak') && !isNutFlushDraw(hero.hole, table.community),
       vulnerableMade: (hc === 'trips' || hc === 'twopair' || anyDraw) && boardPaired });
     var huDrawNet = anyDraw ? (hc === 'draw-weak' ? credit * 0.5 : credit) : 0;
-    var multiDrawNet = anyDraw ? ((hc === 'draw-weak' ? credit * 0.5 : credit) - (hc === 'draw-strong' ? debit : 0)) : 0;
+    var multiDrawNet = anyDraw ? (hc === 'draw-weak' ? credit * 0.5 : credit) : 0;
     var adjEq = Math.max(0, Math.min(1, eq2 + (anyDraw ? huDrawNet : credit - debit)));
     var diluted = false;
     var multiBetPriced = false;
@@ -2733,7 +2733,7 @@
         if (multiEq != null) multiBetCustom = true;
       }
       if (multiEq != null) multiBetPriced = true;
-      adjEq = Math.max(0, Math.min(1, (multiEq != null ? multiEq : estimateEquityVsRanges(hero.hole, table.community, tiers, 5000)) + credit - (hc === 'draw-strong' ? debit : 0) - drawRealizationDiscount(hc)));
+      adjEq = Math.max(0, Math.min(1, (multiEq != null ? multiEq : estimateEquityVsRanges(hero.hole, table.community, tiers, 5000)) + credit - drawRealizationDiscount(hc)));
       diluted = true;
     }
     var bCredit = (hc === 'air' || hc === 'secondpair' || hc === 'weakpair')

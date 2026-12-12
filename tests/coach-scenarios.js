@@ -1866,8 +1866,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('407 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (407; was 401 at v1.8.384, moved by the six Bully/Gambler/Shark raise spots in v1.8.385 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('408 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (408; was 407 at v1.8.385, moved by the combo multiway spot in v1.8.386 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2048,8 +2048,8 @@ console.log('\n149. v1.8.374: the eval samples the 10th hand');
 
 console.log('\n150. v1.8.375: the multiway all-bet price carries the draw-realization discount');
 {
-  ok(fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('+ credit - (hc === \'draw-strong\' ? debit : 0) - drawRealizationDiscount(hc)))') !== -1,
-    'the multiway adjEq branch subtracts the draw-realization discount: the heads-up betting-range path and every slice estimator already carry it, but the multiway all-bet price priced draws at raw + credit with no haircut — a draw is worth less than its raw equity multiway (miss and hero folds to the next bet; a non-nut draw can be drawing dead) (v1.8.375; v1.8.380: the debit is dropped for non-combo draws — the multiway forward sim proves the tight non-nut debit overstates by ~14 points — and kept only for combo draws)');
+  ok(fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('+ credit - drawRealizationDiscount(hc)))') !== -1,
+    'the multiway adjEq branch subtracts the draw-realization discount: the heads-up betting-range path and every slice estimator already carry it, but the multiway all-bet price priced draws at raw + credit with no haircut — a draw is worth less than its raw equity multiway (miss and hero folds to the next bet; a non-nut draw can be drawing dead) (v1.8.375; v1.8.380: the debit is dropped for non-combo draws — the multiway forward sim proves the tight non-nut debit overstates by ~14 points — and kept only for combo draws; v1.8.386: the combo multiway forward sim drops the combo debit too)');
   ok(fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf('nonnutdraw-donald-multiway-turn-small-call') !== -1 &&
      fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf('nutdraw-donald-multiway-turn-small-call') !== -1 &&
      fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf('nutdraw-lag-multiway-turn-overbet-fold') !== -1,
@@ -2116,7 +2116,7 @@ console.log('\n153. v1.8.378: the heads-up draw price carries the implied-odds c
 
 console.log('\n154. v1.8.379: the draw-type forward sim refines the heads-up draw price');
 {
-  ok(fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('var multiDrawNet = anyDraw ? ((hc === \'draw-weak\' ? credit * 0.5 : credit) - (hc === \'draw-strong\' ? debit : 0)) : 0;') !== -1 &&
+  ok(fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('var multiDrawNet = anyDraw ? (hc === \'draw-weak\' ? credit * 0.5 : credit) : 0;') !== -1 &&
      fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('if (bigMultiEq != null) bigMultiEq = Math.max(0, Math.min(1, bigMultiEq + multiDrawNet - drawRealizationDiscount(hc)));') !== -1 &&
      fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('if (smallMultiEq != null) smallMultiEq = Math.max(0, Math.min(1, smallMultiEq + multiDrawNet - drawRealizationDiscount(hc)));') !== -1,
     'the multiway slices carry the refined draw net via a separate multiDrawNet: the credit (half for a gutshot) minus the discount, with the debit dropped for non-combo draws and kept only for combo draws — v1.8.379 left the multiway price alone because the draw-type forward sim measured heads-up value only, and v1.8.380 builds the multiway forward sim and drops the debit (see section 155)');
@@ -2134,8 +2134,8 @@ console.log('\n154. v1.8.379: the draw-type forward sim refines the heads-up dra
 
 console.log('\n155. v1.8.380: the multiway forward sim drops the debit from the multiway draw price');
 {
-  ok(fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('var multiDrawNet = anyDraw ? ((hc === \'draw-weak\' ? credit * 0.5 : credit) - (hc === \'draw-strong\' ? debit : 0)) : 0;') !== -1,
-    'the multiway slices carry the same refined draw net as the heads-up price: multiDrawNet is the credit (half for a gutshot) with the debit dropped for non-combo draws and kept only for combo draws, mirroring huDrawNet — the multiway forward sim proves the tight non-nut debit overstates by ~14 points (v1.8.380)');
+  ok(fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('var multiDrawNet = anyDraw ? (hc === \'draw-weak\' ? credit * 0.5 : credit) : 0;') !== -1,
+    'the multiway slices carry the same refined draw net as the heads-up price: multiDrawNet is the credit (half for a gutshot) with the debit dropped for non-combo draws and kept only for combo draws, mirroring huDrawNet — the multiway forward sim proves the tight non-nut debit overstates by ~14 points (v1.8.380; v1.8.386: the combo multiway forward sim drops the combo debit too)');
   ok(fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf('nonnutdraw-donald-multiway-turn-small-call') !== -1,
     'the lab re-decides the Donald multiway non-nut cell to a call: the multiway forward sim (hidden_files/380-multiway-probe.js, hidden_files/380-multiway2.log) measures the draw realizing 31-38% (mean ~34%) against Donald plus a station caller, immediate multiway eq 28.3%, so the quote rises to 37% vs a 22% need and the 1-point margin fold becomes a clear call (v1.8.380)');
   ok(fs.readFileSync(__dirname + '/../tests/coach-advice.test.js', 'utf8').indexOf('nonnutDonaldTurn.advice === \'call\'') !== -1 &&
@@ -2152,6 +2152,12 @@ console.log('\n156. v1.8.385: the raise estimator is validated for the Bully, Ga
      fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf("name: 'toppair-vs-gambler-raise-fold-wet'") !== -1 &&
      fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf("name: 'toppair-vs-shark-raise-fold-wet'") !== -1,
     'the lab prices top pair against a river raise from the three thinnest-covered generic villains: the raise-truth probe (hidden_files/385-raise-truth-probe.js) measures the estimator within 1.2 points of the bots\' true raise ranges for the Bully, Gambler and Shark (top pair 31-33% measured vs 32% model on the dry board, 11-12% vs 12% on the wet board), so no estimator change — the dry cells call at 32% vs a 25% need and the wet cells fold, all gross-checked (v1.8.385)');
+}
+
+console.log('\n157. v1.8.386: the combo multiway forward sim drops the debit from the multiway draw price');
+{
+  ok(fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf("name: 'combo-rock-multiway-turn-small-call'") !== -1,
+    'the lab prices the combo draw multiway: the combo multiway forward sim (hidden_files/386-combo-multiway-probe.js) measures FD+OESD realizing 49.9%/52.8% over two runs against the Rock small turn bet plus a station caller (immediate multiway eq 33.5%/34.6%, earned +16.4/+18.2), so the 10-point tight+multiway combo debit drops from multiDrawNet and the multiway fallback price — the quote rises 27% to 37%, still under the realized value, with the 5-point realization discount kept (v1.8.386)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
