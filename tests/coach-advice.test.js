@@ -2260,7 +2260,12 @@ setTimeout(function () {
       var comboTurnBlankRockQ = postflopVerdict([{ r: 10, s: 2 }, { r: 9, s: 2 }], 'rock', 'turn', 300, 400, WET_TURN_BLANK, 2000, 2000,
         [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 300, pot: 700 }], 2);
       ok(comboTurnBlankRockQ.advice === 'call' && quotedEq(comboTurnBlankRockQ) >= 53 && quotedEq(comboTurnBlankRockQ) <= 57,
-        'combo draw vs the Rock 3/4-pot blank-turn bet calls quoting 53-57% (realized big-slice ~55%, raw 56%; the 28-34% band was the all-bet price — v1.8.356 re-bases it on the big slice, since the Rock\'s big bets are draw-heavy and a combo draw flips against draws, and keeps the 5-point draw realization discount, hidden_files/draw-air-big-truth-probe.js. v1.8.378 re-bases the band on the unified draw price: the +10 credit net of the 6-point tight debit lifts the quote to the realized value)');
+        'combo draw vs the Rock 3/4-pot blank-turn bet calls quoting 53-57% (realized big-slice ~55%, raw 56%; the 28-34% band was the all-bet price — v1.8.356 re-bases it on the big slice, since the Rock\'s big bets are draw-heavy and a combo draw flips against draws, and keeps the 5-point draw realization discount, hidden_files/draw-air-big-truth-probe.js. v1.8.378 re-bases the band on the unified draw price: the +10 credit net of the 6-point tight debit lifts the quote to the realized value. v1.8.384: the combo debit stays on the big slice, where the realized value does not grow by the credit, so this band does not move)');
+      var comboSmallRockQ = postflopVerdict([{ r: 11, s: 2 }, { r: 10, s: 2 }], 'rock', 'turn', 200, 500,
+        [{ r: 12, s: 2 }, { r: 9, s: 1 }, { r: 2, s: 2 }, { r: 5, s: 3 }], 2000, 2000,
+        [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 200, pot: 700 }], 2);
+      ok(comboSmallRockQ.advice === 'call' && quotedEq(comboSmallRockQ) >= 47 && quotedEq(comboSmallRockQ) <= 51,
+        'combo draw vs the Rock small turn bet calls quoting 47-51% (forward sim realized 45-50% over two runs, immediate 39%; v1.8.384: the combo forward sim measures FD+OESD earning +11.5/+5.7 vs the Rock and +20.3 vs the LAG on a small turn bet, so the 6-point tight debit drops from huDrawNet like the non-combo debit did in v1.8.379 — the quote rises 43% to 49%, while the big-slice combo band above stays put)');
       // The tracker mirrors the estimator for draws too (v1.8.280):
       // calling a gutshot into a pot-sized turn bet flags bad-chase
       // (realized eq ~13% vs a 38% line), while folding a nut flush draw

@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.383';
+  var APP_VERSION = '1.8.384';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -962,7 +962,7 @@
           villainTight: vTight, multiway: isMultiway(),
           nonNutDraw: (hc === 'draw' || hc === 'draw-weak') && !isNutFlushDraw(hero.hole, table.community),
           vulnerableMade: boardPairedL });
-        huDrawNetL = (hc === 'draw-weak' ? creditL * 0.5 : creditL) - (hc === 'draw-strong' ? debitL : 0);
+        huDrawNetL = (hc === 'draw-weak' ? creditL * 0.5 : creditL) - (hc === 'draw-strong' && isMultiway() ? debitL : 0);
       }
       if (rangeTier && liveOpponents().length >= 2) {
         var nOppL = Math.min(3, table.livePlayers().length - 1);
@@ -1041,7 +1041,7 @@
                 }
               }
             }
-            if (betEqL != null) chaseEq = Math.max(0, Math.min(1, betEqL + huDrawNetL - (bigBetL ? drawRealizationDiscount(hc) : 0)));
+            if (betEqL != null) chaseEq = Math.max(0, Math.min(1, betEqL + huDrawNetL - (bigBetL ? drawRealizationDiscount(hc) + (hc === 'draw-strong' && !isMultiway() ? (debitL || 0) : 0) : 0)));
             else if (hc !== 'secondpair' || table.street === 'river') {
               var eqMadeL = hc === 'air'
                 ? estimateEquityVsMadeRange(hero.hole, table.community, 2000)
@@ -1165,7 +1165,7 @@
         else if (!raiseInfoF)
           betEqF2 = estimateEquityVsBettingRangeCustomPostflop(hero.hole, table.community,
             V.archetype.id, vAggrF2, villainBluffy(V.archetype));
-        if (betEqF2 != null) foldEq = Math.max(0, Math.min(1, betEqF2 + huDrawNetL - (bigBetL ? drawRealizationDiscount(hc) : 0)));
+        if (betEqF2 != null) foldEq = Math.max(0, Math.min(1, betEqF2 + huDrawNetL - (bigBetL ? drawRealizationDiscount(hc) + (hc === 'draw-strong' && !isMultiway() ? (debitL || 0) : 0) : 0)));
       }
       if (a === 'fold' && legal.toCall > 0 && legal.toCall < pot * 0.35 && foldEq > needFold + 0.10) {
         return base('weak-fold', 'Folding too often',
@@ -2706,7 +2706,7 @@
       villainTight: tight, multiway: multiway,
       nonNutDraw: (hc === 'draw' || hc === 'draw-weak') && !isNutFlushDraw(hero.hole, table.community),
       vulnerableMade: (hc === 'trips' || hc === 'twopair' || anyDraw) && boardPaired });
-    var huDrawNet = anyDraw ? ((hc === 'draw-weak' ? credit * 0.5 : credit) - (hc === 'draw-strong' ? debit : 0)) : 0;
+    var huDrawNet = anyDraw ? (hc === 'draw-weak' ? credit * 0.5 : credit) : 0;
     var multiDrawNet = anyDraw ? ((hc === 'draw-weak' ? credit * 0.5 : credit) - (hc === 'draw-strong' ? debit : 0)) : 0;
     var adjEq = Math.max(0, Math.min(1, eq2 + (anyDraw ? huDrawNet : credit - debit)));
     var diluted = false;
@@ -2814,7 +2814,7 @@
     } else if (table.street !== 'river' && betRangePriced && !raisePriced && customBettor && tell && tell.unit === 'pot' && tell.ratio >= 0.7) {
       bigEq = estimateEquityVsBettingRangeCustomBigPostflop(hero.hole, table.community, V.archetype.id, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly));
     }
-    if (bigEq != null) bigEq = Math.max(0, Math.min(1, bigEq + huDrawNet - drawRealizationDiscount(hc)));
+    if (bigEq != null) bigEq = Math.max(0, Math.min(1, bigEq + huDrawNet - drawRealizationDiscount(hc) - (hc === 'draw-strong' ? debit : 0)));
     var bigPriced = bigEq != null && tell && tell.size !== 'overbet';
     var smallEq = null;
     if (table.street !== 'river' && betRangePriced && !raisePriced && genericBettor && tell && tell.unit === 'pot' && tell.ratio < 0.7) {
@@ -2844,7 +2844,7 @@
     if (table.street !== 'river' && betRangePriced && !raisePriced && customBettor && tell && tell.unit === 'pot' && tell.size === 'overbet') {
       overEq = estimateEquityVsBettingRangeCustomOverPostflop(hero.hole, table.community, V.archetype.id, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly));
     }
-    if (overEq != null) overEq = Math.max(0, Math.min(1, overEq + huDrawNet - drawRealizationDiscount(hc)));
+    if (overEq != null) overEq = Math.max(0, Math.min(1, overEq + huDrawNet - drawRealizationDiscount(hc) - (hc === 'draw-strong' ? debit : 0)));
     var overPriced = overEq != null;
 
     var veto = riverMonsterVeto(c);
@@ -3069,7 +3069,7 @@
       return mkVerdict('call', 'marginal',
         mathLine + 'Close — but ' + vName + ' bluffs a lot, so lean <b>call</b>.',
         'Against heavy bluffers, call lighter: their range holds more air than usual.');
-    if (debit > 0 && (hc === 'draw-strong' || !anyDraw) && decEq <= threshold)
+    if (debit > 0 && !anyDraw && decEq <= threshold)
       return mkVerdict('fold', 'strong',
         mathLine + 'Math says <b>fold</b> — and even hitting might not win: you could make your hand and still lose to a better one.' + bluffCatchNote,
         'Non-nut draws against tight ranges are trap hands: hitting can still lose.');

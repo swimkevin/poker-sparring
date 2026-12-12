@@ -2531,7 +2531,11 @@ var SPOTS = [
   { name: 'draw-combo-turn-vs-rock-call', kind: 'facing', villain: 'rock',
     hero: [C(10, 2), C(9, 2)], board: [C(12, 2), C(11, 2), C(7, 0), C(3, 3)],
     street: 'turn', potBefore: 400, bet: 300, heroStack: 2000, nLive: 2, expect: 'call',
-    timeline: betTimeline('turn', 300, 400), grossCheck: true }
+    timeline: betTimeline('turn', 300, 400), grossCheck: true },
+  { name: 'draw-combo-small-turn-vs-rock-call', kind: 'facing', villain: 'rock',
+    hero: [C(11, 2), C(10, 2)], board: [C(12, 2), C(9, 1), C(2, 2), C(5, 3)],
+    street: 'turn', potBefore: 500, bet: 200, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: betTimeline('turn', 200, 500), grossCheck: true }
 ];
 
 setTimeout(function () {
