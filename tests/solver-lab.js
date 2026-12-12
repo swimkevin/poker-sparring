@@ -2581,7 +2581,14 @@ var SPOTS = [
   { name: 'combo-rock-multiway-turn-small-call', kind: 'facing', villain: 'rock',
     hero: [C(11, 2), C(10, 2)], board: [C(12, 2), C(9, 1), C(2, 2), C(5, 3)],
     street: 'turn', potBefore: 500, bet: 200, heroStack: 2000, nLive: 3, expect: 'call',
-    timeline: betTimeline('turn', 200, 500), grossCheck: true, expectWord: 'makes on the turn' }
+    timeline: betTimeline('turn', 200, 500), grossCheck: true, expectWord: 'makes on the turn' },
+  { name: 'gutshot-donald-multiway-turn-small-fold', kind: 'facing', villain: 'donald',
+    hero: [C(10, 3), C(8, 0)], board: [C(12, 2), C(11, 1), C(7, 0), C(2, 3)],
+    street: 'turn', potBefore: 500, bet: 100, heroStack: 2000, nLive: 3, expect: 'fold',
+    timeline: [
+      { t: 'action', street: 'turn', player: 1, action: 'bet', bet: 100, pot: 600 },
+      { t: 'action', street: 'turn', player: 2, action: 'call', bet: 100, pot: 700 }
+    ], grossCheck: true, expectWord: 'bets on the turn' }
 ];
 
 setTimeout(function () {

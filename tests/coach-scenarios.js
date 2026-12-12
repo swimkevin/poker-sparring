@@ -1866,8 +1866,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('408 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (408; was 407 at v1.8.385, moved by the combo multiway spot in v1.8.386 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('409 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (409; was 408 at v1.8.386, moved by the gutshot multiway spot in v1.8.387 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2048,8 +2048,8 @@ console.log('\n149. v1.8.374: the eval samples the 10th hand');
 
 console.log('\n150. v1.8.375: the multiway all-bet price carries the draw-realization discount');
 {
-  ok(fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('+ credit - drawRealizationDiscount(hc)))') !== -1,
-    'the multiway adjEq branch subtracts the draw-realization discount: the heads-up betting-range path and every slice estimator already carry it, but the multiway all-bet price priced draws at raw + credit with no haircut — a draw is worth less than its raw equity multiway (miss and hero folds to the next bet; a non-nut draw can be drawing dead) (v1.8.375; v1.8.380: the debit is dropped for non-combo draws — the multiway forward sim proves the tight non-nut debit overstates by ~14 points — and kept only for combo draws; v1.8.386: the combo multiway forward sim drops the combo debit too)');
+  ok(fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('+ multiDrawNet - drawRealizationDiscount(hc)))') !== -1,
+    'the multiway adjEq branch subtracts the draw-realization discount: the heads-up betting-range path and every slice estimator already carry it, but the multiway all-bet price priced draws at raw + credit with no haircut — a draw is worth less than its raw equity multiway (miss and hero folds to the next bet; a non-nut draw can be drawing dead) (v1.8.375; v1.8.380: the debit is dropped for non-combo draws — the multiway forward sim proves the tight non-nut debit overstates by ~14 points — and kept only for combo draws; v1.8.386: the combo multiway forward sim drops the combo debit too; v1.8.387: the credit term becomes multiDrawNet so gutshots get the half credit)');
   ok(fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf('nonnutdraw-donald-multiway-turn-small-call') !== -1 &&
      fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf('nutdraw-donald-multiway-turn-small-call') !== -1 &&
      fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf('nutdraw-lag-multiway-turn-overbet-fold') !== -1,
@@ -2158,6 +2158,14 @@ console.log('\n157. v1.8.386: the combo multiway forward sim drops the debit fro
 {
   ok(fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf("name: 'combo-rock-multiway-turn-small-call'") !== -1,
     'the lab prices the combo draw multiway: the combo multiway forward sim (hidden_files/386-combo-multiway-probe.js) measures FD+OESD realizing 49.9%/52.8% over two runs against the Rock small turn bet plus a station caller (immediate multiway eq 33.5%/34.6%, earned +16.4/+18.2), so the 10-point tight+multiway combo debit drops from multiDrawNet and the multiway fallback price — the quote rises 27% to 37%, still under the realized value, with the 5-point realization discount kept (v1.8.386)');
+}
+
+console.log('\n158. v1.8.387: the multiway all-bet price halves the gutshot credit like the slices');
+{
+  ok(fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('estimateEquityVsRanges(hero.hole, table.community, tiers, 5000)) + multiDrawNet - drawRealizationDiscount(hc)') !== -1,
+    'the multiway all-bet adjEq carries multiDrawNet, not the full credit: custom-bettor multiway and generic overbet multiway decide on adjEq while the small/big multi slices price multiDrawNet (half credit for a gutshot), so the same gutshot quoted 5-7 points higher depending on bettor type — Donald multiway gutshot quoted 18% and called 100 into 700, now folds quoting about 11% (v1.8.387)');
+  ok(fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8').indexOf("name: 'gutshot-donald-multiway-turn-small-fold'") !== -1,
+    'the lab pins the re-decision gross-checked: gutshot vs Donald multiway small turn bet folds (v1.8.387)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
