@@ -2763,7 +2763,70 @@ var SPOTS = [
     timeline: [
       { t: 'action', street: 'flop', player: 0, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'flop', player: 1, action: 'raise', bet: 600, pot: 1200 }
-    ], grossCheck: true, expectWord: 'raises with on the flop' }
+    ], grossCheck: true, expectWord: 'raises with on the flop' },
+  { name: 'toppair-vs-bully-turn-raise-call', kind: 'facing', villain: 'bully', mode: 'tourney',
+    hero: [C(12, 1), C(14, 1)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3)],
+    street: 'turn', potBefore: 400, bet: 600, heroBet: 200, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: [
+      { t: 'action', street: 'turn', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'turn', player: 1, action: 'raise', bet: 600, pot: 1200 }
+    ], grossCheck: true, expectWord: 'raises with on the turn' },
+  { name: 'secondpair-vs-bully-turn-raise-fold', kind: 'facing', villain: 'bully', mode: 'tourney',
+    hero: [C(7, 0), C(14, 0)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3)],
+    street: 'turn', potBefore: 400, bet: 600, heroBet: 200, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: [
+      { t: 'action', street: 'turn', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'turn', player: 1, action: 'raise', bet: 600, pot: 1200 }
+    ], grossCheck: true, expectWord: 'raises with on the turn' },
+  { name: 'toppair-vs-gambler-turn-raise-call', kind: 'facing', villain: 'gambler', mode: 'tourney',
+    hero: [C(12, 1), C(14, 1)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3)],
+    street: 'turn', potBefore: 400, bet: 600, heroBet: 200, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: [
+      { t: 'action', street: 'turn', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'turn', player: 1, action: 'raise', bet: 600, pot: 1200 }
+    ], grossCheck: true, expectWord: 'raises with on the turn' },
+  { name: 'secondpair-vs-gambler-turn-raise-fold', kind: 'facing', villain: 'gambler', mode: 'tourney',
+    hero: [C(7, 0), C(14, 0)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3)],
+    street: 'turn', potBefore: 400, bet: 600, heroBet: 200, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: [
+      { t: 'action', street: 'turn', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'turn', player: 1, action: 'raise', bet: 600, pot: 1200 }
+    ], grossCheck: true, expectWord: 'raises with on the turn' },
+  { name: 'toppair-vs-shark-turn-raise-call', kind: 'facing', villain: 'shark',
+    hero: [C(12, 1), C(14, 1)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3)],
+    street: 'turn', potBefore: 400, bet: 600, heroBet: 200, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: [
+      { t: 'action', street: 'turn', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'turn', player: 1, action: 'raise', bet: 600, pot: 1200 }
+    ], grossCheck: true, expectWord: 'raises with on the turn' },
+  { name: 'secondpair-vs-shark-turn-raise-fold', kind: 'facing', villain: 'shark',
+    hero: [C(7, 0), C(14, 0)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3)],
+    street: 'turn', potBefore: 400, bet: 600, heroBet: 200, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: [
+      { t: 'action', street: 'turn', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'turn', player: 1, action: 'raise', bet: 600, pot: 1200 }
+    ], grossCheck: true, expectWord: 'raises with on the turn' },
+  { name: 'secondpair-vs-lag-turn-raise-fold', kind: 'facing', villain: 'lag',
+    hero: [C(7, 0), C(14, 0)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3)],
+    street: 'turn', potBefore: 400, bet: 600, heroBet: 200, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: [
+      { t: 'action', street: 'turn', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'turn', player: 1, action: 'raise', bet: 600, pot: 1200 }
+    ], grossCheck: true, expectWord: 'raises with on the turn' },
+  { name: 'toppair-vs-maniac-turn-raise-call', kind: 'facing', villain: 'maniac',
+    hero: [C(12, 1), C(14, 1)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3)],
+    street: 'turn', potBefore: 400, bet: 600, heroBet: 200, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: [
+      { t: 'action', street: 'turn', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'turn', player: 1, action: 'raise', bet: 600, pot: 1200 }
+    ], grossCheck: true, expectWord: 'raises with on the turn' },
+  { name: 'secondpair-vs-maniac-turn-raise-fold', kind: 'facing', villain: 'maniac',
+    hero: [C(7, 0), C(14, 0)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3)],
+    street: 'turn', potBefore: 400, bet: 600, heroBet: 200, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: [
+      { t: 'action', street: 'turn', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'turn', player: 1, action: 'raise', bet: 600, pot: 1200 }
+    ], grossCheck: true, expectWord: 'raises with on the turn' }
 ];
 
 setTimeout(function () {
