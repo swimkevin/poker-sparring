@@ -1422,14 +1422,18 @@ function estimateEquityVsRaiseRange(hole, community, aggression, bluff, stubborn
   if (!wTot) return null;
   return wEq / wTot;
 }
-function customRaiseProb(villainId, holding, ms, eq1, community, aggression, bluff, margin, needV) {
+function customRaiseProb(villainId, holding, ms, eq1, community, aggression, bluff, margin, needV, shove) {
   if (villainId === 'nathan') return 0;
   if (villainId === 'alice') return ms > 0.78 ? 0.40 : 0;
   var pGen = raiseProb(holding, ms, eq1, community, aggression, bluff, margin, needV, false);
-  if (villainId === 'amogh') return ms > 0.78 ? 0.6 + 0.4 * pGen : pGen;
+  if (villainId === 'amogh') {
+    if (shove === true) return ms > 0.78 ? 0.6 : 0;
+    if (shove === false) return ms > 0.78 ? 0.4 * pGen : pGen;
+    return ms > 0.78 ? 0.6 + 0.4 * pGen : pGen;
+  }
   return pGen;
 }
-function estimateEquityVsRaiseRangeCustom(hole, community, villainId, aggression, bluff, stubborn, needV) {
+function estimateEquityVsRaiseRangeCustom(hole, community, villainId, aggression, bluff, stubborn, needV, shove) {
   if (!hole || !community || community.length !== 5) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number' || typeof stubborn !== 'number' || typeof needV !== 'number') return null;
   if (villainId === 'nathan') return null;
@@ -1462,7 +1466,7 @@ function estimateEquityVsRaiseRangeCustom(hole, community, villainId, aggression
       else if (scores[a] === scores[b]) sc += 0.5;
     }
     var eq1 = tot ? sc / tot : 0;
-    var p = customRaiseProb(villainId, pool[a], mss[a], eq1, community, aggression, bluff, margin, needV);
+    var p = customRaiseProb(villainId, pool[a], mss[a], eq1, community, aggression, bluff, margin, needV, shove);
     if (p <= 0) continue;
     wTot += p;
     if (myScore > scores[a]) wEq += p;
@@ -1471,7 +1475,7 @@ function estimateEquityVsRaiseRangeCustom(hole, community, villainId, aggression
   if (!wTot) return null;
   return wEq / wTot;
 }
-function estimateEquityVsRaiseRangeCustomPostflop(hole, community, villainId, aggression, bluff, stubborn, needV) {
+function estimateEquityVsRaiseRangeCustomPostflop(hole, community, villainId, aggression, bluff, stubborn, needV, shove) {
   if (!hole || !community || (community.length !== 3 && community.length !== 4)) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number' || typeof stubborn !== 'number' || typeof needV !== 'number') return null;
   if (villainId === 'nathan') return null;
@@ -1514,7 +1518,7 @@ function estimateEquityVsRaiseRangeCustomPostflop(hole, community, villainId, ag
         else if (hs === os) wins += 0.5;
       }
       var eq1 = wins / 100;
-      pRaise.push(customRaiseProb(villainId, h, ms, eq1, community, aggression, bluff, margin, needV));
+      pRaise.push(customRaiseProb(villainId, h, ms, eq1, community, aggression, bluff, margin, needV, shove));
     }
   }
   var deck = [];

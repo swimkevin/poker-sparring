@@ -1372,8 +1372,8 @@ setTimeout(function () {
       'two pair folds to Alice\'s river raise quoting 0-3% (estimator 0% — her raise range is monsters only at 40%; the old coach folded bare with no price)');
     var raiseRiverAmogh2p = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 3 }], 'amogh', 'river', 600, 400,
       Q7759, 2000, 2000, raiseTimeline('river'), 2, 0, 200);
-    ok(raiseRiverAmogh2p.advice === 'call' && qEq(raiseRiverAmogh2p) >= 37 && qEq(raiseRiverAmogh2p) <= 43,
-      'two pair calls Amogh\'s river raise quoting 37-43% (estimator 40% — monsters at 60% plus the generic fallback\'s raises; the old coach folded bare)');
+    ok(raiseRiverAmogh2p.advice === 'call' && qEq(raiseRiverAmogh2p) >= 45 && qEq(raiseRiverAmogh2p) <= 51,
+      'two pair calls Amogh\'s normal river raise quoting 45-51% (estimator 48% — size-split v1.8.395: his normal raise is the generic fallback with monsters discounted, truth 48.4%; his shove is monsters only and folds, lab-pinned)');
     var raiseRiverDonald2p = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 3 }], 'donald', 'river', 600, 400,
       Q7759, 2000, 2000, raiseTimeline('river'), 2, 0, 200);
     ok(raiseRiverDonald2p.advice === 'call' && qEq(raiseRiverDonald2p) >= 39 && qEq(raiseRiverDonald2p) <= 45,
@@ -1396,8 +1396,8 @@ setTimeout(function () {
       'two pair folds to Alice\'s turn raise quoting 1-6% (estimator 3% — her raise range is monsters only; the old coach folded bare)');
     var raiseTurnAmogh2p = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 3 }], 'amogh', 'turn', 600, 400,
       Q775, 2000, 2000, raiseTimeline('turn'), 2, 0, 200);
-    ok(raiseTurnAmogh2p.advice === 'call' && qEq(raiseTurnAmogh2p) >= 38 && qEq(raiseTurnAmogh2p) <= 44,
-      'two pair calls Amogh\'s turn raise quoting 38-44% (estimator 41%)');
+    ok(raiseTurnAmogh2p.advice === 'call' && qEq(raiseTurnAmogh2p) >= 43 && qEq(raiseTurnAmogh2p) <= 49,
+      'two pair calls Amogh\'s normal turn raise quoting 43-49% (estimator 46%, size-split v1.8.395, truth 46.8%)');
     var raiseTurnDonald2p = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 3 }], 'donald', 'turn', 600, 400,
       Q775, 2000, 2000, raiseTimeline('turn'), 2, 0, 200);
     ok(raiseTurnDonald2p.advice === 'call' && qEq(raiseTurnDonald2p) >= 42 && qEq(raiseTurnDonald2p) <= 48,

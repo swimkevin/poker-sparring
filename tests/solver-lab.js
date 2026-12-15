@@ -393,8 +393,8 @@ function raiseGrossEq(spot, msg) {
   var needV = heroBet / (heroPot + heroBet);
   if (['alice', 'amogh', 'donald', 'nathan'].indexOf(arch.id) !== -1) {
     return spot.street === 'river'
-      ? EQ.estimateEquityVsRaiseRangeCustom(spot.hero, spot.board, arch.id, aggr, bluff, stubborn, needV)
-      : EQ.estimateEquityVsRaiseRangeCustomPostflop(spot.hero, spot.board, arch.id, aggr, bluff, stubborn, needV);
+      ? EQ.estimateEquityVsRaiseRangeCustom(spot.hero, spot.board, arch.id, aggr, bluff, stubborn, needV, spot.villainStack === 0)
+      : EQ.estimateEquityVsRaiseRangeCustomPostflop(spot.hero, spot.board, arch.id, aggr, bluff, stubborn, needV, spot.villainStack === 0);
   }
   var station = arch.id === 'station';
   return spot.street === 'river'
@@ -2896,7 +2896,35 @@ var SPOTS = [
     timeline: [
       { t: 'action', street: 'flop', player: 0, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'flop', player: 1, action: 'raise', bet: 600, pot: 1200 }
-    ], grossCheck: true, expectWord: 'raises with on the flop' }
+    ], grossCheck: true, expectWord: 'raises with on the flop' },
+  { name: 'river-twopair-vs-amogh-shove-fold', kind: 'facing', villain: 'amogh',
+    hero: [C(12, 1), C(14, 3)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 2000, heroBet: 200, heroStack: 1800, villainStack: 0, nLive: 2, expect: 'fold',
+    timeline: [
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 2000, pot: 2600 }
+    ], grossCheck: true, expectWord: 'raises with on the river' },
+  { name: 'river-queensfull-vs-amogh-shove-call', kind: 'facing', villain: 'amogh',
+    hero: [C(12, 3), C(12, 1)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 2000, heroBet: 200, heroStack: 1800, villainStack: 0, nLive: 2, expect: 'call',
+    timeline: [
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 2000, pot: 2600 }
+    ], grossCheck: true, expectWord: 'raises with on the river' },
+  { name: 'turn-twopair-vs-amogh-shove-fold', kind: 'facing', villain: 'amogh',
+    hero: [C(12, 1), C(14, 3)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3)],
+    street: 'turn', potBefore: 400, bet: 2000, heroBet: 200, heroStack: 1800, villainStack: 0, nLive: 2, expect: 'fold',
+    timeline: [
+      { t: 'action', street: 'turn', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'turn', player: 1, action: 'raise', bet: 2000, pot: 2600 }
+    ], grossCheck: true, expectWord: 'raises with on the turn' },
+  { name: 'turn-trips-vs-amogh-shove-fold', kind: 'facing', villain: 'amogh',
+    hero: [C(7, 2), C(14, 3)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3)],
+    street: 'turn', potBefore: 400, bet: 2000, heroBet: 200, heroStack: 1800, villainStack: 0, nLive: 2, expect: 'fold',
+    timeline: [
+      { t: 'action', street: 'turn', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'turn', player: 1, action: 'raise', bet: 2000, pot: 2600 }
+    ], grossCheck: true, expectWord: 'raises with on the turn' }
 ];
 
 setTimeout(function () {

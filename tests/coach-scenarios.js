@@ -1866,8 +1866,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('453 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (453; was 443 at v1.8.393, moved by the ten flop raise spots in v1.8.394 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('457 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (457; was 453 at v1.8.394, moved by the four Amogh shove spots in v1.8.395 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2237,6 +2237,21 @@ console.log('\n165. v1.8.394: the flop raise estimator is validated for the Bull
          labSrc394.indexOf("name: 'secondpair-vs-" + v + "-flop-raise-fold'") !== -1;
      }),
     'the lab prices top pair and second pair against a flop raise from the five generic villains without flop coverage: the flop raise-truth probe (hidden_files/392-flop-raise-truth-probe.js, logs hidden_files/392-flop-raise-*.log) measures the postflop raise estimator within 3.4 points across 40 cells (top pair dry 58.1-60.4% measured vs 59.6-61.5% model; second pair dry 27.7-29.1% vs 26.8-27.9%; worst cell Gambler dry top pair 58.1% vs 61.5%, a call either way), so no estimator change — top pair calls, second pair folds, all gross-checked; every generic villain now has facing-raise coverage on flop, turn and river (v1.8.394)');
+}
+
+
+console.log('\n166. v1.8.395: Amogh raise price is size-split — his shove is monsters only');
+{
+  var labSrc395 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  var eqSrc395 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
+  var appSrc395 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  ok(eqSrc395.indexOf("if (shove === true) return ms > 0.78 ? 0.6 : 0;") !== -1 &&
+     eqSrc395.indexOf("if (shove === false) return ms > 0.78 ? 0.4 * pGen : pGen;") !== -1 &&
+     (appSrc395.match(/raiseInfoL\.needV, V\.stack === 0/g) || []).length === 2 &&
+     (appSrc395.match(/raiseInfo\.needV, V\.stack === 0/g) || []).length === 2 &&
+     labSrc395.indexOf("name: 'river-twopair-vs-amogh-shove-fold'") !== -1 &&
+     labSrc395.indexOf("name: 'turn-trips-vs-amogh-shove-fold'") !== -1,
+    'the custom raise estimators take a shove flag (villain all-in): Amogh shoves monsters only at 60% and his normal raise is the generic fallback with monsters discounted to 40% of it — the shove-truth probe (hidden_files/395-amogh-shove-truth-probe.js) measures two pair at 0.0% vs his river shove and 48.4% vs his normal raise, where the old all-raises model quoted 42.9% for both and called a 41% shove price; the split model reads 0% / 48.0% river and 4.1% / 46.0% turn against truths 3.9% / 46.8%; Alice needs no split (every raise she makes is the monster shove, normal-raise weight 0.0 in the probe); coach and leak tracker both pass the flag (v1.8.395)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
