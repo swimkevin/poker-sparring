@@ -1866,8 +1866,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('443 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (443; was 434 at v1.8.392, moved by the nine turn raise spots in v1.8.393 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('453 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (453; was 443 at v1.8.393, moved by the ten flop raise spots in v1.8.394 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2226,6 +2226,17 @@ console.log('\n164. v1.8.393: the turn raise estimator is validated for the Bull
      labSrc393.indexOf("name: 'toppair-vs-maniac-turn-raise-call'") !== -1 &&
      labSrc393.indexOf("name: 'secondpair-vs-maniac-turn-raise-fold'") !== -1,
     'the lab prices top pair and second pair against a turn raise from the five generic villains without turn coverage: the turn raise-truth probe (hidden_files/391-turn-raise-truth-probe.js, logs hidden_files/393-turn-raise-*.log) measures the postflop raise estimator within 3.0 points across 40 cells (top pair dry 49.4-50.8% measured vs 49.9-51.0% model; second pair dry 17.5-18.5% vs 17.8-19.5%; worst cell Gambler wet second pair 20.8% vs 23.7%, a fold either way against the 28% bar), so no estimator change — top pair calls, second pair folds, all gross-checked (v1.8.393)');
+}
+
+
+console.log('\n165. v1.8.394: the flop raise estimator is validated for the Bully, Gambler, Shark, Maniac and LAG');
+{
+  var labSrc394 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(['bully', 'gambler', 'shark', 'maniac', 'lag'].every(function (v) {
+       return labSrc394.indexOf("name: 'toppair-vs-" + v + "-flop-raise-call'") !== -1 &&
+         labSrc394.indexOf("name: 'secondpair-vs-" + v + "-flop-raise-fold'") !== -1;
+     }),
+    'the lab prices top pair and second pair against a flop raise from the five generic villains without flop coverage: the flop raise-truth probe (hidden_files/392-flop-raise-truth-probe.js, logs hidden_files/392-flop-raise-*.log) measures the postflop raise estimator within 3.4 points across 40 cells (top pair dry 58.1-60.4% measured vs 59.6-61.5% model; second pair dry 27.7-29.1% vs 26.8-27.9%; worst cell Gambler dry top pair 58.1% vs 61.5%, a call either way), so no estimator change — top pair calls, second pair folds, all gross-checked; every generic villain now has facing-raise coverage on flop, turn and river (v1.8.394)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
