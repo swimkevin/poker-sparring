@@ -992,8 +992,11 @@ function hand(str) {
   ok(EQ.sprVerdict(4, 'secondpair') === 'pot-control', 'second pair never commits deep');
 
   // Implied odds: credit only deep + drawing/speculative.
-  ok(EQ.impliedCredit({ draw: true, effStackBB: 50, villainStubborn: 0.8, inPosition: true }) > 0.1,
-    'deep + station + IP gives real implied credit');
+  ok(Math.abs(EQ.impliedCredit({ draw: true, effStackBB: 50, villainStubborn: 0.8, inPosition: true }) - 0.10) < 1e-9,
+    'deep + IP draw credit is 10 points (v1.8.396: the stubborn bonus is removed — forward sims measure Station/Donald earning 4.4/1.0 points against the old 14 granted, Alice 12.7, LAG 8.0, Rock 4.8; stubbornness does not predict payoff)');
+  ok(EQ.impliedCredit({ draw: true, effStackBB: 50, villainStubborn: 0.95, inPosition: true }) ===
+     EQ.impliedCredit({ draw: true, effStackBB: 50, villainStubborn: 0.2, inPosition: true }),
+    'implied credit no longer depends on villain stubbornness (v1.8.396)');
   ok(EQ.impliedCredit({ draw: true, effStackBB: 8, villainStubborn: 0.9, inPosition: true }) === 0,
     'no implied credit short-stacked');
   ok(EQ.impliedCredit({ draw: false, smallPair: false, effStackBB: 50, villainStubborn: 0.9 }) === 0,

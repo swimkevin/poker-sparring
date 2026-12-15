@@ -2789,7 +2789,6 @@ function impliedCredit(o) {
   if (!(o.draw || o.smallPair)) return 0;
   var c = 0.05;
   if (o.effStackBB >= 30) c += 0.03;
-  if (o.villainStubborn > 0.65) c += 0.04;
   if (o.inPosition) c += 0.02;
   if (o.smallPair) c += 0.01;
   return Math.min(0.15, c);

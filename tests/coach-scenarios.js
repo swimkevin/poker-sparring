@@ -1866,8 +1866,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('457 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (457; was 453 at v1.8.394, moved by the four Amogh shove spots in v1.8.395 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('459 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (459; was 457 at v1.8.395, moved by the two draw-credit spots in v1.8.396 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2252,6 +2252,17 @@ console.log('\n166. v1.8.395: Amogh raise price is size-split — his shove is m
      labSrc395.indexOf("name: 'river-twopair-vs-amogh-shove-fold'") !== -1 &&
      labSrc395.indexOf("name: 'turn-trips-vs-amogh-shove-fold'") !== -1,
     'the custom raise estimators take a shove flag (villain all-in): Amogh shoves monsters only at 60% and his normal raise is the generic fallback with monsters discounted to 40% of it — the shove-truth probe (hidden_files/395-amogh-shove-truth-probe.js) measures two pair at 0.0% vs his river shove and 48.4% vs his normal raise, where the old all-raises model quoted 42.9% for both and called a 41% shove price; the split model reads 0% / 48.0% river and 4.1% / 46.0% turn against truths 3.9% / 46.8%; Alice needs no split (every raise she makes is the monster shove, normal-raise weight 0.0 in the probe); coach and leak tracker both pass the flag (v1.8.395)');
+}
+
+
+console.log('\n167. v1.8.396: the stubborn implied-odds bonus is removed');
+{
+  var eqSrc396 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
+  var labSrc396 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(eqSrc396.indexOf('villainStubborn > 0.65') === -1 &&
+     labSrc396.indexOf("name: 'draw-nutfd-turn-vs-station-call'") !== -1 &&
+     labSrc396.indexOf("name: 'draw-nonnut-turn-vs-donald-call'") !== -1,
+    'impliedCredit no longer adds 4 points for a stubborn villain: the big-sample forward sim (hidden_files/396-credit-big-probe.js, 32 river cards per holding, logs hidden_files/396-credit-big-*.log) measures draw credit earned at Alice 13.7/11.7, LAG 9.7/6.2, Rock 7.4/2.1, Station 6.0/2.8 and Donald 4.4/-2.5 (nut/non-nut) against 14 granted to the three stubborn villains and 10 to LAG/Rock — stubbornness does not predict river payoff, so deep IP credit is a flat 10 points and the two lab draw spots pin the re-priced calls (v1.8.396)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

@@ -2924,7 +2924,15 @@ var SPOTS = [
     timeline: [
       { t: 'action', street: 'turn', player: 0, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'turn', player: 1, action: 'raise', bet: 2000, pot: 2600 }
-    ], grossCheck: true, expectWord: 'raises with on the turn' }
+    ], grossCheck: true, expectWord: 'raises with on the turn' },
+  { name: 'draw-nutfd-turn-vs-station-call', kind: 'facing', villain: 'station',
+    hero: [C(14, 2), C(13, 2)], board: [C(12, 2), C(7, 2), C(2, 0), C(5, 3)],
+    street: 'turn', potBefore: 500, bet: 200, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: betTimeline('turn', 200, 500), grossCheck: true },
+  { name: 'draw-nonnut-turn-vs-donald-call', kind: 'facing', villain: 'donald',
+    hero: [C(9, 2), C(8, 2)], board: [C(12, 2), C(7, 2), C(2, 0), C(5, 3)],
+    street: 'turn', potBefore: 500, bet: 200, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: betTimeline('turn', 200, 500), grossCheck: true }
 ];
 
 setTimeout(function () {
