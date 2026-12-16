@@ -1502,6 +1502,12 @@ function customRaiseProb(villainId, holding, ms, eq1, community, aggression, blu
   if (villainId === 'nathan') return 0;
   if (villainId === 'alice') return ms > 0.78 ? 0.40 : 0;
   var pGen = raiseProb(holding, ms, eq1, community, aggression, bluff, margin, needV, false);
+  if (villainId === 'rohan') {
+    if (ms <= 0.60) return 0;
+    var valueGate = Math.max(needV + margin, 0.74);
+    var pValue = aggression * 0.55 * normCdf((eq1 - valueGate) / 0.043);
+    return NEVER_RAISE_MONSTER_PASS * pValue;
+  }
   if (villainId === 'amogh') {
     if (shove === true) return ms > 0.78 ? 0.6 : 0;
     if (shove === false) return ms > 0.78 ? 0.4 * pGen : pGen;

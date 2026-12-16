@@ -1559,7 +1559,7 @@ console.log('\n122. v1.8.337: a custom villain\'s river raise is priced vs his o
   ok(equitySrc.indexOf('function customRaiseProb(') !== -1 &&
      equitySrc.indexOf('function estimateEquityVsRaiseRangeCustom(') !== -1,
     'the custom raise-range estimator exists: Alice raises monsters only at 40%, Amogh monsters at 60% plus the generic fallback, Donald is the generic fallback, Nathan returns null (v1.8.337)');
-  ok(src.indexOf('} else if (customBettor && raiseInfo && raiseInfo.deep) {') !== -1 &&
+  ok(src.indexOf("} else if ((customBettor || V.archetype.id === 'rohan') && raiseInfo && raiseInfo.deep) {") !== -1 &&
      src.indexOf('estimateEquityVsRaiseRangeCustom(hero.hole, table.community,') !== -1,
     'the coach prices a custom villain\'s deep river raise with the custom estimator and marks it raisePriced (v1.8.337 — the old branch fell through to nothing and the guard folded bare, 24 cells in the hunt probe)');
   ok(labSrc.indexOf("name: 'river-twopair-vs-alice-raise-fold'") !== -1 &&
@@ -1577,7 +1577,7 @@ console.log('\n123. v1.8.338: a custom villain\'s postflop raise is priced vs hi
 {
   ok(equitySrc.indexOf('function estimateEquityVsRaiseRangeCustomPostflop(') !== -1,
     'the postflop custom raise-range estimator exists — the seeded mirror of the river one, same customRaiseProb (v1.8.338)');
-  ok(src.indexOf('} else if (customBettor && raiseInfo && raiseInfo.deep) {') !== -1 &&
+  ok(src.indexOf("} else if ((customBettor || V.archetype.id === 'rohan') && raiseInfo && raiseInfo.deep) {") !== -1 &&
      src.indexOf('estimateEquityVsRaiseRangeCustomPostflop(hero.hole, table.community,') !== -1,
     'the coach prices a custom villain\'s deep postflop raise with the postflop estimator (v1.8.338 — the F1 gap is now closed on every street)');
   ok(labSrc.indexOf("name: 'turn-twopair-vs-alice-raise-fold'") !== -1 &&
@@ -1866,8 +1866,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('475 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (475; was 471 at v1.8.399, moved by the four generic over-pot spots in v1.8.400 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('479 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (479; was 475 at v1.8.400, moved by the four Rohan raise spots in v1.8.401 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2312,6 +2312,19 @@ console.log('\n171. v1.8.400: a generic river bet over the pot is a stronger sli
      labSrc400.indexOf("name: 'river-twopair-vs-lag-overpot-fold'") !== -1 &&
      labSrc400.indexOf("name: 'river-twopair-vs-gambler-overpot-call'") !== -1,
     'generic river over-pot price weights by P(size over pot) per class: two pair truth LAG 19.3% / Gambler 49.6% / Bully 39.7% vs big-bucket 72-75%, model 21.4% / 49.4% / 42.3%; coach and leak tracker gate on ratio > 1.0, sizers that cannot reach the pot return null (v1.8.400)');
+}
+
+console.log('\n172. v1.8.401: Rohan raise is gated monsters, not the generic pool');
+{
+  var eqSrc401 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
+  var appSrc401 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  var labSrc401 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(eqSrc401.indexOf("if (villainId === 'rohan') {") !== -1 &&
+     eqSrc401.indexOf('return NEVER_RAISE_MONSTER_PASS * pValue;') !== -1 &&
+     (appSrc401.match(/V\.archetype\.id === 'rohan'/g) || []).length >= 6 &&
+     labSrc401.indexOf("name: 'river-twopair-vs-rohan-raise-fold'") !== -1 &&
+     labSrc401.indexOf("name: 'turn-trips-vs-rohan-raise-call'") !== -1,
+    'Rohan raise price is ms > 0.60 gated monsters only: truth two pair 0.0% river / 6.8% turn vs generic model 54.7% / 43.9% (bluff-raise mass dominates at aggression 0.05, but the stack discount closes his bluff band), custom model 0% / 5.9%; coach and both leak paths route his raises to the custom estimator (v1.8.401)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
