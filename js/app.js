@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.398';
+  var APP_VERSION = '1.8.399';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -1028,7 +1028,11 @@
                 var leadShoveL = V.stack === 0 && tellL && tellL.unit === 'pot' &&
                   ((V.archetype.id === 'amogh' && tellL.ratio > 2.5) ||
                    (V.archetype.id === 'alice' && tellL.ratio > 2.0));
-                betEqL = leadShoveL
+                var donaldOverL = table.street === 'river' && V.archetype.id === 'donald' &&
+                  tellL && tellL.unit === 'pot' && tellL.ratio > 1.0;
+                betEqL = donaldOverL
+                  ? estimateEquityVsBettingRangeCustomOver(hero.hole, table.community, V.archetype.id)
+                  : leadShoveL
                   ? (table.street === 'river'
                     ? estimateEquityVsBettingRangeCustomShove(hero.hole, table.community, V.archetype.id)
                     : estimateEquityVsBettingRangeCustomShovePostflop(hero.hole, table.community, V.archetype.id))
@@ -2852,7 +2856,10 @@
     var leadShove = customBettor && V.stack === 0 && tell && tell.unit === 'pot' &&
       ((V.archetype.id === 'amogh' && tell.ratio > 2.5) ||
        (V.archetype.id === 'alice' && tell.ratio > 2.0));
-    if (table.street === 'river' && riverBetPriced && !raisePriced && leadShove) {
+    if (table.street === 'river' && riverBetPriced && !raisePriced && customBettor &&
+        V.archetype.id === 'donald' && tell && tell.unit === 'pot' && tell.ratio > 1.0) {
+      overEq = estimateEquityVsBettingRangeCustomOver(hero.hole, table.community, V.archetype.id);
+    } else if (table.street === 'river' && riverBetPriced && !raisePriced && leadShove) {
       overEq = estimateEquityVsBettingRangeCustomShove(hero.hole, table.community, V.archetype.id);
     } else if (table.street !== 'river' && betRangePriced && !raisePriced && leadShove) {
       overEq = estimateEquityVsBettingRangeCustomShovePostflop(hero.hole, table.community, V.archetype.id);
@@ -3051,11 +3058,13 @@
     if (diluted) eqSource = eqSource + ', beating everyone still in';
     if (riverBetPriced && raisePriced) eqSource = 'against every hand ' + vName + ' raises with on the river, weighted by how often he raises it';
     else if (betRangePriced && raisePriced) eqSource = 'against every hand ' + vName + ' raises with on the ' + table.street + ', weighted by how often he raises it';
+    else if (riverBetPriced && overPriced) eqSource = leadShove
+      ? 'against the all-in bets ' + vName + ' makes on the river, weighted by how often he makes them'
+      : 'against the overbets ' + vName + ' makes on the river, weighted by how often he makes them';
     else if (riverBetPriced && bigPriced) eqSource = 'against the big bets ' + vName + ' makes on the river, weighted by how often he makes them';
     else if (betRangePriced && bigPriced) eqSource = 'against the big bets ' + vName + ' makes on the ' + table.street + ', weighted by how often he makes them';
     else if (betRangePriced && smallPriced) eqSource = 'against the small bets ' + vName + ' makes on the ' + table.street + ', weighted by how often he makes them';
     else if (betRangePriced && overPriced) eqSource = 'against the overbets ' + vName + ' makes on the ' + table.street + ', weighted by how often he makes them';
-    else if (riverBetPriced && overPriced) eqSource = 'against the all-in bets ' + vName + ' makes on the river, weighted by how often he makes them';
     else if (riverBetPriced && smallPriced) eqSource = 'against the small bets ' + vName + ' makes on the river, weighted by how often he makes them';
     else if (riverBetPriced) eqSource = 'against every hand ' + vName + ' bets on the river, weighted by how often he bets it';
     else if (betRangePriced) eqSource = 'against every hand ' + vName + ' bets on the ' + table.street + ', weighted by how often he bets it';

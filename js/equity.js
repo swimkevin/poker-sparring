@@ -2058,6 +2058,35 @@ function estimateEquityVsBettingRangeCustomBig(hole, community, villainId, aggre
   if (!wTot) return null;
   return wEq / wTot;
 }
+function estimateEquityVsBettingRangeCustomOver(hole, community, villainId) {
+  if (!hole || !community || community.length !== 5) return null;
+  if (villainId !== 'donald') return null;
+  var boardKnown = {};
+  community.forEach(function (c) { boardKnown[_key(c)] = 1; });
+  var heroKnown = {};
+  hole.forEach(function (c) { heroKnown[_key(c)] = 1; });
+  var deck = [];
+  for (var s = 0; s < 4; s++)
+    for (var r = 2; r <= 14; r++)
+      if (!boardKnown[_key({ r: r, s: s })]) deck.push({ r: r, s: s });
+  var pool = [];
+  for (var i = 0; i < deck.length; i++)
+    for (var j = i + 1; j < deck.length; j++) pool.push([deck[i], deck[j]]);
+  var scores = pool.map(function (h) { return evaluate7Fast(h.concat(community)).score; });
+  var mss = pool.map(function (h) { return madeStrength(h, community); });
+  var keys = pool.map(function (h) { return [_key(h[0]), _key(h[1])]; });
+  var myScore = evaluate7Fast(hole.concat(community)).score;
+  var wTot = 0, wEq = 0;
+  for (var a = 0; a < pool.length; a++) {
+    if (heroKnown[keys[a][0]] || heroKnown[keys[a][1]]) continue;
+    if (mss[a] <= 0.74) continue;
+    wTot += 1;
+    if (myScore > scores[a]) wEq += 1;
+    else if (myScore === scores[a]) wEq += 0.5;
+  }
+  if (!wTot) return null;
+  return wEq / wTot;
+}
 function estimateEquityVsBettingRangeCustomSmallPostflop(hole, community, villainId, aggression, bluff, friendly) {
   if (!hole || !community || (community.length !== 3 && community.length !== 4)) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
@@ -2971,6 +3000,7 @@ if (typeof module !== 'undefined' && module.exports) {
     estimateEquityVsBettingRangeCustomSmallPostflop: estimateEquityVsBettingRangeCustomSmallPostflop,
     estimateEquityVsBettingRangeCustomBigPostflop: estimateEquityVsBettingRangeCustomBigPostflop,
     estimateEquityVsBettingRangeCustomOverPostflop: estimateEquityVsBettingRangeCustomOverPostflop,
+    estimateEquityVsBettingRangeCustomOver: estimateEquityVsBettingRangeCustomOver,
     estimateEquityVsBettingRangeCustomShove: estimateEquityVsBettingRangeCustomShove,
     estimateEquityVsBettingRangeCustomShovePostflop: estimateEquityVsBettingRangeCustomShovePostflop,
     customShoveBetProb: customShoveBetProb,
