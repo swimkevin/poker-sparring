@@ -1720,6 +1720,42 @@ function estimateEquityVsBettingRangeCustom(hole, community, villainId, aggressi
   if (!wTot) return null;
   return wEq / wTot;
 }
+function customShoveBetProb(villainId, ms) {
+  if (ms <= 0.78) return 0;
+  if (villainId === 'amogh') return 0.45;
+  if (villainId === 'alice') return 0.30;
+  return 0;
+}
+function estimateEquityVsBettingRangeCustomShove(hole, community, villainId) {
+  if (!hole || !community || community.length !== 5) return null;
+  if (villainId !== 'amogh' && villainId !== 'alice') return null;
+  var boardKnown = {};
+  community.forEach(function (c) { boardKnown[_key(c)] = 1; });
+  var heroKnown = {};
+  hole.forEach(function (c) { heroKnown[_key(c)] = 1; });
+  var deck = [];
+  for (var s = 0; s < 4; s++)
+    for (var r = 2; r <= 14; r++)
+      if (!boardKnown[_key({ r: r, s: s })]) deck.push({ r: r, s: s });
+  var pool = [];
+  for (var i = 0; i < deck.length; i++)
+    for (var j = i + 1; j < deck.length; j++) pool.push([deck[i], deck[j]]);
+  var scores = pool.map(function (h) { return evaluate7Fast(h.concat(community)).score; });
+  var mss = pool.map(function (h) { return madeStrength(h, community); });
+  var keys = pool.map(function (h) { return [_key(h[0]), _key(h[1])]; });
+  var myScore = evaluate7Fast(hole.concat(community)).score;
+  var wTot = 0, wEq = 0;
+  for (var a = 0; a < pool.length; a++) {
+    if (heroKnown[keys[a][0]] || heroKnown[keys[a][1]]) continue;
+    var p = customShoveBetProb(villainId, mss[a]);
+    if (p <= 0) continue;
+    wTot += p;
+    if (myScore > scores[a]) wEq += p;
+    else if (myScore === scores[a]) wEq += p * 0.5;
+  }
+  if (!wTot) return null;
+  return wEq / wTot;
+}
 function estimateEquityVsBettingRangeCustomPostflop(hole, community, villainId, aggression, bluff) {
   if (!hole || !community || (community.length !== 3 && community.length !== 4)) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
@@ -2877,6 +2913,8 @@ if (typeof module !== 'undefined' && module.exports) {
     estimateEquityVsBettingRangeCustomSmallPostflop: estimateEquityVsBettingRangeCustomSmallPostflop,
     estimateEquityVsBettingRangeCustomBigPostflop: estimateEquityVsBettingRangeCustomBigPostflop,
     estimateEquityVsBettingRangeCustomOverPostflop: estimateEquityVsBettingRangeCustomOverPostflop,
+    estimateEquityVsBettingRangeCustomShove: estimateEquityVsBettingRangeCustomShove,
+    customShoveBetProb: customShoveBetProb,
     estimateEquityVsBettingRangeCustomMulti: estimateEquityVsBettingRangeCustomMulti,
     customBetProb: customBetProb,
     estimateEquityVsBettingRangeMulti: estimateEquityVsBettingRangeMulti,

@@ -1866,8 +1866,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('459 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (459; was 457 at v1.8.395, moved by the two draw-credit spots in v1.8.396 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('463 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (463; was 459 at v1.8.396, moved by the four lead-shove spots in v1.8.397 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2263,6 +2263,19 @@ console.log('\n167. v1.8.396: the stubborn implied-odds bonus is removed');
      labSrc396.indexOf("name: 'draw-nutfd-turn-vs-station-call'") !== -1 &&
      labSrc396.indexOf("name: 'draw-nonnut-turn-vs-donald-call'") !== -1,
     'impliedCredit no longer adds 4 points for a stubborn villain: the big-sample forward sim (hidden_files/396-credit-big-probe.js, 32 river cards per holding, logs hidden_files/396-credit-big-*.log) measures draw credit earned at Alice 13.7/11.7, LAG 9.7/6.2, Rock 7.4/2.1, Station 6.0/2.8 and Donald 4.4/-2.5 (nut/non-nut) against 14 granted to the three stubborn villains and 10 to LAG/Rock — stubbornness does not predict river payoff, so deep IP credit is a flat 10 points and the two lab draw spots pin the re-priced calls (v1.8.396)');
+}
+
+console.log('\n168. v1.8.397: a river lead shove from Amogh or Alice is monsters only');
+{
+  var eqSrc397 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
+  var appSrc397 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  var labSrc397 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(eqSrc397.indexOf("if (villainId === 'amogh') return 0.45;") !== -1 &&
+     eqSrc397.indexOf("if (villainId === 'alice') return 0.30;") !== -1 &&
+     (appSrc397.match(/estimateEquityVsBettingRangeCustomShove\(hero\.hole/g) || []).length === 2 &&
+     labSrc397.indexOf("name: 'river-twopair-vs-amogh-lead-shove-fold'") !== -1 &&
+     labSrc397.indexOf("name: 'river-twopair-vs-alice-lead-shove-fold'") !== -1,
+    'the river lead-shove price is the monster pool only (ms > 0.78, Amogh 45% / Alice 30%): the lead-truth probe (hidden_files/397-lead-shove-truth-probe.js) measures two pair at 0.0% vs both river lead shoves (2,000 into 400) and 72-74% vs their normal bets, where the lumped model quoted 71.2% / 72.3% and called a 45% price dead; the coach gates on villain all-in beyond the normal-bet cap ratio (2.5x pot Amogh, 2.0x Alice) and the leak tracker mirrors it (v1.8.397)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

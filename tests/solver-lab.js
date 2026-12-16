@@ -198,6 +198,22 @@ function isNarrowedSpot(spot) {
   return called;
 }
 function grossCheckSpot(spot, msg, v, needF, problems) {
+  if (spot.grossShove) {
+    var archSh = spot.villain
+      ? w.ARCHETYPES.filter(function (a) { return a.id === spot.villain; })[0]
+      : null;
+    if (!archSh) return 'no shove-range model (no villain)';
+    var shoveEq = spot.board.length >= 5
+      ? EQ.estimateEquityVsBettingRangeCustomShove(spot.hero, spot.board, archSh.id)
+      : EQ.estimateEquityVsBettingRangeCustomShovePostflop(spot.hero, spot.board, archSh.id);
+    if (shoveEq == null) return 'shove-range model empty';
+    shoveEq = Math.max(0, shoveEq - EQ.drawRealizationDiscount(w.__coachTestHooks.handClass(spot.hero, spot.board)));
+    if (v.advice === 'call' && shoveEq < needF - 0.10)
+      problems.push('gross EV failure: shove-range seeded eq ' + (shoveEq * 100).toFixed(1) + '% vs need ' + Math.round(needF * 100) + '% on a call');
+    if (v.advice === 'fold' && shoveEq > needF + 0.10)
+      problems.push('gross EV failure: shove-range seeded eq ' + (shoveEq * 100).toFixed(1) + '% vs need ' + Math.round(needF * 100) + '% on a fold');
+    return 'seeded eq ' + (shoveEq * 100).toFixed(1) + '% (shove range)';
+  }
   if (spot.grossOver) {
     var archO = spot.villain
       ? w.ARCHETYPES.filter(function (a) { return a.id === spot.villain; })[0]
@@ -2932,7 +2948,23 @@ var SPOTS = [
   { name: 'draw-nonnut-turn-vs-donald-call', kind: 'facing', villain: 'donald',
     hero: [C(9, 2), C(8, 2)], board: [C(12, 2), C(7, 2), C(2, 0), C(5, 3)],
     street: 'turn', potBefore: 500, bet: 200, heroStack: 2000, nLive: 2, expect: 'call',
-    timeline: betTimeline('turn', 200, 500), grossCheck: true }
+    timeline: betTimeline('turn', 200, 500), grossCheck: true },
+  { name: 'river-twopair-vs-amogh-lead-shove-fold', kind: 'facing', villain: 'amogh',
+    hero: [C(12, 1), C(14, 3)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 2000, heroStack: 2000, villainStack: 0, nLive: 2, expect: 'fold',
+    timeline: betTimeline('river', 2000, 400), grossShove: true },
+  { name: 'river-queensfull-vs-amogh-lead-shove-call', kind: 'facing', villain: 'amogh',
+    hero: [C(12, 3), C(12, 1)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 2000, heroStack: 2000, villainStack: 0, nLive: 2, expect: 'call',
+    timeline: betTimeline('river', 2000, 400), grossShove: true },
+  { name: 'river-twopair-vs-alice-lead-shove-fold', kind: 'facing', villain: 'alice',
+    hero: [C(12, 1), C(14, 3)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 2000, heroStack: 2000, villainStack: 0, nLive: 2, expect: 'fold',
+    timeline: betTimeline('river', 2000, 400), grossShove: true },
+  { name: 'river-queensfull-vs-alice-lead-shove-call', kind: 'facing', villain: 'alice',
+    hero: [C(12, 3), C(12, 1)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 2000, heroStack: 2000, villainStack: 0, nLive: 2, expect: 'call',
+    timeline: betTimeline('river', 2000, 400), grossShove: true }
 ];
 
 setTimeout(function () {
@@ -3006,7 +3038,7 @@ setTimeout(function () {
       var overbetCaveat = /overstates your chances here/.test(msg);
       if (pct != null && v.advice === 'fold' && pct > needF + 0.03 && !overbetCaveat)
         problems.push('quoted eq ' + Math.round(pct * 100) + '% above need ' + Math.round(needF * 100) + '% on a fold');
-      if (spot.grossCheck || spot.grossBig || spot.grossBigMulti || spot.grossSmallMulti || spot.grossSmall || spot.grossOver) evNote += (evNote ? ' | ' : '') + grossCheckSpot(spot, msg, v, needF, problems);
+      if (spot.grossCheck || spot.grossBig || spot.grossBigMulti || spot.grossSmallMulti || spot.grossSmall || spot.grossOver || spot.grossShove) evNote += (evNote ? ' | ' : '') + grossCheckSpot(spot, msg, v, needF, problems);
     }
     // Facing-raise spots carry the same gross check when flagged (v1.8.344):
     // the flag was silently ignored before, because the block above only
