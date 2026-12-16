@@ -1866,8 +1866,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('463 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (463; was 459 at v1.8.396, moved by the four lead-shove spots in v1.8.397 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('467 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (467; was 463 at v1.8.397, moved by the four postflop lead-shove spots in v1.8.398 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2276,6 +2276,18 @@ console.log('\n168. v1.8.397: a river lead shove from Amogh or Alice is monsters
      labSrc397.indexOf("name: 'river-twopair-vs-amogh-lead-shove-fold'") !== -1 &&
      labSrc397.indexOf("name: 'river-twopair-vs-alice-lead-shove-fold'") !== -1,
     'the river lead-shove price is the monster pool only (ms > 0.78, Amogh 45% / Alice 30%): the lead-truth probe (hidden_files/397-lead-shove-truth-probe.js) measures two pair at 0.0% vs both river lead shoves (2,000 into 400) and 72-74% vs their normal bets, where the lumped model quoted 71.2% / 72.3% and called a 45% price dead; the coach gates on villain all-in beyond the normal-bet cap ratio (2.5x pot Amogh, 2.0x Alice) and the leak tracker mirrors it (v1.8.397)');
+}
+
+console.log('\n169. v1.8.398: the lead-shove price reaches the flop and turn');
+{
+  var eqSrc398 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
+  var appSrc398 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  var labSrc398 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(eqSrc398.indexOf('function estimateEquityVsBettingRangeCustomShovePostflop(hole, community, villainId)') !== -1 &&
+     (appSrc398.match(/estimateEquityVsBettingRangeCustomShovePostflop\(hero\.hole/g) || []).length === 2 &&
+     labSrc398.indexOf("name: 'turn-twopair-vs-amogh-lead-shove-fold'") !== -1 &&
+     labSrc398.indexOf("name: 'flop-twopair-vs-amogh-lead-shove-fold'") !== -1,
+    'the flop/turn lead-shove price is the same monster pool over shared runouts: turn two pair measures 4.3% / 4.0% against Amogh/Alice lead shoves (lumped model 50.1% / 67.3%, calling a 45% price) and the seeded estimator reads 3.9% / 4.6%; coach and leak tracker share the all-in-beyond-the-cap gate with the river (v1.8.398)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

@@ -1829,6 +1829,64 @@ function estimateEquityVsBettingRangeCustomPostflop(hole, community, villainId, 
   if (!wTot) return null;
   return wEq / wTot;
 }
+function estimateEquityVsBettingRangeCustomShovePostflop(hole, community, villainId) {
+  if (!hole || !community || (community.length !== 3 && community.length !== 4)) return null;
+  if (villainId !== 'amogh' && villainId !== 'alice') return null;
+  var boardNeed = 5 - community.length;
+  var seed = 987654321;
+  hole.concat(community).forEach(function (c) { seed = (seed * 31 + c.r * 7 + c.s) % 2147483647; });
+  seed = (seed * 31 + villainId.length) % 2147483647;
+  var rnd = seededRnd(seed);
+  var boardKnown = {};
+  community.forEach(function (c) { boardKnown[_key(c)] = 1; });
+  var rest = [];
+  for (var s = 0; s < 4; s++)
+    for (var r = 2; r <= 14; r++)
+      if (!boardKnown[_key({ r: r, s: s })]) rest.push({ r: r, s: s });
+  var heroKnown = {};
+  hole.forEach(function (c) { heroKnown[_key(c)] = 1; });
+  var holdings = [];
+  var pBet = [];
+  for (var i = 0; i < rest.length; i++) {
+    for (var j = i + 1; j < rest.length; j++) {
+      var h = [rest[i], rest[j]];
+      if (heroKnown[_key(h[0])] || heroKnown[_key(h[1])]) continue;
+      var ms = madeStrengthEv(evaluate7Fast(h.concat(community)), h, community);
+      var p = customShoveBetProb(villainId, ms);
+      if (p <= 0) continue;
+      holdings.push(h);
+      pBet.push(p);
+    }
+  }
+  if (!holdings.length) return null;
+  var deck = [];
+  var hk = {};
+  hole.concat(community).forEach(function (c) { hk[_key(c)] = 1; });
+  for (var s2 = 0; s2 < 4; s2++)
+    for (var r2 = 2; r2 <= 14; r2++)
+      if (!hk[_key({ r: r2, s: s2 })]) deck.push({ r: r2, s: s2 });
+  var wTot = 0, wEq = 0, acc = 0, att = 0;
+  while (acc < 6000 && att < 180000) {
+    att++;
+    var idx = Math.floor(rnd() * holdings.length);
+    var vh = holdings[idx];
+    if (rnd() > pBet[idx]) continue;
+    var pool = deck.filter(function (c) { return _key(c) !== _key(vh[0]) && _key(c) !== _key(vh[1]); });
+    for (var d2 = 0; d2 < boardNeed; d2++) {
+      var j2 = d2 + Math.floor(rnd() * (pool.length - d2));
+      var tmp2 = pool[d2]; pool[d2] = pool[j2]; pool[j2] = tmp2;
+    }
+    var full = community.concat(pool.slice(0, boardNeed));
+    var hs2 = evaluate7Fast(hole.concat(full)).score;
+    var vs2 = evaluate7Fast(vh.concat(full)).score;
+    acc++;
+    wTot += 1;
+    if (hs2 > vs2) wEq += 1;
+    else if (hs2 === vs2) wEq += 0.5;
+  }
+  if (!wTot) return null;
+  return wEq / wTot;
+}
 function genericBigProb(ms, eq1, holding, community, aggression, bluff, friendly, isRiver) {
   function bigProbRaw(frac) {
     if (!(frac > 0)) return 0;
@@ -2914,6 +2972,7 @@ if (typeof module !== 'undefined' && module.exports) {
     estimateEquityVsBettingRangeCustomBigPostflop: estimateEquityVsBettingRangeCustomBigPostflop,
     estimateEquityVsBettingRangeCustomOverPostflop: estimateEquityVsBettingRangeCustomOverPostflop,
     estimateEquityVsBettingRangeCustomShove: estimateEquityVsBettingRangeCustomShove,
+    estimateEquityVsBettingRangeCustomShovePostflop: estimateEquityVsBettingRangeCustomShovePostflop,
     customShoveBetProb: customShoveBetProb,
     estimateEquityVsBettingRangeCustomMulti: estimateEquityVsBettingRangeCustomMulti,
     customBetProb: customBetProb,

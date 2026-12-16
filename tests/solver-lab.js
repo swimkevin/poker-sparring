@@ -2964,7 +2964,23 @@ var SPOTS = [
   { name: 'river-queensfull-vs-alice-lead-shove-call', kind: 'facing', villain: 'alice',
     hero: [C(12, 3), C(12, 1)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3), C(9, 1)],
     street: 'river', potBefore: 400, bet: 2000, heroStack: 2000, villainStack: 0, nLive: 2, expect: 'call',
-    timeline: betTimeline('river', 2000, 400), grossShove: true }
+    timeline: betTimeline('river', 2000, 400), grossShove: true },
+  { name: 'turn-twopair-vs-amogh-lead-shove-fold', kind: 'facing', villain: 'amogh',
+    hero: [C(12, 1), C(14, 3)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3)],
+    street: 'turn', potBefore: 400, bet: 2000, heroStack: 2000, villainStack: 0, nLive: 2, expect: 'fold',
+    timeline: betTimeline('turn', 2000, 400), grossShove: true },
+  { name: 'turn-queensfull-vs-amogh-lead-shove-call', kind: 'facing', villain: 'amogh',
+    hero: [C(12, 3), C(12, 1)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3)],
+    street: 'turn', potBefore: 400, bet: 2000, heroStack: 2000, villainStack: 0, nLive: 2, expect: 'call',
+    timeline: betTimeline('turn', 2000, 400), grossShove: true },
+  { name: 'turn-twopair-vs-alice-lead-shove-fold', kind: 'facing', villain: 'alice',
+    hero: [C(12, 1), C(14, 3)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3)],
+    street: 'turn', potBefore: 400, bet: 2000, heroStack: 2000, villainStack: 0, nLive: 2, expect: 'fold',
+    timeline: betTimeline('turn', 2000, 400), grossShove: true },
+  { name: 'flop-twopair-vs-amogh-lead-shove-fold', kind: 'facing', villain: 'amogh',
+    hero: [C(12, 1), C(14, 3)], board: [C(12, 0), C(7, 1), C(7, 0)],
+    street: 'flop', potBefore: 400, bet: 2000, heroStack: 2000, villainStack: 0, nLive: 2, expect: 'fold',
+    timeline: betTimeline('flop', 2000, 400), grossShove: true }
 ];
 
 setTimeout(function () {

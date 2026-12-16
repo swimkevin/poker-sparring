@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.397';
+  var APP_VERSION = '1.8.398';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -1025,11 +1025,13 @@
                   V.archetype.id, vAggrL, villainBluffy(V.archetype), vStubbornL, raiseInfoL.needV, V.stack === 0);
               } else if (customL && !raiseInfoL) {
                 var tellL = villainSizingTell(table.players.indexOf(V));
-                var leadShoveL = table.street === 'river' && V.stack === 0 && tellL && tellL.unit === 'pot' &&
+                var leadShoveL = V.stack === 0 && tellL && tellL.unit === 'pot' &&
                   ((V.archetype.id === 'amogh' && tellL.ratio > 2.5) ||
                    (V.archetype.id === 'alice' && tellL.ratio > 2.0));
                 betEqL = leadShoveL
-                  ? estimateEquityVsBettingRangeCustomShove(hero.hole, table.community, V.archetype.id)
+                  ? (table.street === 'river'
+                    ? estimateEquityVsBettingRangeCustomShove(hero.hole, table.community, V.archetype.id)
+                    : estimateEquityVsBettingRangeCustomShovePostflop(hero.hole, table.community, V.archetype.id))
                   : table.street === 'river'
                   ? estimateEquityVsBettingRangeCustom(hero.hole, table.community,
                     V.archetype.id, vAggrL, villainBluffy(V.archetype))
@@ -2852,6 +2854,8 @@
        (V.archetype.id === 'alice' && tell.ratio > 2.0));
     if (table.street === 'river' && riverBetPriced && !raisePriced && leadShove) {
       overEq = estimateEquityVsBettingRangeCustomShove(hero.hole, table.community, V.archetype.id);
+    } else if (table.street !== 'river' && betRangePriced && !raisePriced && leadShove) {
+      overEq = estimateEquityVsBettingRangeCustomShovePostflop(hero.hole, table.community, V.archetype.id);
     } else if (table.street !== 'river' && betRangePriced && !raisePriced && customBettor && tell && tell.unit === 'pot' && tell.size === 'overbet') {
       overEq = estimateEquityVsBettingRangeCustomOverPostflop(hero.hole, table.community, V.archetype.id, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly));
     }
