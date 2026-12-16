@@ -629,7 +629,7 @@ var SPOTS = [
   { name: 'nut-river-shove-call', kind: 'facing', villain: 'lag',
     hero: [C(14, 0), C(13, 0)], board: [C(12, 2), C(11, 3), C(10, 1), C(9, 0), C(2, 1)],
     street: 'river', potBefore: 400, bet: 669, heroStack: 669, villainStack: 0, nLive: 2, expect: 'call',
-    grossCheck: true, expectWord: 'bets on the river',
+    grossCheck: true, expectWord: 'overbets',
     timeline: betTimeline('river', 669, 400) },
   { name: 'madehand-turn-shove-call', kind: 'facing', villain: 'lag',
     hero: [C(5, 0), C(2, 1)], board: [C(9, 0), C(8, 1), C(7, 2), C(6, 3)],
@@ -2249,43 +2249,43 @@ var SPOTS = [
     ], grossCheck: true, expectWord: 'bets on the river' },
   { name: 'toppair-river-bigbet-vs-lag-call', kind: 'facing', villain: 'lag',
     hero: [C(12, 1), C(14, 1)], board: Q7259,
-    street: 'river', potBefore: 400, bet: 480, heroStack: 2000, nLive: 2, expect: 'call',
+    street: 'river', potBefore: 400, bet: 360, heroStack: 2000, nLive: 2, expect: 'call',
     timeline: [
       { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'flop', player: 0, action: 'call' },
-      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 480, pot: 880 }
+      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 360, pot: 760 }
     ], grossBig: true },
   { name: 'toppair-kicker-river-bigbet-vs-lag-call', kind: 'facing', villain: 'lag',
     hero: [C(12, 1), C(13, 3)], board: Q7259,
-    street: 'river', potBefore: 400, bet: 480, heroStack: 2000, nLive: 2, expect: 'call',
+    street: 'river', potBefore: 400, bet: 360, heroStack: 2000, nLive: 2, expect: 'call',
     timeline: [
       { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'flop', player: 0, action: 'call' },
-      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 480, pot: 880 }
+      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 360, pot: 760 }
     ], grossBig: true },
   { name: 'toppair-jack-river-bigbet-vs-lag-call', kind: 'facing', villain: 'lag',
     hero: [C(12, 1), C(11, 3)], board: Q7259,
-    street: 'river', potBefore: 400, bet: 480, heroStack: 2000, nLive: 2, expect: 'call',
+    street: 'river', potBefore: 400, bet: 360, heroStack: 2000, nLive: 2, expect: 'call',
     timeline: [
       { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'flop', player: 0, action: 'call' },
-      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 480, pot: 880 }
+      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 360, pot: 760 }
     ], grossBig: true },
   { name: 'toppair-river-bigbet-vs-lag-call-wet', kind: 'facing', villain: 'lag',
     hero: [C(12, 0), C(14, 1)], board: [C(12, 1), C(11, 1), C(7, 0), C(5, 2), C(9, 3)],
-    street: 'river', potBefore: 400, bet: 480, heroStack: 2000, nLive: 2, expect: 'call',
+    street: 'river', potBefore: 400, bet: 360, heroStack: 2000, nLive: 2, expect: 'call',
     timeline: [
       { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'flop', player: 0, action: 'call' },
-      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 480, pot: 880 }
+      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 360, pot: 760 }
     ], grossBig: true },
   { name: 'toppair-kicker-river-bigbet-vs-lag-call-wet', kind: 'facing', villain: 'lag',
     hero: [C(12, 2), C(13, 3)], board: [C(12, 1), C(11, 1), C(7, 0), C(5, 2), C(9, 3)],
-    street: 'river', potBefore: 400, bet: 480, heroStack: 2000, nLive: 2, expect: 'call',
+    street: 'river', potBefore: 400, bet: 360, heroStack: 2000, nLive: 2, expect: 'call',
     timeline: [
       { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'flop', player: 0, action: 'call' },
-      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 480, pot: 880 }
+      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 360, pot: 760 }
     ], grossBig: true },
   { name: 'secondpair-river-bigbet-vs-lag-fold', kind: 'facing', villain: 'lag',
     hero: [C(11, 0), C(13, 3)], board: [C(12, 1), C(11, 1), C(7, 0), C(5, 2), C(9, 3)],
@@ -2373,7 +2373,7 @@ var SPOTS = [
     timeline: [
       { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'flop', player: 0, action: 'call' },
-      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 360, pot: 880 }
+      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 360, pot: 760 }
     ], grossBig: true },
   { name: 'toppair-kicker-river-bigbet-vs-donald-call-wet', kind: 'facing', villain: 'donald',
     hero: [C(12, 2), C(13, 3)], board: [C(12, 1), C(11, 1), C(7, 0), C(5, 2), C(9, 3)],
@@ -2381,7 +2381,7 @@ var SPOTS = [
     timeline: [
       { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'flop', player: 0, action: 'call' },
-      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 360, pot: 880 }
+      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 360, pot: 760 }
     ], grossBig: true },
   { name: 'secondpair-river-bigbet-vs-donald-call', kind: 'facing', villain: 'donald',
     hero: [C(7, 0), C(6, 3)], board: Q7259,
@@ -2393,27 +2393,27 @@ var SPOTS = [
     ], grossBig: true, expectWord: 'makes on the river' },
   { name: 'toppair-river-bigbet-vs-bully-call', kind: 'facing', villain: 'bully',
     hero: [C(12, 1), C(14, 1)], board: Q7259, mode: 'tourney',
-    street: 'river', potBefore: 400, bet: 480, heroStack: 2000, nLive: 2, expect: 'call',
+    street: 'river', potBefore: 400, bet: 360, heroStack: 2000, nLive: 2, expect: 'call',
     timeline: [
       { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'flop', player: 0, action: 'call' },
-      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 480, pot: 880 }
+      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 360, pot: 760 }
     ], grossBig: true },
   { name: 'toppair-kicker-river-bigbet-vs-bully-call', kind: 'facing', villain: 'bully',
     hero: [C(12, 1), C(13, 3)], board: Q7259, mode: 'tourney',
-    street: 'river', potBefore: 400, bet: 480, heroStack: 2000, nLive: 2, expect: 'call',
+    street: 'river', potBefore: 400, bet: 360, heroStack: 2000, nLive: 2, expect: 'call',
     timeline: [
       { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'flop', player: 0, action: 'call' },
-      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 480, pot: 880 }
+      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 360, pot: 760 }
     ], grossBig: true },
   { name: 'toppair-jack-river-bigbet-vs-bully-call', kind: 'facing', villain: 'bully',
     hero: [C(12, 1), C(11, 3)], board: Q7259, mode: 'tourney',
-    street: 'river', potBefore: 400, bet: 480, heroStack: 2000, nLive: 2, expect: 'call',
+    street: 'river', potBefore: 400, bet: 360, heroStack: 2000, nLive: 2, expect: 'call',
     timeline: [
       { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'flop', player: 0, action: 'call' },
-      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 480, pot: 880 }
+      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 360, pot: 760 }
     ], grossBig: true },
   { name: 'toppair-river-bigbet-vs-bully-fold-wet', kind: 'facing', villain: 'bully',
     hero: [C(12, 0), C(14, 1)], board: [C(12, 1), C(11, 1), C(7, 0), C(5, 2), C(9, 3)], mode: 'tourney',
@@ -2441,43 +2441,43 @@ var SPOTS = [
     ], grossBig: true },
   { name: 'toppair-river-bigbet-vs-gambler-call', kind: 'facing', villain: 'gambler',
     hero: [C(12, 1), C(14, 1)], board: Q7259, mode: 'tourney',
-    street: 'river', potBefore: 400, bet: 480, heroStack: 2000, nLive: 2, expect: 'call',
+    street: 'river', potBefore: 400, bet: 360, heroStack: 2000, nLive: 2, expect: 'call',
     timeline: [
       { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'flop', player: 0, action: 'call' },
-      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 480, pot: 880 }
+      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 360, pot: 760 }
     ], grossBig: true },
   { name: 'toppair-kicker-river-bigbet-vs-gambler-call', kind: 'facing', villain: 'gambler',
     hero: [C(12, 1), C(13, 3)], board: Q7259, mode: 'tourney',
-    street: 'river', potBefore: 400, bet: 480, heroStack: 2000, nLive: 2, expect: 'call',
+    street: 'river', potBefore: 400, bet: 360, heroStack: 2000, nLive: 2, expect: 'call',
     timeline: [
       { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'flop', player: 0, action: 'call' },
-      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 480, pot: 880 }
+      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 360, pot: 760 }
     ], grossBig: true },
   { name: 'toppair-jack-river-bigbet-vs-gambler-call', kind: 'facing', villain: 'gambler',
     hero: [C(12, 1), C(11, 3)], board: Q7259, mode: 'tourney',
-    street: 'river', potBefore: 400, bet: 480, heroStack: 2000, nLive: 2, expect: 'call',
+    street: 'river', potBefore: 400, bet: 360, heroStack: 2000, nLive: 2, expect: 'call',
     timeline: [
       { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'flop', player: 0, action: 'call' },
-      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 480, pot: 880 }
+      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 360, pot: 760 }
     ], grossBig: true },
   { name: 'toppair-river-bigbet-vs-gambler-call-wet', kind: 'facing', villain: 'gambler',
     hero: [C(12, 0), C(14, 1)], board: [C(12, 1), C(11, 1), C(7, 0), C(5, 2), C(9, 3)], mode: 'tourney',
-    street: 'river', potBefore: 400, bet: 480, heroStack: 2000, nLive: 2, expect: 'call',
+    street: 'river', potBefore: 400, bet: 360, heroStack: 2000, nLive: 2, expect: 'call',
     timeline: [
       { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'flop', player: 0, action: 'call' },
-      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 480, pot: 880 }
+      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 360, pot: 760 }
     ], grossBig: true },
   { name: 'toppair-kicker-river-bigbet-vs-gambler-call-wet', kind: 'facing', villain: 'gambler',
     hero: [C(12, 2), C(13, 3)], board: [C(12, 1), C(11, 1), C(7, 0), C(5, 2), C(9, 3)], mode: 'tourney',
-    street: 'river', potBefore: 400, bet: 480, heroStack: 2000, nLive: 2, expect: 'call',
+    street: 'river', potBefore: 400, bet: 360, heroStack: 2000, nLive: 2, expect: 'call',
     timeline: [
       { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'flop', player: 0, action: 'call' },
-      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 480, pot: 880 }
+      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 360, pot: 760 }
     ], grossBig: true },
   { name: 'thirdpair-river-bigbet-vs-gambler-call', kind: 'facing', villain: 'gambler',
     hero: [C(9, 0), C(4, 0)], board: Q7259, mode: 'tourney',
@@ -2999,7 +2999,23 @@ var SPOTS = [
   { name: 'river-twopair-vs-donald-bigbet-call', kind: 'facing', villain: 'donald',
     hero: [C(12, 1), C(14, 3)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3), C(9, 1)],
     street: 'river', potBefore: 400, bet: 360, heroStack: 2000, nLive: 2, expect: 'call',
-    timeline: betTimeline('river', 360, 400), grossBig: true }
+    timeline: betTimeline('river', 360, 400), grossBig: true },
+  { name: 'river-twopair-vs-lag-overpot-fold', kind: 'facing', villain: 'lag',
+    hero: [C(12, 1), C(14, 3)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 440, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: betTimeline('river', 440, 400), grossOver: true, expectWord: 'overbets' },
+  { name: 'river-queensfull-vs-lag-overpot-raise', kind: 'facing', villain: 'lag',
+    hero: [C(12, 3), C(12, 1)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 440, heroStack: 2000, nLive: 2, expect: 'raise',
+    timeline: betTimeline('river', 440, 400), grossOver: true },
+  { name: 'river-twopair-vs-gambler-overpot-call', kind: 'facing', villain: 'gambler', mode: 'tourney',
+    hero: [C(12, 1), C(14, 3)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 440, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: betTimeline('river', 440, 400), grossOver: true },
+  { name: 'river-twopair-vs-bully-overpot-call', kind: 'facing', villain: 'bully', mode: 'tourney',
+    hero: [C(12, 1), C(14, 3)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 440, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: betTimeline('river', 440, 400), grossOver: true }
 ];
 
 setTimeout(function () {

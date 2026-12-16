@@ -1866,8 +1866,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('471 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (471; was 467 at v1.8.398, moved by the four Donald over-pot spots in v1.8.399 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('475 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (475; was 471 at v1.8.399, moved by the four generic over-pot spots in v1.8.400 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2300,6 +2300,18 @@ console.log('\n170. v1.8.399: Donald river bet over the pot is only his stronges
      labSrc399.indexOf("name: 'river-twopair-vs-donald-overpot-fold'") !== -1 &&
      labSrc399.indexOf("name: 'river-twopair-vs-donald-bigbet-call'") !== -1,
     'Donald river over-pot price is the ms > 0.74 pool only: his sizer caps mid hands at 0.88x pot and bluffs at 0.93x, the probe measures two pair at 0.0% over-pot vs 74.0% big, and the big-slice model (72.5%) called a 34% price dead; coach and leak tracker gate on ratio > 1.0 (v1.8.399)');
+}
+
+console.log('\n171. v1.8.400: a generic river bet over the pot is a stronger slice');
+{
+  var eqSrc400 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
+  var appSrc400 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  var labSrc400 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(eqSrc400.indexOf('function estimateEquityVsBettingRangeOver(hole, community, aggression, bluff, friendly, bluffThrough)') !== -1 &&
+     (appSrc400.match(/estimateEquityVsBettingRangeOver\(hero\.hole/g) || []).length === 2 &&
+     labSrc400.indexOf("name: 'river-twopair-vs-lag-overpot-fold'") !== -1 &&
+     labSrc400.indexOf("name: 'river-twopair-vs-gambler-overpot-call'") !== -1,
+    'generic river over-pot price weights by P(size over pot) per class: two pair truth LAG 19.3% / Gambler 49.6% / Bully 39.7% vs big-bucket 72-75%, model 21.4% / 49.4% / 42.3%; coach and leak tracker gate on ratio > 1.0, sizers that cannot reach the pot return null (v1.8.400)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

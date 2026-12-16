@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.399';
+  var APP_VERSION = '1.8.400';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -1045,8 +1045,12 @@
                 betEqL = estimateEquityVsBettingRangePostflop(hero.hole, table.community,
                   vAggrL, villainBluffy(V.archetype), vGate);
               } else if (genericL) {
-                betEqL = estimateEquityVsBettingRange(hero.hole, table.community,
-                  vAggrL, villainBluffy(V.archetype), 1, vGate);
+                var tellGL = villainSizingTell(table.players.indexOf(V));
+                betEqL = (table.street === 'river' && tellGL && tellGL.unit === 'pot' && tellGL.ratio > 1.0)
+                  ? estimateEquityVsBettingRangeOver(hero.hole, table.community,
+                    vAggrL, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate)
+                  : estimateEquityVsBettingRange(hero.hole, table.community,
+                    vAggrL, villainBluffy(V.archetype), 1, vGate);
                 if (betEqL == null && (hc === 'air' || hc === 'weakpair' || hc === 'secondpair' || hc === 'trips' || hc === 'twopair') && table.street !== 'river') {
                   betEqL = estimateEquityVsBettingRangePostflop(hero.hole, table.community,
                     vAggrL, villainBluffy(V.archetype), vGate);
@@ -2856,7 +2860,11 @@
     var leadShove = customBettor && V.stack === 0 && tell && tell.unit === 'pot' &&
       ((V.archetype.id === 'amogh' && tell.ratio > 2.5) ||
        (V.archetype.id === 'alice' && tell.ratio > 2.0));
-    if (table.street === 'river' && riverBetPriced && !raisePriced && customBettor &&
+    if (table.street === 'river' && riverBetPriced && !raisePriced && genericBettor &&
+        tell && tell.unit === 'pot' && tell.ratio > 1.0) {
+      overEq = estimateEquityVsBettingRangeOver(hero.hole, table.community,
+        vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate);
+    } else if (table.street === 'river' && riverBetPriced && !raisePriced && customBettor &&
         V.archetype.id === 'donald' && tell && tell.unit === 'pot' && tell.ratio > 1.0) {
       overEq = estimateEquityVsBettingRangeCustomOver(hero.hole, table.community, V.archetype.id);
     } else if (table.street === 'river' && riverBetPriced && !raisePriced && leadShove) {

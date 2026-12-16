@@ -341,6 +341,82 @@ function estimateEquityVsBettingRangeBig(hole, community, aggression, bluff, fri
   if (!wTot) return null;
   return wEq / wTot;
 }
+function estimateEquityVsBettingRangeOver(hole, community, aggression, bluff, friendly, bluffThrough) {
+  if (!hole || !community || community.length !== 5) return null;
+  if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
+  var gated = typeof bluffThrough === 'number';
+  var boardKnown = {};
+  community.forEach(function (c) { boardKnown[_key(c)] = 1; });
+  var heroKnown = {};
+  hole.forEach(function (c) { heroKnown[_key(c)] = 1; });
+  var deck = [];
+  for (var s = 0; s < 4; s++)
+    for (var r = 2; r <= 14; r++)
+      if (!boardKnown[_key({ r: r, s: s })]) deck.push({ r: r, s: s });
+  var pool = [];
+  for (var i = 0; i < deck.length; i++)
+    for (var j = i + 1; j < deck.length; j++) pool.push([deck[i], deck[j]]);
+  var scores = pool.map(function (h) { return evaluate7Fast(h.concat(community)).score; });
+  var mss = pool.map(function (h) { return madeStrength(h, community); });
+  var keys = pool.map(function (h) { return [_key(h[0]), _key(h[1])]; });
+  var betLine = 0.62 - aggression * 0.22 + 0.04;
+  var bluffP = bluff * (0.22 + bluff * 0.25);
+  var myScore = evaluate7Fast(hole.concat(community)).score;
+  function overProbRaw(frac) {
+    if (!(frac > 0)) return 0;
+    var x = 1.0 / frac;
+    if (x <= 0.85) return 1;
+    if (x >= 1.15) return 0;
+    return (1.15 - x) / 0.3;
+  }
+  function overProb(frac) {
+    if (friendly) frac = Math.min(1.2, frac * 1.25);
+    return overProbRaw(frac);
+  }
+  function overProbRange(lo, hi) {
+    if (friendly) { lo = Math.min(1.2, lo * 1.25); hi = Math.min(1.2, hi * 1.25); }
+    var steps = 100, tot = 0;
+    for (var q = 0; q < steps; q++) tot += overProbRaw(lo + (hi - lo) * (q + 0.5) / steps);
+    return tot / steps;
+  }
+  var overValue = overProb(0.65 + aggression * 0.25);
+  var overMid = overProb(0.5 + aggression * 0.25);
+  var overWeak = overProbRange(0.4, 0.6);
+  var overBluff = overProb(0.65);
+  var wTot = 0, wEq = 0;
+  for (var a = 0; a < pool.length; a++) {
+    if (heroKnown[keys[a][0]] || heroKnown[keys[a][1]]) continue;
+    var tot = 0, sc = 0;
+    for (var b = 0; b < pool.length; b++) {
+      if (b === a) continue;
+      if (keys[b][0] === keys[a][0] || keys[b][0] === keys[a][1] ||
+          keys[b][1] === keys[a][0] || keys[b][1] === keys[a][1]) continue;
+      tot++;
+      if (scores[a] > scores[b]) sc += 1;
+      else if (scores[a] === scores[b]) sc += 0.5;
+    }
+    var eq1 = tot ? sc / tot : 0;
+    var p = 0, pOver = 0;
+    if (mss[a] > 0.74) { p = gated ? NEVER_RAISE_MONSTER_PASS : 1; pOver = overValue; }
+    else if (mss[a] >= 0.55) { p = normCdf((eq1 - betLine) / 0.043) * (gated ? (mss[a] > 0.60 ? NEVER_RAISE_MONSTER_PASS : 0) : 1); pOver = overMid; }
+    else if (mss[a] >= 0.40 && mss[a] < 0.55) {
+      var ph = normCdf((eq1 - betLine) / 0.043);
+      var pWeak = ph * (0.45 + aggression * 0.25);
+      var pBluff = (1 - ph) * bluffP;
+      if (gated) { pWeak = 0; pBluff = pBluff * bluffThrough; }
+      p = pWeak + pBluff;
+      pOver = p > 0 ? (pWeak * overWeak + pBluff * overBluff) / p : 0;
+    }
+    else if (mss[a] < 0.55) { p = gated ? bluffP * bluffThrough : bluffP; pOver = overBluff; }
+    var w = p * pOver;
+    if (w <= 0) continue;
+    wTot += w;
+    if (myScore > scores[a]) wEq += w;
+    else if (myScore === scores[a]) wEq += w * 0.5;
+  }
+  if (!wTot) return null;
+  return wEq / wTot;
+}
 function estimateEquityVsBettingRangeSmall(hole, community, aggression, bluff, friendly, bluffThrough) {
   if (!hole || !community || community.length !== 5) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
@@ -2985,6 +3061,7 @@ if (typeof module !== 'undefined' && module.exports) {
     estimateEquityVsMadePairPlus: estimateEquityVsMadePairPlus,
     estimateEquityVsBettingRange: estimateEquityVsBettingRange,
     estimateEquityVsBettingRangeBig: estimateEquityVsBettingRangeBig,
+    estimateEquityVsBettingRangeOver: estimateEquityVsBettingRangeOver,
     estimateEquityVsBettingRangeSmall: estimateEquityVsBettingRangeSmall,
     estimateEquityVsBettingRangePostflop: estimateEquityVsBettingRangePostflop,
     estimateEquityVsBettingRangeBigPostflop: estimateEquityVsBettingRangeBigPostflop,
