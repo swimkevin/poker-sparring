@@ -226,7 +226,9 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
       ? (['alice', 'amogh', 'donald', 'nathan'].indexOf(archO.id) !== -1
         ? EQ.estimateEquityVsBettingRangeCustomOver(spot.hero, spot.board, archO.id)
         : EQ.estimateEquityVsBettingRangeOver(spot.hero, spot.board, aggrO, bluffO, friendlyO, archO.neverRaise ? (archO.bluffThrough || 0) : undefined))
-      : EQ.estimateEquityVsBettingRangeCustomOverPostflop(spot.hero, spot.board, archO.id, aggrO, bluffO, friendlyO);
+      : (['alice', 'amogh', 'donald', 'nathan'].indexOf(archO.id) !== -1
+        ? EQ.estimateEquityVsBettingRangeCustomOverPostflop(spot.hero, spot.board, archO.id, aggrO, bluffO, friendlyO)
+        : EQ.estimateEquityVsBettingRangeOverPostflop(spot.hero, spot.board, aggrO, bluffO, friendlyO, archO.neverRaise ? (archO.bluffThrough || 0) : undefined));
     if (overEq == null) return 'over-range model empty';
     overEq = Math.max(0, overEq - EQ.drawRealizationDiscount(w.__coachTestHooks.handClass(spot.hero, spot.board)));
     if (v.advice === 'call' && overEq < needF - 0.10)
@@ -3043,7 +3045,23 @@ var SPOTS = [
     timeline: [
       { t: 'action', street: 'turn', player: 0, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'turn', player: 1, action: 'raise', bet: 600, pot: 1200 }
-    ], grossCheck: true, expectWord: 'raises with on the turn' }
+    ], grossCheck: true, expectWord: 'raises with on the turn' },
+  { name: 'turn-twopair-vs-lag-overpot-fold', kind: 'facing', villain: 'lag',
+    hero: [C(12, 1), C(14, 3)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3)],
+    street: 'turn', potBefore: 400, bet: 440, heroStack: 2000, nLive: 2, expect: 'fold',
+    timeline: betTimeline('turn', 440, 400), grossOver: true, expectWord: 'overbets' },
+  { name: 'turn-queensfull-vs-lag-overpot-raise', kind: 'facing', villain: 'lag',
+    hero: [C(12, 3), C(12, 1)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3)],
+    street: 'turn', potBefore: 400, bet: 440, heroStack: 2000, nLive: 2, expect: 'raise',
+    timeline: betTimeline('turn', 440, 400), grossOver: true },
+  { name: 'turn-twopair-vs-gambler-overpot-call', kind: 'facing', villain: 'gambler', mode: 'tourney',
+    hero: [C(12, 1), C(14, 3)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3)],
+    street: 'turn', potBefore: 400, bet: 440, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: betTimeline('turn', 440, 400), grossOver: true },
+  { name: 'turn-twopair-vs-bully-overpot-call', kind: 'facing', villain: 'bully', mode: 'tourney',
+    hero: [C(12, 1), C(14, 3)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3)],
+    street: 'turn', potBefore: 400, bet: 440, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: betTimeline('turn', 440, 400), grossOver: true }
 ];
 
 setTimeout(function () {

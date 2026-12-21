@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.401';
+  var APP_VERSION = '1.8.402';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -1041,17 +1041,21 @@
                     V.archetype.id, vAggrL, villainBluffy(V.archetype))
                   : estimateEquityVsBettingRangeCustomPostflop(hero.hole, table.community,
                     V.archetype.id, vAggrL, villainBluffy(V.archetype));
-              } else if (genericL && (hc === 'draw' || hc === 'draw-weak' || hc === 'draw-strong') && table.street !== 'river') {
-                betEqL = estimateEquityVsBettingRangePostflop(hero.hole, table.community,
-                  vAggrL, villainBluffy(V.archetype), vGate);
               } else if (genericL) {
                 var tellGL = villainSizingTell(table.players.indexOf(V));
-                betEqL = (table.street === 'river' && tellGL && tellGL.unit === 'pot' && tellGL.ratio > 1.0)
-                  ? estimateEquityVsBettingRangeOver(hero.hole, table.community,
-                    vAggrL, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate)
+                var overGL = tellGL && tellGL.unit === 'pot' && tellGL.ratio > 1.0;
+                betEqL = overGL
+                  ? (table.street === 'river'
+                    ? estimateEquityVsBettingRangeOver(hero.hole, table.community,
+                      vAggrL, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate)
+                    : estimateEquityVsBettingRangeOverPostflop(hero.hole, table.community,
+                      vAggrL, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate))
+                  : (hc === 'draw' || hc === 'draw-weak' || hc === 'draw-strong') && table.street !== 'river'
+                  ? estimateEquityVsBettingRangePostflop(hero.hole, table.community,
+                    vAggrL, villainBluffy(V.archetype), vGate)
                   : estimateEquityVsBettingRange(hero.hole, table.community,
                     vAggrL, villainBluffy(V.archetype), 1, vGate);
-                if (betEqL == null && (hc === 'air' || hc === 'weakpair' || hc === 'secondpair' || hc === 'trips' || hc === 'twopair') && table.street !== 'river') {
+                if (betEqL == null && (hc === 'air' || hc === 'weakpair' || hc === 'secondpair' || hc === 'trips' || hc === 'twopair' || hc === 'draw' || hc === 'draw-weak' || hc === 'draw-strong') && table.street !== 'river') {
                   betEqL = estimateEquityVsBettingRangePostflop(hero.hole, table.community,
                     vAggrL, villainBluffy(V.archetype), vGate);
                 }
@@ -2877,6 +2881,10 @@
       overEq = estimateEquityVsBettingRangeCustomShove(hero.hole, table.community, V.archetype.id);
     } else if (table.street !== 'river' && betRangePriced && !raisePriced && leadShove) {
       overEq = estimateEquityVsBettingRangeCustomShovePostflop(hero.hole, table.community, V.archetype.id);
+    } else if (table.street !== 'river' && betRangePriced && !raisePriced && genericBettor &&
+        tell && tell.unit === 'pot' && tell.ratio > 1.0) {
+      overEq = estimateEquityVsBettingRangeOverPostflop(hero.hole, table.community,
+        vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate);
     } else if (table.street !== 'river' && betRangePriced && !raisePriced && customBettor && tell && tell.unit === 'pot' && tell.size === 'overbet') {
       overEq = estimateEquityVsBettingRangeCustomOverPostflop(hero.hole, table.community, V.archetype.id, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly));
     }
@@ -3076,9 +3084,9 @@
       ? 'against the all-in bets ' + vName + ' makes on the river, weighted by how often he makes them'
       : 'against the overbets ' + vName + ' makes on the river, weighted by how often he makes them';
     else if (riverBetPriced && bigPriced) eqSource = 'against the big bets ' + vName + ' makes on the river, weighted by how often he makes them';
+    else if (betRangePriced && overPriced) eqSource = 'against the overbets ' + vName + ' makes on the ' + table.street + ', weighted by how often he makes them';
     else if (betRangePriced && bigPriced) eqSource = 'against the big bets ' + vName + ' makes on the ' + table.street + ', weighted by how often he makes them';
     else if (betRangePriced && smallPriced) eqSource = 'against the small bets ' + vName + ' makes on the ' + table.street + ', weighted by how often he makes them';
-    else if (betRangePriced && overPriced) eqSource = 'against the overbets ' + vName + ' makes on the ' + table.street + ', weighted by how often he makes them';
     else if (riverBetPriced && smallPriced) eqSource = 'against the small bets ' + vName + ' makes on the river, weighted by how often he makes them';
     else if (riverBetPriced) eqSource = 'against every hand ' + vName + ' bets on the river, weighted by how often he bets it';
     else if (betRangePriced) eqSource = 'against every hand ' + vName + ' bets on the ' + table.street + ', weighted by how often he bets it';

@@ -1089,7 +1089,7 @@ console.log('\n88. v1.8.271: the leak tracker mirrors the betting-range price');
      src.indexOf('if (betEqF != null) foldEq = betEqF;') !== -1,
     'weak-fold prices a river one-pair fold against the betting range too: folding 7x vs the Rock 50 is correct at ~2%, not a weak fold, while folding it vs the Maniac 50 still flags at ~35% (v1.8.271; v1.8.324: the old ~6%/~38% were the old model\'s figures)');
   ok(src.indexOf('if (genericL) {') !== -1 &&
-     src.indexOf("(hc === 'air' || hc === 'weakpair' || hc === 'secondpair' || hc === 'trips' || hc === 'twopair') && table.street !== 'river'") !== -1,
+     src.indexOf("(hc === 'air' || hc === 'weakpair' || hc === 'secondpair' || hc === 'trips' || hc === 'twopair' || hc === 'draw' || hc === 'draw-weak' || hc === 'draw-strong') && table.street !== 'river'") !== -1,
     'air uses the analytic price in the tracker too, matching the coach (v1.8.287 corrects v1.8.271, whose "analytic price is for one-pair hands only" left air on the uniform made pool that priced KQ-high at ~37% on a paired board against a ~8% truth)');
 }
 
@@ -1125,7 +1125,7 @@ console.log('\n91. v1.8.275: every one-pair hand is priced vs the betting range 
 {
   ok(src.indexOf("(hc === 'air' || hc === 'weakpair' || hc === 'secondpair' ||\n          hc === 'toppair' || hc === 'overpair' || hc === 'trips' || hc === 'twopair' ||\n          hc === 'madehand' || hc === 'nut' ||\n          hc === 'draw' || hc === 'draw-weak' || hc === 'draw-strong') && table.street !== 'river'") !== -1,
     'the flop/turn betting-range price covers air plus all four one-pair classes plus trips, two pair, made hands and the nuts: the tier range understated top pair vs the Rock by 11-14 points and overstated second pair vs the Maniac on the turn by 11, while the estimator lands within ~3 points of the heads-up truth on every class (probe22, v1.8.275; trips and two pair join in v1.8.277, probe27; draws join in v1.8.280, probe28/30; air joins in v1.8.287; madehand and nut join in v1.8.318 — a Q-high flush vs Nathan\'s turn pot bet quoted the tier price and raised for value at 28% vs his betting range)');
-  ok(src.indexOf("(hc === 'air' || hc === 'weakpair' || hc === 'secondpair' || hc === 'trips' || hc === 'twopair') && table.street !== 'river'") !== -1,
+  ok(src.indexOf("(hc === 'air' || hc === 'weakpair' || hc === 'secondpair' || hc === 'trips' || hc === 'twopair' || hc === 'draw' || hc === 'draw-weak' || hc === 'draw-strong') && table.street !== 'river'") !== -1,
     'the leak tracker mirrors the estimator for air, second pair, trips and two pair too, so a bad-chase call is priced the way the coach prices it (v1.8.275; trips and two pair join in v1.8.277; air joins in v1.8.287)');
   ok(labSrc.indexOf("name: 'toppair-flop-vs-rock-call'") !== -1 &&
      labSrc.indexOf("name: 'toppair-turn-vs-rock-call'") !== -1 &&
@@ -1139,7 +1139,7 @@ console.log('\n92. v1.8.280: draws are priced vs the betting range off the river
   ok(equitySrc.indexOf('function drawRealizationDiscount(hc)') !== -1 &&
      equitySrc.indexOf("hc === 'draw' || hc === 'draw-weak' || hc === 'draw-strong') ? 0.05 : 0") !== -1,
     'a draw realizes 5 points under its raw betting-range equity: it folds when it misses and faces another bet, so the coach prices the realized figure, not the raw one (v1.8.280, probe28/30)');
-  ok(src.indexOf("} else if (genericL && (hc === 'draw' || hc === 'draw-weak' || hc === 'draw-strong') && table.street !== 'river')") !== -1 &&
+  ok(src.indexOf(": (hc === 'draw' || hc === 'draw-weak' || hc === 'draw-strong') && table.street !== 'river'") !== -1 &&
      src.indexOf('eqMade + huDrawNet)') !== -1,
     'the leak tracker prices draws against the betting range off the river (postflop estimator only, never the river one — a draw has no river) and subtracts the realization discount: the tier price overshot the truth by 9-19 points vs loose villains plus a flat +10 credit, over-calling 18 of 54 cells (probe28) — the draw branch is generic-only since v1.8.290, customs take the custom pricer first (v1.8.378: the tracker mirrors the coach\'s unified draw price, adding huDrawNetL — the same credit-minus-debit — so a call the coach makes is not flagged as a bad chase; v1.8.379: the all-bet draw price drops the discount and the debit for non-combo draws, so adjEq is the raw + huDrawNet)');
   ok(src.indexOf('var callMargin = (betRangePriced && anyDraw) ? 0 : 0.03;') !== -1,
@@ -1866,8 +1866,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('479 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (479; was 475 at v1.8.400, moved by the four Rohan raise spots in v1.8.401 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('483 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (483; was 479 at v1.8.401, moved by the four generic over-pot turn spots in v1.8.402 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2325,6 +2325,18 @@ console.log('\n172. v1.8.401: Rohan raise is gated monsters, not the generic poo
      labSrc401.indexOf("name: 'river-twopair-vs-rohan-raise-fold'") !== -1 &&
      labSrc401.indexOf("name: 'turn-trips-vs-rohan-raise-call'") !== -1,
     'Rohan raise price is ms > 0.60 gated monsters only: truth two pair 0.0% river / 6.8% turn vs generic model 54.7% / 43.9% (bluff-raise mass dominates at aggression 0.05, but the stack discount closes his bluff band), custom model 0% / 5.9%; coach and both leak paths route his raises to the custom estimator (v1.8.401)');
+}
+
+console.log('\n173. v1.8.402: a generic flop/turn bet over the pot is a stronger slice');
+{
+  var eqSrc402 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
+  var appSrc402 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  var labSrc402 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(eqSrc402.indexOf('function estimateEquityVsBettingRangeOverPostflop(hole, community, aggression, bluff, friendly, bluffThrough)') !== -1 &&
+     (appSrc402.match(/estimateEquityVsBettingRangeOverPostflop\(hero\.hole/g) || []).length === 2 &&
+     labSrc402.indexOf("name: 'turn-twopair-vs-lag-overpot-fold'") !== -1 &&
+     labSrc402.indexOf("name: 'turn-twopair-vs-gambler-overpot-call'") !== -1,
+    'generic flop/turn over-pot price weights by P(size over pot) per class over shared runouts: turn two pair truth LAG 27.8% / Gambler 45.0% / Bully 41.6% vs lumped model 73.5% / 74.7% / 73.9%, over model 28.7% / 44.5% / 40.2%; coach and leak tracker gate on ratio > 1.0, sizers that cannot reach the pot return null and keep the old price (v1.8.402)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
