@@ -287,6 +287,31 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
       problems.push('gross EV failure: big-multi-range seeded eq ' + (bigMultiEq * 100).toFixed(1) + '% vs need ' + Math.round(needF * 100) + '% on a fold');
     return 'seeded eq ' + (bigMultiEq * 100).toFixed(1) + '% (big-multi range)';
   }
+  if (spot.grossOverMulti) {
+    var archOM = spot.villain
+      ? w.ARCHETYPES.filter(function (a) { return a.id === spot.villain; })[0]
+      : null;
+    if (!archOM) return 'no over-multi-range model (no villain)';
+    if (['alice', 'amogh', 'donald', 'nathan'].indexOf(archOM.id) !== -1)
+      return 'no over-multi-range model (custom villain)';
+    var aggrOM = (typeof archOM.aggression === 'number') ? archOM.aggression : 0.5;
+    var bluffOM = EQ.villainBluffy(archOM);
+    var friendlyOM = !!archOM.friendly;
+    var gateOM = archOM.neverRaise ? (archOM.bluffThrough || 0) : undefined;
+    var tierOM = (archOM && (spot.grossWhich === 'threeBet' ? archOM.threeBetTier : archOM.openTier)) || 3;
+    var tiersOM = [];
+    var callersAheadOM = countCallersAheadSpot(spot);
+    for (var oOM = 0; oOM < (spot.nLive || 2) - 1; oOM++)
+      tiersOM.push(oOM === 0 ? tierOM : (oOM <= callersAheadOM ? 3 : 0));
+    var overMultiEq = EQ.estimateEquityVsBettingRangeOverMulti(spot.hero, spot.board, aggrOM, bluffOM, friendlyOM, tiersOM.slice(1), gateOM);
+    if (overMultiEq == null) return 'over-multi-range model empty';
+    overMultiEq = Math.max(0, overMultiEq - EQ.drawRealizationDiscount(w.__coachTestHooks.handClass(spot.hero, spot.board)));
+    if (v.advice === 'call' && overMultiEq < needF - 0.10)
+      problems.push('gross EV failure: over-multi-range seeded eq ' + (overMultiEq * 100).toFixed(1) + '% vs need ' + Math.round(needF * 100) + '% on a call');
+    if (v.advice === 'fold' && overMultiEq > needF + 0.10)
+      problems.push('gross EV failure: over-multi-range seeded eq ' + (overMultiEq * 100).toFixed(1) + '% vs need ' + Math.round(needF * 100) + '% on a fold');
+    return 'seeded eq ' + (overMultiEq * 100).toFixed(1) + '% (over-multi range)';
+  }
   if (spot.grossSmallMulti) {
     var archSM = spot.villain
       ? w.ARCHETYPES.filter(function (a) { return a.id === spot.villain; })[0]
@@ -1994,10 +2019,10 @@ var SPOTS = [
     hero: [C(14, 2), C(13, 2)], board: [C(12, 2), C(7, 2), C(2, 0), C(5, 3)],
     street: 'turn', potBefore: 500, bet: 200, heroStack: 2000, nLive: 3, expect: 'call',
     timeline: betTimeline('turn', 200, 500), grossCheck: true, expectWord: 'bets on the turn' },
-  { name: 'nutdraw-lag-multiway-turn-overbet-fold', kind: 'facing', villain: 'lag',
+  { name: 'nutdraw-lag-multiway-turn-overbet-call', kind: 'facing', villain: 'lag',
     hero: [C(14, 2), C(13, 2)], board: [C(12, 2), C(7, 2), C(2, 0), C(5, 3)],
-    street: 'turn', potBefore: 500, bet: 700, heroStack: 2000, nLive: 3, expect: 'fold',
-    timeline: betTimeline('turn', 700, 500), grossCheck: true, expectWord: 'bets on the turn' },
+    street: 'turn', potBefore: 500, bet: 700, heroStack: 2000, nLive: 3, expect: 'call',
+    timeline: betTimeline('turn', 700, 500), grossOverMulti: true, expectWord: 'overbets' },
   { name: 'rock-multiway-toppair-river-big-wet-behind-fold', kind: 'facing', villain: 'rock',
     hero: [C(12, 2), C(14, 1)], board: [C(12, 1), C(11, 1), C(7, 0), C(5, 2), C(9, 1)],
     street: 'river', potBefore: 500, bet: 500, heroStack: 2000, nLive: 3, expect: 'fold',
@@ -3061,7 +3086,23 @@ var SPOTS = [
   { name: 'turn-twopair-vs-bully-overpot-call', kind: 'facing', villain: 'bully', mode: 'tourney',
     hero: [C(12, 1), C(14, 3)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3)],
     street: 'turn', potBefore: 400, bet: 440, heroStack: 2000, nLive: 2, expect: 'call',
-    timeline: betTimeline('turn', 440, 400), grossOver: true }
+    timeline: betTimeline('turn', 440, 400), grossOver: true },
+  { name: 'turn-twopair-vs-lag-overpot-multi-fold', kind: 'facing', villain: 'lag',
+    hero: [C(12, 1), C(14, 3)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3)],
+    street: 'turn', potBefore: 400, bet: 440, heroStack: 2000, nLive: 3, expect: 'fold',
+    timeline: betTimeline('turn', 440, 400), grossOverMulti: true, expectWord: 'overbets' },
+  { name: 'turn-queensfull-vs-lag-overpot-multi-raise', kind: 'facing', villain: 'lag',
+    hero: [C(12, 3), C(12, 1)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3)],
+    street: 'turn', potBefore: 400, bet: 440, heroStack: 2000, nLive: 3, expect: 'raise',
+    timeline: betTimeline('turn', 440, 400), grossOverMulti: true },
+  { name: 'turn-twopair-vs-gambler-overpot-multi-call', kind: 'facing', villain: 'gambler', mode: 'tourney',
+    hero: [C(12, 1), C(14, 3)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3)],
+    street: 'turn', potBefore: 400, bet: 420, heroStack: 2000, nLive: 3, expect: 'call',
+    timeline: betTimeline('turn', 420, 400), grossOverMulti: true },
+  { name: 'turn-twopair-vs-bully-overpot-multi-fold', kind: 'facing', villain: 'bully', mode: 'tourney',
+    hero: [C(12, 1), C(14, 3)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3)],
+    street: 'turn', potBefore: 400, bet: 420, heroStack: 2000, nLive: 3, expect: 'fold',
+    timeline: betTimeline('turn', 420, 400), grossOverMulti: true, expectWord: 'overbets' }
 ];
 
 setTimeout(function () {
@@ -3135,7 +3176,7 @@ setTimeout(function () {
       var overbetCaveat = /overstates your chances here/.test(msg);
       if (pct != null && v.advice === 'fold' && pct > needF + 0.03 && !overbetCaveat)
         problems.push('quoted eq ' + Math.round(pct * 100) + '% above need ' + Math.round(needF * 100) + '% on a fold');
-      if (spot.grossCheck || spot.grossBig || spot.grossBigMulti || spot.grossSmallMulti || spot.grossSmall || spot.grossOver || spot.grossShove) evNote += (evNote ? ' | ' : '') + grossCheckSpot(spot, msg, v, needF, problems);
+      if (spot.grossCheck || spot.grossBig || spot.grossBigMulti || spot.grossOverMulti || spot.grossSmallMulti || spot.grossSmall || spot.grossOver || spot.grossShove) evNote += (evNote ? ' | ' : '') + grossCheckSpot(spot, msg, v, needF, problems);
     }
     // Facing-raise spots carry the same gross check when flagged (v1.8.344):
     // the flag was silently ignored before, because the block above only

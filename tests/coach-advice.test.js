@@ -704,8 +704,8 @@ setTimeout(function () {
     ok(stripAdvice(nutDonaldTurn.html).indexOf('You win about 38%') !== -1, 'nut draw Donald multiway turn call quotes the 38% price (v1.8.396) (got: ' + stripAdvice(nutDonaldTurn.html) + ')');
     var nutLagOverbetTurn = postflopVerdict([{ r: 14, s: 2 }, { r: 13, s: 2 }], 'lag', 'turn', 700, 500,
       flushTurn, 2000, 2000, multiwayTurnOverbet, 3, 0, 0, 0);
-    ok(nutLagOverbetTurn.advice === 'fold', 'nut flush draw now folds the LAG\'s multiway 1.4x turn overbet — the all-bet price reads 38% vs a 40% escape bar (37% need; raw multi 33%; the undiscounted 43% called it; realized 38% is +1.2 points of EV, folded by the 3-point margin) (v1.8.375) (got ' + nutLagOverbetTurn.advice + ')');
-    ok(stripAdvice(nutLagOverbetTurn.html).indexOf('You win about 38%') !== -1, 'nut draw LAG multiway turn overbet fold quotes the 38% discounted price (got: ' + stripAdvice(nutLagOverbetTurn.html) + ')');
+    ok(nutLagOverbetTurn.advice === 'call', 'nut flush draw now calls the LAG\'s multiway 1.4x turn overbet — the over-multi price reads 45% vs a 37% need (raw over-multi 40%, truth 41.8%; the all-bet price read 38% and folded by the margin in v1.8.375, but the overbet pool is value hands the nut draw has 15 outs against, so its equity rises against the stronger slice) (v1.8.403) (got ' + nutLagOverbetTurn.advice + ')');
+    ok(stripAdvice(nutLagOverbetTurn.html).indexOf('You win about 45%') !== -1, 'nut draw LAG multiway turn overbet call quotes the 45% over-multi price (got: ' + stripAdvice(nutLagOverbetTurn.html) + ')');
 
     // Donald's custom price is size-split too (v1.8.368): his small bets
     // are mostly monsters and weak made hands that could not bet big,
