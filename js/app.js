@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.405';
+  var APP_VERSION = '1.8.406';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -998,8 +998,13 @@
           if (multiEqM != null) eq = multiEqM;
         } else if (customM && !narrowedM) {
           var vAggrMC = (typeof V.archetype.aggression === 'number') ? V.archetype.aggression : 0.5;
-          var multiEqMC = estimateEquityVsBettingRangeCustomMulti(hero.hole, table.community,
-            V.archetype.id, vAggrMC, villainBluffy(V.archetype), tiersL.slice(1));
+          var tellMC = villainSizingTell(vIdxM);
+          var multiEqMC = V.archetype.id === 'donald' && table.street === 'river' &&
+            tellMC && tellMC.unit === 'pot' && tellMC.ratio > 1.0
+            ? estimateEquityVsBettingRangeCustomOverMulti(hero.hole, table.community,
+              V.archetype.id, vAggrMC, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiersL.slice(1))
+            : estimateEquityVsBettingRangeCustomMulti(hero.hole, table.community,
+              V.archetype.id, vAggrMC, villainBluffy(V.archetype), tiersL.slice(1));
           if (multiEqMC != null) eq = multiEqMC;
         }
       } else if (rangeTier) {
@@ -2924,6 +2929,9 @@
     var overMultiEq = null;
     if (multiBetPriced && genericBettor && tell && tell.unit === 'pot' && tell.ratio > 1.0) {
       overMultiEq = estimateEquityVsBettingRangeOverMulti(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiers.slice(1), vGate);
+    } else if (multiBetPriced && customBettor && V.archetype.id === 'donald' &&
+        table.street === 'river' && tell && tell.unit === 'pot' && tell.ratio > 1.0) {
+      overMultiEq = estimateEquityVsBettingRangeCustomOverMulti(hero.hole, table.community, V.archetype.id, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiers.slice(1));
     }
     if (overMultiEq != null) overMultiEq = Math.max(0, Math.min(1, overMultiEq + multiDrawNet - drawRealizationDiscount(hc)));
     var overMultiPriced = overMultiEq != null;

@@ -292,7 +292,7 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
       ? w.ARCHETYPES.filter(function (a) { return a.id === spot.villain; })[0]
       : null;
     if (!archOM) return 'no over-multi-range model (no villain)';
-    if (['alice', 'amogh', 'donald', 'nathan'].indexOf(archOM.id) !== -1)
+    if (['alice', 'amogh', 'nathan'].indexOf(archOM.id) !== -1)
       return 'no over-multi-range model (custom villain)';
     var aggrOM = (typeof archOM.aggression === 'number') ? archOM.aggression : 0.5;
     var bluffOM = EQ.villainBluffy(archOM);
@@ -303,7 +303,9 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
     var callersAheadOM = countCallersAheadSpot(spot);
     for (var oOM = 0; oOM < (spot.nLive || 2) - 1; oOM++)
       tiersOM.push(oOM === 0 ? tierOM : (oOM <= callersAheadOM ? 3 : 0));
-    var overMultiEq = EQ.estimateEquityVsBettingRangeOverMulti(spot.hero, spot.board, aggrOM, bluffOM, friendlyOM, tiersOM.slice(1), gateOM);
+    var overMultiEq = archOM.id === 'donald'
+      ? EQ.estimateEquityVsBettingRangeCustomOverMulti(spot.hero, spot.board, archOM.id, aggrOM, bluffOM, friendlyOM, tiersOM.slice(1))
+      : EQ.estimateEquityVsBettingRangeOverMulti(spot.hero, spot.board, aggrOM, bluffOM, friendlyOM, tiersOM.slice(1), gateOM);
     if (overMultiEq == null) return 'over-multi-range model empty';
     overMultiEq = Math.max(0, overMultiEq - EQ.drawRealizationDiscount(w.__coachTestHooks.handClass(spot.hero, spot.board)));
     if (v.advice === 'call' && overMultiEq < needF - 0.10)
@@ -3126,7 +3128,15 @@ var SPOTS = [
   { name: 'turn-twopair-vs-bully-overpot-multi-fold', kind: 'facing', villain: 'bully', mode: 'tourney',
     hero: [C(12, 1), C(14, 3)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3)],
     street: 'turn', potBefore: 400, bet: 420, heroStack: 2000, nLive: 3, expect: 'fold',
-    timeline: betTimeline('turn', 420, 400), grossOverMulti: true, expectWord: 'overbets' }
+    timeline: betTimeline('turn', 420, 400), grossOverMulti: true, expectWord: 'overbets' },
+  { name: 'river-twopair-vs-donald-overpot-multi-fold', kind: 'facing', villain: 'donald',
+    hero: [C(12, 1), C(14, 3)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 440, heroStack: 2000, nLive: 3, expect: 'fold',
+    timeline: betTimeline('river', 440, 400), grossOverMulti: true, expectWord: 'overbets' },
+  { name: 'river-queensfull-vs-donald-overpot-multi-raise', kind: 'facing', villain: 'donald',
+    hero: [C(12, 3), C(12, 1)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 440, heroStack: 2000, nLive: 3, expect: 'raise',
+    timeline: betTimeline('river', 440, 400), grossOverMulti: true }
 ];
 
 setTimeout(function () {

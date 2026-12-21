@@ -1866,8 +1866,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('491 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (491; was 487 at v1.8.403, moved by the four Amogh deep-shove spots in v1.8.404 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('493 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (493; was 491 at v1.8.404, moved by the two Donald river over-pot multiway spots in v1.8.406 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2372,6 +2372,17 @@ console.log('\n176. v1.8.405: leak bad-chase mirrors the big/small slices');
      adviceSrc405.indexOf('leakSecondSmallLag') !== -1 &&
      adviceSrc405.indexOf('leakSecondSmallDonald') !== -1,
     'the leak tracker bad-chase price routes by bet size like the coach: generic and Donald-custom lead bets read the small slice under 0.7 pot and the big slice at 0.7-1.0 pot, with the lumped price only as fallback — second pair vs a small river bet reads ~3% (LAG) / ~4% (Donald) against a 25% need and flags, where the lumped ~25% / ~35% stayed silent (v1.8.405)');
+}
+
+console.log('\n177. v1.8.406: Donald\'s river multiway overbet is the nuts');
+{
+  var eqSrc406 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
+  var appSrc406 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  var labSrc406 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(eqSrc406.indexOf('function estimateEquityVsBettingRangeCustomOverMulti(hole, community, villainId, aggression, bluff, friendly, extraTiers)') !== -1 &&
+     (appSrc406.match(/estimateEquityVsBettingRangeCustomOverMulti\(hero\.hole/g) || []).length === 2 &&
+     labSrc406.indexOf("name: 'river-twopair-vs-donald-overpot-multi-fold'") !== -1,
+    'Donald overbets the river multiway only with madeStrength above 0.74: two pair truth 0.0% and queens-full 95.7% against it, where the lumped custom-multi price read 41.1% / 99.5% and called two pair at a 34% need; the new estimator dilutes the over pool over the extra live players and reads 0.0% / 95.0%, wired into coach and leak tracker (v1.8.406)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
