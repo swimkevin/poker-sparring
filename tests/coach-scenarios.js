@@ -655,8 +655,8 @@ console.log('\n53. v1.8.172: big opens are priced against the strong range');
 {
   ok(src.indexOf('var bigOpen = villainAllIn || open >= table.bb * 6;') !== -1,
     'a 6x+ open or an all-in open counts as a big open');
-  ok(src.indexOf('var priceTier = bigOpen') !== -1,
-    'a big open prices the villain 3-bet tier, not the open tier');
+  ok(src.indexOf('var priceTier = amoghShove ? 1 : bigOpen') !== -1,
+    'a big open prices the villain 3-bet tier, not the open tier (v1.8.404: a deep Amogh all-in prices tier 1, his shove range)');
   ok(src.indexOf('!villainAllIn && (!bigOpen || adjEq > 0.5)') !== -1,
     'premiums only 3-bet a big open when ahead of the strong range, never into an all-in');
   ok(src.indexOf('var villainAllIn = !!(V && V.stack <= 0);') !== -1,
@@ -792,10 +792,10 @@ console.log('\n66. v1.8.201: short-stack reshoves are priced against the opener\
     'the reshove equity runs 5000 sims against the opener\'s range, like the facing-open branch: AJ vs Rock is 32% and AQ 38% against a 47% break-even (v1.8.201)');
   ok(src.indexOf('if (eqV > breakEvenV + 0.03)') !== -1,
     'tier 2-3 hands reshove only when equity clears the no-fold-equity break-even by 3 points, the same margin as the strong-call rule: JJ at 46-47% folds, AKo at 47% folds, AJ vs LAG at 53% shoves (v1.8.201)');
-  ok(src.indexOf("var priceTierV = spot === 'facing-open'") !== -1 &&
+  ok(src.indexOf("var priceTierV = amoghShoveV ? 1 : spot === 'facing-open'") !== -1 &&
      src.indexOf('? (table.currentBet >= table.bb * 6 ? threeTierV : openTierV)') !== -1 &&
      src.indexOf(': threeTierV;') !== -1,
-    'the reshove prices the raiser\'s actual range: the open tier for a normal open, the 3-bet tier for a big open or a re-raise (v1.8.201)');
+    'the reshove prices the raiser\'s actual range: the open tier for a normal open, the 3-bet tier for a big open or a re-raise (v1.8.201; v1.8.404: tier 1 into a deep Amogh all-in)');
 }
 
 console.log('\n67. v1.8.202: preflop facing-open equity dilutes for callers in front');
@@ -1866,8 +1866,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('487 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (487; was 483 at v1.8.402, moved by the four generic over-pot multiway spots in v1.8.403 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('491 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (491; was 487 at v1.8.403, moved by the four Amogh deep-shove spots in v1.8.404 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2349,6 +2349,17 @@ console.log('\n174. v1.8.403: a generic multiway bet over the pot is a stronger 
      labSrc403.indexOf("name: 'turn-twopair-vs-lag-overpot-multi-fold'") !== -1 &&
      labSrc403.indexOf("name: 'turn-twopair-vs-gambler-overpot-multi-call'") !== -1,
     'generic multiway over-pot price weights by P(size over pot) per class and dilutes over shared runouts: turn two pair truth LAG 23.3% / Gambler 37.9% vs all-bet multi model 51.9% / 53.5%, over-multi model 23.8% / 37.7%; coach and leak tracker gate on ratio > 1.0 (v1.8.403)');
+}
+
+console.log('\n175. v1.8.404: Amogh\'s deep preflop shove is tier-1 only');
+{
+  var appSrc404 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  var labSrc404 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok((appSrc404.match(/archetype\.id === 'amogh' &&/g) || []).length >= 4 &&
+     appSrc404.indexOf('var priceTier = amoghShove ? 1') !== -1 &&
+     labSrc404.indexOf("name: 'open-shove-amogh-qq-fold'") !== -1 &&
+     labSrc404.indexOf("name: 'open-shove-amogh-kk-call'") !== -1,
+    'Amogh shoves deep preflop only with tier-1 hands (QQ+/AKs, plus tier-noise AKo/AQs): the shove-range probe measures QQ at 36.0%, AKs 41.9% and KK 57.2% against it vs a ~50% need, where the old threeBetTier-3 price quoted QQ at 65.9% and called; facing-open, facing-3bet, short-stack reshove and the leak tracker all price a deep Amogh all-in at tier 1 (v1.8.404)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

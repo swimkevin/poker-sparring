@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.403';
+  var APP_VERSION = '1.8.404';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -926,6 +926,16 @@
       if (street === 'preflop') {
 
         var tier = holeTier(hero.hole);
+        if (a === 'call' && V && V.archetype && V.archetype.id === 'amogh' &&
+            V.stack <= 0 && table.currentBet >= table.bb * 20) {
+          var amoghEqL = estimateEquityVsRange(hero.hole, 1, 5000);
+          var amoghNeedL = legal.callAmount / (pot + legal.callAmount);
+          if (amoghEqL < amoghNeedL - 0.12) {
+            return base('loose-call', 'Calling Amogh\'s shove too loose',
+              'Called ' + UI.fmt(legal.callAmount) + ' with ' + hole + ' against Amogh\'s all-in',
+              'Amogh only shoves deep with queens or better and ace-king suited — ' + hole + ' wins about ' + Math.round(amoghEqL * 100) + '% against that range, but the call needs ' + Math.round(amoghNeedL * 100) + '%. Even queens are a fold here.');
+          }
+        }
         if (a === 'call' && table.currentBet > table.bb &&
             (tier >= 6 || (tier >= 5 && table.currentBet >= 4 * table.bb))) {
           return base('loose-call', 'Calling too loose preflop',
@@ -2053,7 +2063,9 @@
       var V = c.V, hero = c.hero, pot = c.pot;
       var openTierV = (V && V.archetype && V.archetype.openTier) || 3;
       var threeTierV = (V && V.archetype && V.archetype.threeBetTier) || 3;
-      var priceTierV = spot === 'facing-open'
+      var amoghShoveV = V && V.archetype && V.archetype.id === 'amogh' &&
+        V.stack <= 0 && table.currentBet >= table.bb * 20;
+      var priceTierV = amoghShoveV ? 1 : spot === 'facing-open'
         ? (table.currentBet >= table.bb * 6 ? threeTierV : openTierV)
         : threeTierV;
       var eqV = estimateEquityVsRange(hero.hole, Math.min(6, Math.max(1, priceTierV || 3)), 5000);
@@ -2156,7 +2168,9 @@
       var effBB3 = effStackBB(vIdx);
       var need3 = toCall / (pot + toCall);
       var math3 = ' Pay <b>' + fmt(toCall) + '</b> to win <b>' + fmt(pot) + '</b> — need <b>' + pct(need3) + '</b> to break even.';
-      var threeTier = (V && V.archetype && V.archetype.threeBetTier) || 3;
+      var amoghShove3 = V && V.archetype && V.archetype.id === 'amogh' &&
+        V.stack <= 0 && table.currentBet >= table.bb * 20;
+      var threeTier = amoghShove3 ? 1 : ((V && V.archetype && V.archetype.threeBetTier) || 3);
       var eq3 = estimateEquityVsRange(hero.hole, Math.min(6, Math.max(1, threeTier || 3)), 500);
       var suited3 = isSuited(hero.hole);
       var stubborn3 = V && V.archetype ? (V.archetype.stubborn || 0.5) : 0.5;
@@ -2345,7 +2359,9 @@
 
     var villainAllIn = !!(V && V.stack <= 0);
     var bigOpen = villainAllIn || open >= table.bb * 6;
-    var priceTier = bigOpen
+    var amoghShove = villainAllIn && V && V.archetype && V.archetype.id === 'amogh' &&
+      open >= table.bb * 20;
+    var priceTier = amoghShove ? 1 : bigOpen
       ? ((V && V.archetype && V.archetype.threeBetTier) || 3)
       : ((V && V.archetype && V.archetype.openTier) || 3);
     var callersPre = countCallersAfterOpen();

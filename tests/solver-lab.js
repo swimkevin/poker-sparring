@@ -161,7 +161,7 @@ function seededGrossEq(spot) {
   var arch = spot.villain
     ? w.ARCHETYPES.filter(function (a) { return a.id === spot.villain; })[0]
     : null;
-  var tier = (arch && (spot.grossWhich === 'threeBet' ? arch.threeBetTier : arch.openTier)) || 3;
+  var tier = spot.grossWhich === 'amoghShove' ? 1 : ((arch && (spot.grossWhich === 'threeBet' ? arch.threeBetTier : arch.openTier)) || 3);
   var tiers = [];
   if (spot.kind === 'facing-preflop') {
     tiers = [tier];
@@ -1131,6 +1131,30 @@ var SPOTS = [
     potBefore: 15, bet: 3000, heroStack: 3000, villainStack: 0, nLive: 2, expect: 'call', grossCheck: true, grossWhich: 'threeBet',
     timeline: [
       { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 3000, pot: 3015 }
+    ] },
+  { name: 'open-shove-amogh-qq-fold', kind: 'facing-preflop', villain: 'amogh',
+    hero: [C(12, 0), C(12, 1)], board: [], street: 'preflop',
+    potBefore: 15, bet: 2000, heroStack: 2000, villainStack: 0, nLive: 2, expect: 'fold', grossCheck: true, grossWhich: 'amoghShove',
+    timeline: [
+      { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 2000, pot: 2015 }
+    ] },
+  { name: 'open-shove-amogh-kk-call', kind: 'facing-preflop', villain: 'amogh',
+    hero: [C(13, 0), C(13, 1)], board: [], street: 'preflop',
+    potBefore: 15, bet: 2000, heroStack: 2000, villainStack: 0, nLive: 2, expect: 'call', grossCheck: true, grossWhich: 'amoghShove',
+    timeline: [
+      { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 2000, pot: 2015 }
+    ] },
+  { name: 'open-shove-amogh-aa-call', kind: 'facing-preflop', villain: 'amogh',
+    hero: [C(14, 0), C(14, 1)], board: [], street: 'preflop',
+    potBefore: 15, bet: 2000, heroStack: 2000, villainStack: 0, nLive: 2, expect: 'call', grossCheck: true, grossWhich: 'amoghShove',
+    timeline: [
+      { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 2000, pot: 2015 }
+    ] },
+  { name: 'open-shove-amogh-aks-fold', kind: 'facing-preflop', villain: 'amogh',
+    hero: [C(14, 0), C(13, 0)], board: [], street: 'preflop',
+    potBefore: 15, bet: 2000, heroStack: 2000, villainStack: 0, nLive: 2, expect: 'fold', grossCheck: true, grossWhich: 'amoghShove',
+    timeline: [
+      { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 2000, pot: 2015 }
     ] },
   { name: 'open-12x-rock-qq-fold', kind: 'facing-preflop', villain: 'rock',
     hero: [C(12, 0), C(12, 1)], board: [], street: 'preflop',
