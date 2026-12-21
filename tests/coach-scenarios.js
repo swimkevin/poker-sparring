@@ -1966,8 +1966,8 @@ console.log('\n145. v1.8.370: Donald\'s overbet slice is priced, and the guard s
      fs.readFileSync(__dirname + '/../js/equity.js', 'utf8').indexOf('estimateEquityVsBettingRangeCustomOverPostflop') !== -1 &&
      fs.readFileSync(__dirname + '/../js/app.js', 'utf8').indexOf('overPriced') !== -1,
     'the over estimator tracks the wet-board over truth within 1.4 points on all 8 cells (worst: second pair flop 45.1% model vs 43.7% truth), and the coach prices overbets off it (pricedEscape consults the over price, the guard quotes it, the overbet caveat retires for Donald) — the old tree folded top pair at 82% to a 1.5x overbet (v1.8.370)');
-  ok((fs.readFileSync(__dirname + '/../js/app.js', 'utf8').match(/CustomOverPostflop/g) || []).length === 1,
-    'the leak tracker deliberately does NOT mirror the over slice: the weak-fold flag requires toCall < 35% of potTotal, and an overbet is always >= 54% of potTotal, so the flag can never fire vs an overbet — the mirror was written, measured dead, and reverted rather than shipped, so CustomOverPostflop appears exactly once in app.js (the coach wiring) (v1.8.370)');
+  ok((fs.readFileSync(__dirname + '/../js/app.js', 'utf8').match(/CustomOverPostflop/g) || []).length === 2,
+    'the weak-fold flag deliberately does NOT mirror the over slice: it requires toCall < 35% of potTotal, and an overbet is always >= 54% of potTotal, so it can never fire vs an overbet (v1.8.370); the bad-chase flag does mirror it since v1.8.405, so CustomOverPostflop appears twice in app.js (coach wiring + bad-chase)');
 }
 
 console.log('\n146. v1.8.371: the multiway river price is vs nOpp opponents, not one');
@@ -2360,6 +2360,18 @@ console.log('\n175. v1.8.404: Amogh\'s deep preflop shove is tier-1 only');
      labSrc404.indexOf("name: 'open-shove-amogh-qq-fold'") !== -1 &&
      labSrc404.indexOf("name: 'open-shove-amogh-kk-call'") !== -1,
     'Amogh shoves deep preflop only with tier-1 hands (QQ+/AKs, plus tier-noise AKo/AQs): the shove-range probe measures QQ at 36.0%, AKs 41.9% and KK 57.2% against it vs a ~50% need, where the old threeBetTier-3 price quoted QQ at 65.9% and called; facing-open, facing-3bet, short-stack reshove and the leak tracker all price a deep Amogh all-in at tier 1 (v1.8.404)');
+}
+
+console.log('\n176. v1.8.405: leak bad-chase mirrors the big/small slices');
+{
+  var appSrc405 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  var adviceSrc405 = fs.readFileSync(__dirname + '/../tests/coach-advice.test.js', 'utf8');
+  ok(appSrc405.indexOf('var bigGL = tellGL') !== -1 &&
+     appSrc405.indexOf('var smallGL = tellGL') !== -1 &&
+     appSrc405.indexOf('var sliceL = tellL') !== -1 &&
+     adviceSrc405.indexOf('leakSecondSmallLag') !== -1 &&
+     adviceSrc405.indexOf('leakSecondSmallDonald') !== -1,
+    'the leak tracker bad-chase price routes by bet size like the coach: generic and Donald-custom lead bets read the small slice under 0.7 pot and the big slice at 0.7-1.0 pot, with the lumped price only as fallback — second pair vs a small river bet reads ~3% (LAG) / ~4% (Donald) against a 25% need and flags, where the lumped ~25% / ~35% stayed silent (v1.8.405)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

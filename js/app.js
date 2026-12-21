@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.404';
+  var APP_VERSION = '1.8.405';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -1042,27 +1042,62 @@
                 var leadShoveL = V.stack === 0 && tellL && tellL.unit === 'pot' &&
                   ((V.archetype.id === 'amogh' && tellL.ratio > 2.5) ||
                    (V.archetype.id === 'alice' && tellL.ratio > 2.0));
-                var donaldOverL = table.street === 'river' && V.archetype.id === 'donald' &&
-                  tellL && tellL.unit === 'pot' && tellL.ratio > 1.0;
+                var donaldOverL = V.archetype.id === 'donald' && tellL && tellL.unit === 'pot' &&
+                  (table.street === 'river' ? tellL.ratio > 1.0 : tellL.size === 'overbet');
+                var sliceL = tellL && tellL.unit === 'pot'
+                  ? (tellL.ratio >= 0.7 && tellL.ratio <= 1.0 ? 'big' : tellL.ratio < 0.7 ? 'small' : null)
+                  : null;
                 betEqL = donaldOverL
-                  ? estimateEquityVsBettingRangeCustomOver(hero.hole, table.community, V.archetype.id)
+                  ? (table.street === 'river'
+                    ? estimateEquityVsBettingRangeCustomOver(hero.hole, table.community, V.archetype.id)
+                    : estimateEquityVsBettingRangeCustomOverPostflop(hero.hole, table.community,
+                      V.archetype.id, vAggrL, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly)))
                   : leadShoveL
                   ? (table.street === 'river'
                     ? estimateEquityVsBettingRangeCustomShove(hero.hole, table.community, V.archetype.id)
                     : estimateEquityVsBettingRangeCustomShovePostflop(hero.hole, table.community, V.archetype.id))
-                  : table.street === 'river'
-                  ? estimateEquityVsBettingRangeCustom(hero.hole, table.community,
-                    V.archetype.id, vAggrL, villainBluffy(V.archetype))
-                  : estimateEquityVsBettingRangeCustomPostflop(hero.hole, table.community,
-                    V.archetype.id, vAggrL, villainBluffy(V.archetype));
+                  : sliceL === 'big'
+                  ? (table.street === 'river'
+                    ? estimateEquityVsBettingRangeCustomBig(hero.hole, table.community,
+                      V.archetype.id, vAggrL, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly))
+                    : estimateEquityVsBettingRangeCustomBigPostflop(hero.hole, table.community,
+                      V.archetype.id, vAggrL, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly)))
+                  : sliceL === 'small'
+                  ? (table.street === 'river'
+                    ? estimateEquityVsBettingRangeCustomSmall(hero.hole, table.community,
+                      V.archetype.id, vAggrL, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly))
+                    : estimateEquityVsBettingRangeCustomSmallPostflop(hero.hole, table.community,
+                      V.archetype.id, vAggrL, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly)))
+                  : null;
+                if (betEqL == null && !donaldOverL && !leadShoveL) {
+                  betEqL = table.street === 'river'
+                    ? estimateEquityVsBettingRangeCustom(hero.hole, table.community,
+                      V.archetype.id, vAggrL, villainBluffy(V.archetype))
+                    : estimateEquityVsBettingRangeCustomPostflop(hero.hole, table.community,
+                      V.archetype.id, vAggrL, villainBluffy(V.archetype));
+                }
               } else if (genericL) {
                 var tellGL = villainSizingTell(table.players.indexOf(V));
                 var overGL = tellGL && tellGL.unit === 'pot' && tellGL.ratio > 1.0;
+                var bigGL = tellGL && tellGL.unit === 'pot' && tellGL.ratio >= 0.7 && tellGL.ratio <= 1.0;
+                var smallGL = tellGL && tellGL.unit === 'pot' && tellGL.ratio < 0.7;
                 betEqL = overGL
                   ? (table.street === 'river'
                     ? estimateEquityVsBettingRangeOver(hero.hole, table.community,
                       vAggrL, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate)
                     : estimateEquityVsBettingRangeOverPostflop(hero.hole, table.community,
+                      vAggrL, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate))
+                  : bigGL
+                  ? (table.street === 'river'
+                    ? estimateEquityVsBettingRangeBig(hero.hole, table.community,
+                      vAggrL, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate)
+                    : estimateEquityVsBettingRangeBigPostflop(hero.hole, table.community,
+                      vAggrL, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate))
+                  : smallGL
+                  ? (table.street === 'river'
+                    ? estimateEquityVsBettingRangeSmall(hero.hole, table.community,
+                      vAggrL, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate)
+                    : estimateEquityVsBettingRangeSmallPostflop(hero.hole, table.community,
                       vAggrL, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate))
                   : (hc === 'draw' || hc === 'draw-weak' || hc === 'draw-strong') && table.street !== 'river'
                   ? estimateEquityVsBettingRangePostflop(hero.hole, table.community,

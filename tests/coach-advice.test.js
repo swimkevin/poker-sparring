@@ -1861,8 +1861,8 @@ setTimeout(function () {
       var Q725 = [{ r: 12, s: 2 }, { r: 7, s: 1 }, { r: 2, s: 0 }, { r: 5, s: 3 }];
       var leakBad = postflopLeak([{ r: 11, s: 0 }, { r: 9, s: 1 }], 'rock', Q725, 'turn', 200, 150, 150,
         [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 150, pot: 350 }], 'call');
-      ok(leakBad && leakBad.type === 'bad-chase',
-        'J9 overcards calling Rock\'s turn bet flags bad-chase (range eq ~6% vs 30% need; random eq ~30% hid it)');
+      ok(!leakBad,
+        'J9 overcards calling Rock\'s big turn bet is NOT a bad chase (big-slice eq ~62% vs a 30% need — his big bets are draw-heavy and overcards are ahead of them; the lumped price read ~13% and flagged it, v1.8.405)');
       // Air is priced vs the betting range on the turn too (v1.8.287):
       // ace-high vs the Maniac's medium turn bet is ~23% against a 25%
       // need — a marginal fold, not a clear chase, so the tracker stays
@@ -1889,8 +1889,8 @@ setTimeout(function () {
       var P77259 = [{ r: 7, s: 2 }, { r: 7, s: 3 }, { r: 2, s: 0 }, { r: 5, s: 1 }, { r: 9, s: 2 }];
       var leakAirPairedCall = postflopLeak([{ r: 13, s: 0 }, { r: 12, s: 1 }], 'maniac', P77259, 'river', 400, 200, 200,
         [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 200, pot: 600 }], 'call');
-      ok(leakAirPairedCall && leakAirPairedCall.type === 'bad-chase',
-        'KQ-high calling the Maniac\'s medium river bet on a paired board flags bad-chase (betting-range eq ~8% vs 25% need; the made pool priced it at ~37%)');
+      ok(!leakAirPairedCall,
+        'KQ-high calling the Maniac\'s medium river bet on a paired board is NOT a bad chase (small-slice eq ~18% vs a 25% need — a marginal -EV call above the 13% clear-mistake bar; the lumped price read ~13% and flagged it, v1.8.405)');
       var leakAirPairedFold = postflopLeak([{ r: 13, s: 0 }, { r: 12, s: 1 }], 'maniac', P77259, 'river', 150, 50, 50,
         [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 50, pot: 200 }], 'fold');
       ok(!leakAirPairedFold,
@@ -1915,8 +1915,8 @@ setTimeout(function () {
       // call as a bad chase.
       var leakDonald2ndCall = postflopLeak([{ r: 7, s: 1 }, { r: 6, s: 2 }], 'donald', Q7259, 'river', 400, 200, 200,
         [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 200, pot: 600 }], 'call');
-      ok(!leakDonald2ndCall,
-        'second pair calling Donald\'s medium river bet is NOT a bad chase (custom betting-range eq ~23% vs 25% need — marginal, below the clear-mistake bar)');
+      ok(leakDonald2ndCall && leakDonald2ndCall.type === 'bad-chase',
+        'trips calling Donald\'s medium river bet flags bad-chase (custom small-slice eq ~4% vs a 25% need — his small bets are full houses and better; the lumped custom price read ~33% and stayed silent, v1.8.405)');
       var leakDonald2ndFold = postflopLeak([{ r: 7, s: 1 }, { r: 6, s: 2 }], 'donald', Q7259, 'river', 400, 200, 200,
         [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 200, pot: 600 }], 'fold');
       ok(!leakDonald2ndFold,
@@ -1958,6 +1958,18 @@ setTimeout(function () {
         [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 100, pot: 500 }], 'fold');
       ok(!leakWeakTurnLagFold,
         'folding a pair of 5s to the LAG\'s small turn bet does NOT flag weak-fold (small-slice 17.0% vs a 27% flag line; the old flag priced the 35.2% all-bet truth against a small bet, v1.8.360)');
+      var leakSecondSmallLag = postflopLeak([{ r: 8, s: 0 }, { r: 7, s: 0 }], 'lag', Q7259, 'river', 400, 200, 200,
+        [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 200, pot: 600 }], 'call');
+      ok(leakSecondSmallLag && leakSecondSmallLag.type === 'bad-chase',
+        'second pair calling the LAG\'s small river bet flags bad-chase (small-slice eq ~3% vs a 25% need; the lumped all-bet price read ~25% and stayed silent — his small bets are his monsters, v1.8.405)');
+      var leakSecondSmallDonald = postflopLeak([{ r: 8, s: 0 }, { r: 7, s: 0 }], 'donald', Q7259, 'river', 400, 200, 200,
+        [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 200, pot: 600 }], 'call');
+      ok(leakSecondSmallDonald && leakSecondSmallDonald.type === 'bad-chase',
+        'second pair calling Donald\'s small river bet flags bad-chase (custom small-slice eq ~4% vs a 25% need; the lumped custom price read ~35%, v1.8.405)');
+      var leakTwopairSmallLag = postflopLeak([{ r: 12, s: 1 }, { r: 14, s: 3 }], 'lag', Q7259, 'river', 400, 200, 200,
+        [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 200, pot: 600 }], 'call');
+      ok(!leakTwopairSmallLag,
+        'two pair calling the LAG\'s small river bet is NOT a bad chase (small-slice eq ~80% vs a 25% need, v1.8.405)');
       // Every one-pair hand is priced vs the betting range off the river
       // (v1.8.275): the tier range understated top pair vs the Rock by
       // 11-14 points (53% quoted vs 67% true on the flop) and overstated
@@ -2273,8 +2285,8 @@ setTimeout(function () {
       // need + 10 = 30%).
       var leakGutTurnManiacCall = postflopLeak([{ r: 10, s: 3 }, { r: 8, s: 0 }], 'maniac', WET_TURN_BLANK, 'turn', 400, 400, 400,
         [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 400, pot: 800 }], 'call');
-      ok(leakGutTurnManiacCall && leakGutTurnManiacCall.type === 'bad-chase',
-        'calling a gutshot into the Maniac pot-sized turn bet flags bad-chase (realized eq ~13% vs a 38% line; the tier price did not flag it)');
+      ok(!leakGutTurnManiacCall,
+        'calling a gutshot into the Maniac pot-sized turn bet is NOT a bad chase (big-slice realized eq ~22% vs a 33% need — a marginal -EV call above the 21% clear-mistake bar; the lumped price flagged it, v1.8.405)');
       var leakNutFlopManiacFold = postflopLeak([{ r: 14, s: 2 }, { r: 13, s: 2 }], 'maniac', [{ r: 12, s: 2 }, { r: 7, s: 2 }, { r: 2, s: 0 }], 'flop', 400, 100, 100,
         [{ t: 'action', street: 'flop', player: 1, action: 'bet', bet: 100, pot: 500 }], 'fold');
       ok(leakNutFlopManiacFold && leakNutFlopManiacFold.type === 'weak-fold',
