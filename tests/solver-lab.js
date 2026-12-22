@@ -267,8 +267,6 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
       ? w.ARCHETYPES.filter(function (a) { return a.id === spot.villain; })[0]
       : null;
     if (!archBM) return 'no big-multi-range model (no villain)';
-    if (['alice', 'amogh', 'donald', 'nathan'].indexOf(archBM.id) !== -1)
-      return 'no big-multi-range model (custom villain)';
     var aggrBM = (typeof archBM.aggression === 'number') ? archBM.aggression : 0.5;
     var bluffBM = EQ.villainBluffy(archBM);
     var friendlyBM = !!archBM.friendly;
@@ -278,7 +276,9 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
     var callersAheadBM = countCallersAheadSpot(spot);
     for (var oBM = 0; oBM < (spot.nLive || 2) - 1; oBM++)
       tiersBM.push(oBM === 0 ? tierBM : (oBM <= callersAheadBM ? 3 : 0));
-    var bigMultiEq = EQ.estimateEquityVsBettingRangeBigMulti(spot.hero, spot.board, aggrBM, bluffBM, friendlyBM, tiersBM.slice(1), gateBM);
+    var bigMultiEq = ['alice', 'amogh', 'donald', 'nathan'].indexOf(archBM.id) !== -1
+      ? EQ.estimateEquityVsBettingRangeCustomBigMulti(spot.hero, spot.board, archBM.id, aggrBM, bluffBM, friendlyBM, tiersBM.slice(1))
+      : EQ.estimateEquityVsBettingRangeBigMulti(spot.hero, spot.board, aggrBM, bluffBM, friendlyBM, tiersBM.slice(1), gateBM);
     if (bigMultiEq == null) return 'big-multi-range model empty';
     bigMultiEq = Math.max(0, bigMultiEq - EQ.drawRealizationDiscount(w.__coachTestHooks.handClass(spot.hero, spot.board)));
     if (v.advice === 'call' && bigMultiEq < needF - 0.10)
@@ -902,8 +902,8 @@ var SPOTS = [
     timeline: betTimeline('river', 280, 800) },
   { name: 'river-multiway-toppair-donald-caller-fold', kind: 'facing', villain: 'donald',
     hero: [C(12, 1), C(11, 3)], board: Q7259, street: 'river',
-    potBefore: 800, bet: 600, heroStack: 2000, nLive: 3, expect: 'fold', grossCheck: true,
-    expectWord: 'bets on the river',
+    potBefore: 800, bet: 600, heroStack: 2000, nLive: 3, expect: 'fold', grossBigMulti: true,
+    expectWord: 'big bets',
     timeline: [
       { t: 'action', street: 'river', player: 1, action: 'bet', bet: 600, pot: 1400 },
       { t: 'action', street: 'river', player: 2, action: 'call', bet: 600, pot: 2000 }
@@ -3144,7 +3144,15 @@ var SPOTS = [
   { name: 'river-toppair-vs-donald-small-multi-call', kind: 'facing', villain: 'donald',
     hero: [C(12, 1), C(11, 0)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 1)],
     street: 'river', potBefore: 400, bet: 200, heroStack: 2000, nLive: 3, expect: 'call',
-    timeline: betTimeline('river', 200, 400), grossSmallMulti: true, expectWord: 'small bets' }
+    timeline: betTimeline('river', 200, 400), grossSmallMulti: true, expectWord: 'small bets' },
+  { name: 'river-toppair-vs-donald-big-multi-fold', kind: 'facing', villain: 'donald',
+    hero: [C(12, 1), C(11, 0)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 400, heroStack: 2000, nLive: 3, expect: 'fold',
+    timeline: betTimeline('river', 400, 400), grossBigMulti: true, expectWord: 'big bets' },
+  { name: 'river-twopair-vs-donald-big-multi-call', kind: 'facing', villain: 'donald',
+    hero: [C(12, 1), C(14, 3)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 320, heroStack: 2000, nLive: 3, expect: 'call',
+    timeline: betTimeline('river', 320, 400), grossBigMulti: true, expectWord: 'big bets' }
 ];
 
 setTimeout(function () {

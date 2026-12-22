@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.408';
+  var APP_VERSION = '1.8.409';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -1010,6 +1010,9 @@
           var multiEqMC = V.archetype.id === 'donald' && table.street === 'river' &&
             tellMC && tellMC.unit === 'pot' && tellMC.ratio > 1.0
             ? estimateEquityVsBettingRangeCustomOverMulti(hero.hole, table.community,
+              V.archetype.id, vAggrMC, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiersL.slice(1))
+            : tellMC && tellMC.unit === 'pot' && tellMC.ratio >= 0.7 && tellMC.ratio <= 1.0
+            ? estimateEquityVsBettingRangeCustomBigMulti(hero.hole, table.community,
               V.archetype.id, vAggrMC, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiersL.slice(1))
             : tellMC && tellMC.unit === 'pot' && tellMC.ratio < 0.7
             ? estimateEquityVsBettingRangeCustomSmallMulti(hero.hole, table.community,
@@ -2930,6 +2933,8 @@
     var bigMultiEq = null;
     if (multiBetPriced && genericBettor && tell && tell.unit === 'pot' && tell.ratio >= 0.7 && tell.size !== 'overbet') {
       bigMultiEq = estimateEquityVsBettingRangeBigMulti(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiers.slice(1), vGate);
+    } else if (multiBetPriced && customBettor && tell && tell.unit === 'pot' && tell.ratio >= 0.7 && tell.size !== 'overbet') {
+      bigMultiEq = estimateEquityVsBettingRangeCustomBigMulti(hero.hole, table.community, V.archetype.id, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiers.slice(1));
     }
     if (bigMultiEq != null) bigMultiEq = Math.max(0, Math.min(1, bigMultiEq + multiDrawNet - drawRealizationDiscount(hc)));
     var bigMultiPriced = bigMultiEq != null && tell && tell.size !== 'overbet';

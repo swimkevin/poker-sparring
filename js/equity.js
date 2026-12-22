@@ -2935,6 +2935,9 @@ function estimateEquityVsBettingRangeCustomMulti(hole, community, villainId, agg
 function estimateEquityVsBettingRangeCustomSmallMulti(hole, community, villainId, aggression, bluff, friendly, extraTiers) {
   return customMultiSlice(hole, community, villainId, aggression, bluff, friendly, extraTiers, 0);
 }
+function estimateEquityVsBettingRangeCustomBigMulti(hole, community, villainId, aggression, bluff, friendly, extraTiers) {
+  return customMultiSlice(hole, community, villainId, aggression, bluff, friendly, extraTiers, 1);
+}
 function estimateEquityVsRangePostflop(hole, community, maxTier, iters) {
   iters = iters || 150;
   maxTier = Math.min(6, Math.max(1, maxTier || 3));
@@ -3514,6 +3517,7 @@ if (typeof module !== 'undefined' && module.exports) {
     estimateEquityVsBettingRangeCustomMulti: estimateEquityVsBettingRangeCustomMulti,
     estimateEquityVsBettingRangeCustomOverMulti: estimateEquityVsBettingRangeCustomOverMulti,
     estimateEquityVsBettingRangeCustomSmallMulti: estimateEquityVsBettingRangeCustomSmallMulti,
+    estimateEquityVsBettingRangeCustomBigMulti: estimateEquityVsBettingRangeCustomBigMulti,
     customBetProb: customBetProb,
     estimateEquityVsBettingRangeMulti: estimateEquityVsBettingRangeMulti,
     estimateEquityVsBettingRangeBigMulti: estimateEquityVsBettingRangeBigMulti,
