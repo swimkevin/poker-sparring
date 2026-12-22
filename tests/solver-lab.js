@@ -224,7 +224,7 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
     var friendlyO = !!archO.friendly;
     var overEq = spot.board.length >= 5
       ? (['alice', 'amogh', 'donald', 'nathan'].indexOf(archO.id) !== -1
-        ? EQ.estimateEquityVsBettingRangeCustomOver(spot.hero, spot.board, archO.id)
+        ? EQ.estimateEquityVsBettingRangeCustomOver(spot.hero, spot.board, archO.id, aggrO, bluffO, friendlyO)
         : EQ.estimateEquityVsBettingRangeOver(spot.hero, spot.board, aggrO, bluffO, friendlyO, archO.neverRaise ? (archO.bluffThrough || 0) : undefined))
       : (['alice', 'amogh', 'donald', 'nathan'].indexOf(archO.id) !== -1
         ? EQ.estimateEquityVsBettingRangeCustomOverPostflop(spot.hero, spot.board, archO.id, aggrO, bluffO, friendlyO)
@@ -588,8 +588,8 @@ var SPOTS = [
       { t: 'action', street: 'river', player: 1, action: 'bet', bet: 600, pot: 1200 }] },
   { name: 'overpair-vs-alice-overbet-call', kind: 'facing', villain: 'alice',
     hero: [C(14, 0), C(14, 3)], board: Q725, street: 'turn',
-    potBefore: 400, bet: 600, heroStack: 2000, nLive: 2, expect: 'call', grossCheck: true,
-    expectWord: 'bets on the turn',
+    potBefore: 400, bet: 600, heroStack: 2000, nLive: 2, expect: 'call', grossOver: true,
+    expectWord: 'overbets',
     timeline: betTimeline('turn', 600, 400) },
   { name: 'river-2ndpair-vs-maniac-raise-fold', kind: 'facing', villain: 'maniac',
     hero: [C(7, 1), C(6, 2)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 1)],
@@ -743,8 +743,8 @@ var SPOTS = [
     timeline: betTimeline('river', 200, 400) },
   { name: 'toppair-vs-alice-overbet-call', kind: 'facing', villain: 'alice',
     hero: [C(13, 1), C(12, 1)], board: Q725, street: 'turn',
-    potBefore: 400, bet: 600, heroStack: 2000, nLive: 2, expect: 'call', grossCheck: true,
-    expectWord: 'bets on the turn',
+    potBefore: 400, bet: 600, heroStack: 2000, nLive: 2, expect: 'call', grossOver: true,
+    expectWord: 'overbets',
     timeline: betTimeline('turn', 600, 400) },
   { name: 'thirdpair-vs-maniac-river-call', kind: 'facing', villain: 'maniac',
     hero: [C(7, 0), C(6, 0)], board: [C(12, 2), C(7, 2), C(2, 0), C(5, 3), C(9, 1)],
@@ -2298,7 +2298,7 @@ var SPOTS = [
       { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'flop', player: 0, action: 'call' },
       { t: 'action', street: 'river', player: 1, action: 'bet', bet: 480, pot: 880 }
-    ], grossCheck: true, expectWord: 'bets on the river' },
+    ], grossOver: true, expectWord: 'overbets' },
   { name: 'toppair-river-bigbet-vs-lag-call', kind: 'facing', villain: 'lag',
     hero: [C(12, 1), C(14, 1)], board: Q7259,
     street: 'river', potBefore: 400, bet: 360, heroStack: 2000, nLive: 2, expect: 'call',
@@ -2354,7 +2354,7 @@ var SPOTS = [
       { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'flop', player: 0, action: 'call' },
       { t: 'action', street: 'river', player: 1, action: 'bet', bet: 560, pot: 960 }
-    ], grossCheck: true, expectWord: 'bets on the river' },
+    ], grossOver: true, expectWord: 'overbets' },
   { name: 'toppair-kicker-river-overbet-vs-amogh-call', kind: 'facing', villain: 'amogh',
     hero: [C(12, 1), C(13, 3)], board: Q7259,
     street: 'river', potBefore: 400, bet: 560, heroStack: 2000, nLive: 2, expect: 'call',
@@ -2362,7 +2362,7 @@ var SPOTS = [
       { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'flop', player: 0, action: 'call' },
       { t: 'action', street: 'river', player: 1, action: 'bet', bet: 560, pot: 960 }
-    ], grossCheck: true, expectWord: 'bets on the river' },
+    ], grossOver: true, expectWord: 'overbets' },
   { name: 'toppair-jack-river-overbet-vs-amogh-call', kind: 'facing', villain: 'amogh',
     hero: [C(12, 1), C(11, 3)], board: Q7259,
     street: 'river', potBefore: 400, bet: 560, heroStack: 2000, nLive: 2, expect: 'call',
@@ -2370,7 +2370,7 @@ var SPOTS = [
       { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'flop', player: 0, action: 'call' },
       { t: 'action', street: 'river', player: 1, action: 'bet', bet: 560, pot: 960 }
-    ], grossCheck: true, expectWord: 'bets on the river' },
+    ], grossOver: true, expectWord: 'overbets' },
   { name: 'thirdpair-river-bigbet-vs-amogh-call', kind: 'facing', villain: 'amogh',
     hero: [C(9, 0), C(4, 0)], board: Q7259,
     street: 'river', potBefore: 400, bet: 280, heroStack: 2000, nLive: 2, expect: 'call',
@@ -2386,7 +2386,7 @@ var SPOTS = [
       { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'flop', player: 0, action: 'call' },
       { t: 'action', street: 'river', player: 1, action: 'bet', bet: 560, pot: 960 }
-    ], grossCheck: true, expectWord: 'bets on the river' },
+    ], grossOver: true, expectWord: 'overbets' },
   { name: 'secondpair-river-bigbet-vs-amogh-call-wet', kind: 'facing', villain: 'amogh',
     hero: [C(11, 0), C(13, 3)], board: [C(12, 1), C(11, 1), C(7, 0), C(5, 2), C(9, 3)],
     street: 'river', potBefore: 400, bet: 400, heroStack: 2000, nLive: 2, expect: 'call',
@@ -3159,7 +3159,15 @@ var SPOTS = [
   { name: 'turn-secondpair-vs-donald-overpot-multi-fold', kind: 'facing', villain: 'donald',
     hero: [C(8, 0), C(7, 0)], board: [C(12, 2), C(7, 2), C(2, 2), C(5, 3)],
     street: 'turn', potBefore: 400, bet: 600, heroStack: 2000, nLive: 3, expect: 'fold',
-    timeline: betTimeline('turn', 600, 400), grossOverMulti: true, expectWord: 'overbets' }
+    timeline: betTimeline('turn', 600, 400), grossOverMulti: true, expectWord: 'overbets' },
+  { name: 'river-twopair-vs-alice-overpot-call', kind: 'facing', villain: 'alice',
+    hero: [C(12, 1), C(14, 3)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 600, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: betTimeline('river', 600, 400), grossOver: true, expectWord: 'overbets' },
+  { name: 'river-twopair-vs-amogh-overpot-call', kind: 'facing', villain: 'amogh',
+    hero: [C(12, 1), C(14, 3)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 600, heroStack: 2000, nLive: 2, expect: 'call',
+    timeline: betTimeline('river', 600, 400), grossOver: true, expectWord: 'overbets' }
 ];
 
 setTimeout(function () {

@@ -1866,8 +1866,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('499 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (499; was 497 at v1.8.409, moved by the two Donald over-multiway spots in v1.8.410 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('501 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (501; was 499 at v1.8.410, moved by the Alice/Amogh overbet spots in v1.8.411 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2295,7 +2295,7 @@ console.log('\n170. v1.8.399: Donald river bet over the pot is only his stronges
   var eqSrc399 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
   var appSrc399 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
   var labSrc399 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
-  ok(eqSrc399.indexOf('function estimateEquityVsBettingRangeCustomOver(hole, community, villainId)') !== -1 &&
+  ok(eqSrc399.indexOf('function estimateEquityVsBettingRangeCustomOver(hole, community, villainId, aggression, bluff, friendly)') !== -1 &&
      (appSrc399.match(/estimateEquityVsBettingRangeCustomOver\(hero\.hole/g) || []).length === 2 &&
      labSrc399.indexOf("name: 'river-twopair-vs-donald-overpot-fold'") !== -1 &&
      labSrc399.indexOf("name: 'river-twopair-vs-donald-bigbet-call'") !== -1,
@@ -2427,6 +2427,18 @@ console.log('\n181. v1.8.410: a custom overbet multiway is a stronger slice');
      (appSrc410.match(/estimateEquityVsBettingRangeCustomOverMulti\(hero\.hole/g) || []).length === 2 &&
      labSrc410.indexOf("name: 'turn-toppair-vs-donald-overpot-multi-fold'") !== -1,
     'custom multiway overbets price off the size split on every street (Donald river keeps the madeStrength > 0.74 pool): Donald wet-turn multiway second pair truth 21.1% vs lumped 33.0%, model 22.9% vs 32.5%; coach and leak tracker gate on ratio > 1.0 for every custom villain, lumped fallback when the slice is empty (v1.8.410)');
+}
+
+console.log('\n182. v1.8.411: Alice and Amogh overbets price off the over slice');
+{
+  var eqSrc411 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
+  var appSrc411 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  var labSrc411 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(eqSrc411.indexOf('function estimateEquityVsBettingRangeCustomOver(hole, community, villainId, aggression, bluff, friendly)') !== -1 &&
+     appSrc411.indexOf('var customOverL = tellL') !== -1 &&
+     labSrc411.indexOf("name: 'river-twopair-vs-alice-overpot-call'") !== -1 &&
+     labSrc411.indexOf("name: 'river-twopair-vs-amogh-overpot-call'") !== -1,
+    'Alice coin-flip overbets and Amogh all-overbet leads price off the size split with monster shoves removed: river two pair truth Alice 73.6% / Amogh 72.5% vs lumped 72.3% / 70.7%, model 73.4% / 72.9%; coach and leak tracker gate custom overbets on ratio > 1.0 (river) and size overbet (pre-river), lead shoves keep the monster pool (v1.8.411)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

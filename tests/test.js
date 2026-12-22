@@ -802,7 +802,7 @@ function hand(str) {
   overPin(hand('Js Ad'), qj75h, 0.38, 0.42, 'second pair vs Donald\'s overbet on the wet turn', 39.6);
   overPin(hand('7c Ad'), qj75h, 0.14, 0.18, 'weak pair vs Donald\'s overbet on the wet turn', 16.8);
   overPin(hand('Kc 3s'), qj75h, 0.02, 0.06, 'air vs Donald\'s overbet on the wet turn', 4.1);
-  ok(EQ.estimateEquityVsBettingRangeCustomOverPostflop(hand('Qd Ah'), qj7h, 'alice', don.ag, don.bl, don.fr) === null, 'the custom over estimator returns null for a non-Donald villain (Alice\'s sizing is a coin flip, so there is no over slice to price)');
+  ok(EQ.estimateEquityVsBettingRangeCustomOverPostflop(hand('Qd Ah'), qj7h, 'alice', 0.35, 0, true) != null, 'the custom over estimator prices Alice\'s coin-flip overbet slice since v1.8.411 (monster shoves removed, so the over pool is weaker than her lumped range)');
   ok(EQ.estimateEquityVsBettingRangeCustomOverPostflop(hand('Qd Ah'), hand('Qh Jh 7s 5d 9h'), 'donald', don.ag, don.bl, don.fr) === null, 'the custom over estimator returns null on the river — Donald\'s overbet branch requires a pre-river street, so no over pool exists there');
   var o1 = EQ.estimateEquityVsBettingRangeCustomOverPostflop(hand('Qd Ah'), qj7h, 'donald', don.ag, don.bl, don.fr);
   var o2 = EQ.estimateEquityVsBettingRangeCustomOverPostflop(hand('Qd Ah'), qj7h, 'donald', don.ag, don.bl, don.fr);

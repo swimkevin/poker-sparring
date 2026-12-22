@@ -2481,9 +2481,10 @@ function estimateEquityVsBettingRangeCustomBig(hole, community, villainId, aggre
   if (!wTot) return null;
   return wEq / wTot;
 }
-function estimateEquityVsBettingRangeCustomOver(hole, community, villainId) {
+function estimateEquityVsBettingRangeCustomOver(hole, community, villainId, aggression, bluff, friendly) {
   if (!hole || !community || community.length !== 5) return null;
-  if (villainId !== 'donald') return null;
+  if (villainId !== 'donald' && villainId !== 'alice' && villainId !== 'amogh') return null;
+  if (villainId !== 'donald' && (typeof aggression !== 'number' || typeof bluff !== 'number')) return null;
   var boardKnown = {};
   community.forEach(function (c) { boardKnown[_key(c)] = 1; });
   var heroKnown = {};
@@ -2502,10 +2503,26 @@ function estimateEquityVsBettingRangeCustomOver(hole, community, villainId) {
   var wTot = 0, wEq = 0;
   for (var a = 0; a < pool.length; a++) {
     if (heroKnown[keys[a][0]] || heroKnown[keys[a][1]]) continue;
-    if (mss[a] <= 0.74) continue;
-    wTot += 1;
-    if (myScore > scores[a]) wEq += 1;
-    else if (myScore === scores[a]) wEq += 0.5;
+    var p = 1;
+    if (villainId === 'donald') {
+      if (mss[a] <= 0.74) continue;
+    } else {
+      var tot = 0, sc = 0;
+      for (var b = 0; b < pool.length; b++) {
+        if (b === a) continue;
+        if (keys[b][0] === keys[a][0] || keys[b][0] === keys[a][1] ||
+            keys[b][1] === keys[a][0] || keys[b][1] === keys[a][1]) continue;
+        tot++;
+        if (scores[a] > scores[b]) sc += 1;
+        else if (scores[a] === scores[b]) sc += 0.5;
+      }
+      var eq1 = tot ? sc / tot : 0;
+      p = customSizeSplit(villainId, pool[a], mss[a], eq1, community, aggression, bluff, friendly, true, false)[2];
+      if (p <= 0) continue;
+    }
+    wTot += p;
+    if (myScore > scores[a]) wEq += p;
+    else if (myScore === scores[a]) wEq += p * 0.5;
   }
   if (!wTot) return null;
   return wEq / wTot;
@@ -2738,7 +2755,6 @@ function estimateEquityVsBettingRangeCustomBigPostflop(hole, community, villainI
 function estimateEquityVsBettingRangeCustomOverPostflop(hole, community, villainId, aggression, bluff, friendly) {
   if (!hole || !community || (community.length !== 3 && community.length !== 4)) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
-  if (villainId !== 'donald') return null;
   var boardNeed = 5 - community.length;
   var seed = 987654321;
   hole.concat(community).forEach(function (c) { seed = (seed * 31 + c.r * 7 + c.s) % 2147483647; });
@@ -2777,7 +2793,7 @@ function estimateEquityVsBettingRangeCustomOverPostflop(hole, community, villain
         else if (hs === os) wins += 0.5;
       }
       var eq1 = wins / 100;
-      pBet.push(donaldSizeSplit(h, ms, eq1, community, aggression, bluff, friendly, false)[2]);
+      pBet.push(customSizeSplit(villainId, h, ms, eq1, community, aggression, bluff, friendly, false, false)[2]);
     }
   }
   var deck = [];

@@ -2003,6 +2003,14 @@ setTimeout(function () {
         [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 600, pot: 1000 }], 'call', null, null, null, null, 3);
       ok(!leakToppairOverMultiDonald,
         'top pair calling Donald\'s wet-board overbet multiway is NOT a bad chase (custom over-multi eq ~46% vs a 38% need, v1.8.410)');
+      var leakSecondOverAlice = postflopLeak([{ r: 8, s: 0 }, { r: 7, s: 0 }], 'alice', Q7259, 'river', 400, 600, 600,
+        [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 600, pot: 1000 }], 'call');
+      ok(leakSecondOverAlice && leakSecondOverAlice.type === 'bad-chase',
+        'second pair calling Alice\'s river overbet flags bad-chase (custom over eq ~0% vs a 38% need, v1.8.411)');
+      var leakTwopairOverAmogh = postflopLeak([{ r: 12, s: 1 }, { r: 14, s: 3 }], 'amogh', [{ r: 12, s: 0 }, { r: 7, s: 1 }, { r: 7, s: 0 }, { r: 5, s: 3 }, { r: 9, s: 1 }], 'river', 400, 600, 600,
+        [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 600, pot: 1000 }], 'call');
+      ok(!leakTwopairOverAmogh,
+        'two pair calling Amogh\'s river overbet is NOT a bad chase (custom over eq ~73% vs a 38% need; the lumped price read ~71% because his monster shoves polluted the pool, v1.8.411)');
       // Every one-pair hand is priced vs the betting range off the river
       // (v1.8.275): the tier range understated top pair vs the Rock by
       // 11-14 points (53% quoted vs 67% true on the flop) and overstated
