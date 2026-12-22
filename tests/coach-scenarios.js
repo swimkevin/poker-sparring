@@ -1866,8 +1866,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('493 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (493; was 491 at v1.8.404, moved by the two Donald river over-pot multiway spots in v1.8.406 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('495 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (495; was 493 at v1.8.406, moved by the two Donald small-multiway spots in v1.8.408 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2026,8 +2026,8 @@ console.log('\n148. v1.8.373: the small slice, multiway');
     'the unit pins tie the small-slice multiway estimator to the probe truths (LAG top pair 59.1%/67.2% on the test board, Rock top pair 19.6%/21.8%), plus determinism, the null guard, and the size-inversion ordering (LAG small slice far above his all-bet price, Rock small slice equal to his all-bet price) — the pins use Qh Ah, the hand the truth was measured on: the first run pinned Qd Ah and read 62.0%/25.5%, a suit-sensitive acceptance-stream gap (v1.8.373)');
   ok(/gross-check coverage to 304 of 393 spots/.test(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8')),
     'the changelog records the new gross-check coverage (v1.8.373)');
-  ok((fs.readFileSync(__dirname + '/../js/app.js', 'utf8').match(/SmallMulti/g) || []).length === 2,
-    'the leak tracker mirrors the small-multi slice since v1.8.407: the v1.8.373 dead-mirror measurement only considered the weak-fold flag, but the bad-chase flag prices multiway calls off the same multiway eq, so SmallMulti appears twice in app.js (coach wiring + leak mirror)');
+  ok((fs.readFileSync(__dirname + '/../js/app.js', 'utf8').match(/SmallMulti/g) || []).length === 4,
+    'the leak tracker mirrors the small-multi slice since v1.8.407: the v1.8.373 dead-mirror measurement only considered the weak-fold flag, but the bad-chase flag prices multiway calls off the same multiway eq, so SmallMulti appears four times in app.js (generic coach + leak, custom coach + leak since v1.8.408)');
   ok(fs.readFileSync(__dirname + '/../tests/coach-advice.test.js', 'utf8').indexOf("bigRiverBet, 3, 0, 0, 0") !== -1 &&
      fs.readFileSync(__dirname + '/../tests/coach-advice.test.js', 'utf8').indexOf("smallRiverBet, 3, 0, 0, 0") !== -1,
     'the behind cells in coach-advice.test.js pass callerBet 0, not the bet amount: passing the bet put a phantom 200 from S in the pot (need 18% instead of 22%), which flipped the Rock small-behind fold to a call — the v1.8.372 big-behind cells had the same phantom bet, harmless there because 84%/54% clear either need (v1.8.373)');
@@ -2393,6 +2393,18 @@ console.log('\n178. v1.8.407: leak multiway price mirrors the big/small slices')
      (appSrc407.match(/estimateEquityVsBettingRangeBigMulti\(hero\.hole/g) || []).length === 2 &&
      adviceSrc407.indexOf('leakWeakSmallMultiLag') !== -1,
     'the leak tracker multiway price routes by bet size like the coach: generic lead bets read the small-multi slice under 0.7 pot and the big-multi slice at 0.7-1.0 pot, lumped only as fallback — weak pair vs the LAG small turn bet multiway reads ~13% against a 27% need and flags, where the lumped ~20% stayed silent (v1.8.407)');
+}
+
+console.log('\n179. v1.8.408: a custom small bet multiway is a stronger slice');
+{
+  var eqSrc408 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
+  var appSrc408 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  var labSrc408 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(eqSrc408.indexOf('function customSizeSplit(villainId, holding, ms, eq1, community, aggression, bluff, friendly, isRiver, isMulti)') !== -1 &&
+     eqSrc408.indexOf('function estimateEquityVsBettingRangeCustomSmallMulti(hole, community, villainId, aggression, bluff, friendly, extraTiers)') !== -1 &&
+     (appSrc408.match(/estimateEquityVsBettingRangeCustomSmallMulti\(hero\.hole/g) || []).length === 2 &&
+     labSrc408.indexOf("name: 'river-secondpair-vs-donald-small-multi-fold'") !== -1,
+    'custom multiway small bets price off the size split (Donald generic-small, Alice coin-flip small, Nathan river monster small, Amogh never small so null): Donald river multiway second pair truth 1.0% vs lumped 9.6%, model 0.8% vs 10.3%; coach and leak tracker gate on ratio < 0.7 with lumped fallback (v1.8.408)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

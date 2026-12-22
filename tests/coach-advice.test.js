@@ -697,11 +697,11 @@ setTimeout(function () {
     var nonnutDonaldTurn = postflopVerdict([{ r: 9, s: 2 }, { r: 8, s: 2 }], 'donald', 'turn', 200, 500,
       flushTurn, 2000, 2000, multiwayTurnBet, 3, 0, 0, 0);
     ok(nonnutDonaldTurn.advice === 'call', 'non-nut flush draw now calls Donald\'s multiway 0.4x turn bet — the all-bet price reads 33% vs a 22% need (raw custom-multi 28%, truth 26.8%; v1.8.396 removes the stubborn credit bonus, quote 37% to 33%, still a call; v1.8.375 folded it at 23% on the 5-point discount plus a 14-point tight non-nut debit, a deliberate-margin fold; v1.8.380 re-decides it to a call: the multiway forward sim (hidden_files/380-multiway-probe.js, hidden_files/380-multiway2.log) measures the draw realizing 31-38% multiway against Donald plus a station caller, immediate multiway eq 28.3%, so the debit is dropped from the multiway price and the quote rises to the realized value) (got ' + nonnutDonaldTurn.advice + ')');
-    ok(stripAdvice(nonnutDonaldTurn.html).indexOf('You win about 33%') !== -1, 'non-nut draw Donald multiway turn call quotes the 33% price (v1.8.396 stubborn bonus removed) (got: ' + stripAdvice(nonnutDonaldTurn.html) + ')');
+    ok(stripAdvice(nonnutDonaldTurn.html).indexOf('You win about 32%') !== -1, 'non-nut draw Donald multiway turn call quotes the 32% small-multi price (small truth 26.9%, model 27.2% plus draw credit; the lumped quote was 33%, v1.8.408) (got: ' + stripAdvice(nonnutDonaldTurn.html) + ')');
     var nutDonaldTurn = postflopVerdict([{ r: 14, s: 2 }, { r: 13, s: 2 }], 'donald', 'turn', 200, 500,
       flushTurn, 2000, 2000, multiwayTurnBet, 3, 0, 0, 0);
     ok(nutDonaldTurn.advice === 'call', 'nut flush draw still calls Donald\'s multiway 0.4x turn bet — the all-bet price reads 38% vs a 22% need (raw custom-multi 33%; v1.8.396 stubborn bonus removed, quote 42% to 38%) (v1.8.375) (got ' + nutDonaldTurn.advice + ')');
-    ok(stripAdvice(nutDonaldTurn.html).indexOf('You win about 38%') !== -1, 'nut draw Donald multiway turn call quotes the 38% price (v1.8.396) (got: ' + stripAdvice(nutDonaldTurn.html) + ')');
+    ok(stripAdvice(nutDonaldTurn.html).indexOf('You win about 32%') !== -1, 'nut draw Donald multiway turn call quotes the 32% small-multi price (small truth 28.5%, model 27.1% plus draw credit; the lumped quote was 38% — his small bets are made flushes and sets the nut draw has fewer outs against, v1.8.408) (got: ' + stripAdvice(nutDonaldTurn.html) + ')');
     var nutLagOverbetTurn = postflopVerdict([{ r: 14, s: 2 }, { r: 13, s: 2 }], 'lag', 'turn', 700, 500,
       flushTurn, 2000, 2000, multiwayTurnOverbet, 3, 0, 0, 0);
     ok(nutLagOverbetTurn.advice === 'call', 'nut flush draw now calls the LAG\'s multiway 1.4x turn overbet — the over-multi price reads 45% vs a 37% need (raw over-multi 40%, truth 41.8%; the all-bet price read 38% and folded by the margin in v1.8.375, but the overbet pool is value hands the nut draw has 15 outs against, so its equity rises against the stronger slice) (v1.8.403) (got ' + nutLagOverbetTurn.advice + ')');
@@ -1978,6 +1978,14 @@ setTimeout(function () {
         [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 240, pot: 640 }], 'call', null, null, null, null, 3);
       ok(!leakToppairSmallMultiLag,
         'top pair calling the LAG\'s small turn bet multiway is NOT a bad chase (small-multi eq ~58% vs a 27% need, v1.8.407)');
+      var leakSecondSmallMultiDonald = postflopLeak([{ r: 8, s: 0 }, { r: 7, s: 0 }], 'donald', Q7259, 'river', 400, 200, 200,
+        [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 200, pot: 600 }], 'call', null, null, null, null, 3);
+      ok(leakSecondSmallMultiDonald && leakSecondSmallMultiDonald.type === 'bad-chase',
+        'second pair calling Donald\'s small river bet multiway flags bad-chase (custom small-multi eq ~1% vs a 25% need; the lumped custom-multi price read ~10% and stayed silent, v1.8.408)');
+      var leakToppairSmallMultiDonald = postflopLeak([{ r: 12, s: 1 }, { r: 11, s: 0 }], 'donald', Q7259, 'river', 400, 200, 200,
+        [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 200, pot: 600 }], 'call', null, null, null, null, 3);
+      ok(!leakToppairSmallMultiDonald,
+        'top pair calling Donald\'s small river bet multiway is NOT a bad chase (custom small-multi eq ~37% vs a 25% need, v1.8.408)');
       // Every one-pair hand is priced vs the betting range off the river
       // (v1.8.275): the tier range understated top pair vs the Rock by
       // 11-14 points (53% quoted vs 67% true on the flop) and overstated
@@ -2108,8 +2116,8 @@ setTimeout(function () {
         'overpair vs Amogh\'s turn bet multiway with a caller ahead quotes 46-54% (estimator 50%, real-bot multiway truth 50%; the v1.8.303 pin quoted 60% — that "truth" was the old HU-eq1 model\'s own output)');
       var secondMultiDonald = postflopVerdict([{ r: 7, s: 0 }, { r: 6, s: 1 }], 'donald', 'turn', 200, 400, Q725, 2000, 2000,
         [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 200, pot: 600 }], 3);
-      ok(secondMultiDonald.advice === 'fold' && quotedEq(secondMultiDonald) >= 22 && quotedEq(secondMultiDonald) <= 28,
-        'second pair vs Donald\'s turn bet multiway quotes 22-28% (estimator 26%, real-bot multiway truth 24.7%; the v1.8.303 pin quoted 32% — that "truth" was the pre-fix model\'s own output)');
+      ok(secondMultiDonald.advice === 'fold' && quotedEq(secondMultiDonald) >= 10 && quotedEq(secondMultiDonald) <= 16,
+        'second pair vs Donald\'s small turn bet multiway quotes 10-16% (small-multi estimator ~13%, real-bot small-bet truth 12.2%; the lumped quote was 22-28%, v1.8.408)');
       // The tracker mirrors the custom multiway price too (v1.8.303):
       // calling Alice's turn bet multiway with weak pair is a bad chase
       // (custom betting-range eq ~10% vs a 23% need), where the tier price

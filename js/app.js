@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.407';
+  var APP_VERSION = '1.8.408';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -1011,8 +1011,13 @@
             tellMC && tellMC.unit === 'pot' && tellMC.ratio > 1.0
             ? estimateEquityVsBettingRangeCustomOverMulti(hero.hole, table.community,
               V.archetype.id, vAggrMC, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiersL.slice(1))
+            : tellMC && tellMC.unit === 'pot' && tellMC.ratio < 0.7
+            ? estimateEquityVsBettingRangeCustomSmallMulti(hero.hole, table.community,
+              V.archetype.id, vAggrMC, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiersL.slice(1))
             : estimateEquityVsBettingRangeCustomMulti(hero.hole, table.community,
               V.archetype.id, vAggrMC, villainBluffy(V.archetype), tiersL.slice(1));
+          if (multiEqMC == null) multiEqMC = estimateEquityVsBettingRangeCustomMulti(hero.hole, table.community,
+            V.archetype.id, vAggrMC, villainBluffy(V.archetype), tiersL.slice(1));
           if (multiEqMC != null) eq = multiEqMC;
         }
       } else if (rangeTier) {
@@ -2931,6 +2936,8 @@
     var smallMultiEq = null;
     if (multiBetPriced && genericBettor && tell && tell.unit === 'pot' && tell.ratio < 0.7) {
       smallMultiEq = estimateEquityVsBettingRangeSmallMulti(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiers.slice(1), vGate);
+    } else if (multiBetPriced && customBettor && tell && tell.unit === 'pot' && tell.ratio < 0.7) {
+      smallMultiEq = estimateEquityVsBettingRangeCustomSmallMulti(hero.hole, table.community, V.archetype.id, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiers.slice(1));
     }
     if (smallMultiEq != null) smallMultiEq = Math.max(0, Math.min(1, smallMultiEq + multiDrawNet - drawRealizationDiscount(hc)));
     var smallMultiPriced = smallMultiEq != null;

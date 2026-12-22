@@ -2357,7 +2357,7 @@ function genericOverProb(ms, eq1, holding, community, aggression, bluff, friendl
   }
   return overProb(0.65);
 }
-function donaldSizeSplit(holding, ms, eq1, community, aggression, bluff, friendly, isRiver) {
+function donaldSizeSplit(holding, ms, eq1, community, aggression, bluff, friendly, isRiver, isMulti) {
   var dd = detectDraws(holding, community);
   var hasDrawD = dd.flushDraw || dd.oesd;
   var hasGutD = !hasDrawD && dd.gutshot;
@@ -2372,13 +2372,32 @@ function donaldSizeSplit(holding, ms, eq1, community, aggression, bluff, friendl
   else if (ms >= 0.55 && eq1 > betLineD) pGenD = 1;
   else if (semiD > 0) pGenD = semiD;
   else if (ms >= 0.4 && ms < 0.55 && eq1 > betLineD) pGenD = 0.45 + aggression * 0.25;
-  else if (ms < 0.55) pGenD = bluff * (0.22 + bluff * 0.25) * (isRiver ? 1 : 0.55);
+  else if (ms < 0.55) pGenD = bluff * (isMulti ? 0.10 : (0.22 + bluff * 0.25)) * (isRiver ? 1 : 0.55);
   var baseD = pDraw + (1 - pDraw) * pWet;
   var pBigGen = genericBigProb(ms, eq1, holding, community, aggression, bluff, friendly, isRiver);
   var pOverGen = genericOverProb(ms, eq1, holding, community, aggression, bluff, friendly, isRiver);
   return [(1 - baseD) * pGenD * (1 - pBigGen),
     pDraw + (1 - baseD) * pGenD * (pBigGen - pOverGen),
     (1 - pDraw) * pWet + (1 - baseD) * pGenD * pOverGen];
+}
+function customSizeSplit(villainId, holding, ms, eq1, community, aggression, bluff, friendly, isRiver, isMulti) {
+  if (villainId === 'donald')
+    return donaldSizeSplit(holding, ms, eq1, community, aggression, bluff, friendly, isRiver, isMulti);
+  if (villainId === 'alice') {
+    var pA = customBetProb(villainId, holding, ms, eq1, community, aggression, bluff, isRiver, isMulti);
+    var keepA = ms > 0.78 ? 0.7 : 1;
+    return [pA * keepA * 0.5, 0, pA * keepA * 0.5];
+  }
+  if (villainId === 'amogh') {
+    var pM = customBetProb(villainId, holding, ms, eq1, community, aggression, bluff, isRiver, isMulti);
+    var keepM = ms > 0.78 ? 0.55 : 1;
+    return [0, 0, pM * keepM];
+  }
+  if (villainId === 'nathan') {
+    if (!isRiver) return [0, 0, 0];
+    return ms > 0.78 ? [0.585, 0, 0] : [0, 0, 0];
+  }
+  return [0, 0, 0];
 }
 function estimateEquityVsBettingRangeCustomSmall(hole, community, villainId, aggression, bluff, friendly) {
   if (!hole || !community || community.length !== 5) return null;
@@ -2789,7 +2808,7 @@ function estimateEquityVsBettingRangeCustomOverPostflop(hole, community, villain
   if (!wTot) return null;
   return wEq / wTot;
 }
-function estimateEquityVsBettingRangeCustomMulti(hole, community, villainId, aggression, bluff, extraTiers) {
+function customMultiSlice(hole, community, villainId, aggression, bluff, friendly, extraTiers, sliceIdx) {
   if (!hole || !community || (community.length !== 3 && community.length !== 4 && community.length !== 5)) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
   var boardNeed = 5 - community.length;
@@ -2839,7 +2858,7 @@ function estimateEquityVsBettingRangeCustomMulti(hole, community, villainId, agg
         if (win) wins += tie ? 0.5 : 1;
       }
       var eq1 = wins / 100;
-      pBet.push(customBetProb(villainId, h, ms, eq1, community, aggression, bluff, community.length === 5, nOpp > 1));
+      pBet.push(sliceIdx == null ? customBetProb(villainId, h, ms, eq1, community, aggression, bluff, community.length === 5, nOpp > 1) : customSizeSplit(villainId, h, ms, eq1, community, aggression, bluff, friendly, community.length === 5, nOpp > 1)[sliceIdx]);
     }
   }
   var extraPools = (extraTiers || []).map(function (tier) {
@@ -2909,6 +2928,12 @@ function estimateEquityVsBettingRangeCustomMulti(hole, community, villainId, agg
   }
   if (!wTot) return null;
   return wEq / wTot;
+}
+function estimateEquityVsBettingRangeCustomMulti(hole, community, villainId, aggression, bluff, extraTiers) {
+  return customMultiSlice(hole, community, villainId, aggression, bluff, false, extraTiers, null);
+}
+function estimateEquityVsBettingRangeCustomSmallMulti(hole, community, villainId, aggression, bluff, friendly, extraTiers) {
+  return customMultiSlice(hole, community, villainId, aggression, bluff, friendly, extraTiers, 0);
 }
 function estimateEquityVsRangePostflop(hole, community, maxTier, iters) {
   iters = iters || 150;
@@ -3488,6 +3513,7 @@ if (typeof module !== 'undefined' && module.exports) {
     customShoveBetProb: customShoveBetProb,
     estimateEquityVsBettingRangeCustomMulti: estimateEquityVsBettingRangeCustomMulti,
     estimateEquityVsBettingRangeCustomOverMulti: estimateEquityVsBettingRangeCustomOverMulti,
+    estimateEquityVsBettingRangeCustomSmallMulti: estimateEquityVsBettingRangeCustomSmallMulti,
     customBetProb: customBetProb,
     estimateEquityVsBettingRangeMulti: estimateEquityVsBettingRangeMulti,
     estimateEquityVsBettingRangeBigMulti: estimateEquityVsBettingRangeBigMulti,
