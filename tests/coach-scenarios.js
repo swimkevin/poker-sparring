@@ -2003,8 +2003,8 @@ console.log('\n147. v1.8.372: the big slice, multiway');
     'the unit pins tie the big-slice multiway estimator to the probe truths (Rock top pair 76.7%/88.2% on the test board, LAG top pair 22.3%/25.6%), plus determinism, the null guard, and the size-inversion ordering (Rock big slice far above his all-bet price, LAG big slice below his) — the first validation run passed friendly=false for the friendly LAG and understated his slice by 13 points, a probe-fidelity catch (v1.8.372)');
   ok(/gross-check coverage to 292 of 381 spots/.test(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8')),
     'the changelog records the new gross-check coverage (v1.8.372)');
-  ok((fs.readFileSync(__dirname + '/../js/app.js', 'utf8').match(/BigMulti/g) || []).length === 1,
-    'the leak tracker deliberately does NOT mirror the big-multi slice: the weak-fold flag requires toCall < 35% of potTotal and a big bet is always >= 70% of it, so the flag can never fire vs a big bet, and the pending-advice guard returns null whenever the hero follows the coach — the mirror was measured dead, like the over slice in v1.8.370, so BigMulti appears exactly once in app.js (the coach wiring) (v1.8.372)');
+  ok((fs.readFileSync(__dirname + '/../js/app.js', 'utf8').match(/BigMulti/g) || []).length === 2,
+    'the leak tracker mirrors the big-multi slice since v1.8.407: the v1.8.372 dead-mirror measurement only considered the weak-fold flag, but the bad-chase flag prices multiway calls off the same multiway eq, so BigMulti appears twice in app.js (coach wiring + leak mirror)');
 }
 
 console.log('\n148. v1.8.373: the small slice, multiway');
@@ -2026,8 +2026,8 @@ console.log('\n148. v1.8.373: the small slice, multiway');
     'the unit pins tie the small-slice multiway estimator to the probe truths (LAG top pair 59.1%/67.2% on the test board, Rock top pair 19.6%/21.8%), plus determinism, the null guard, and the size-inversion ordering (LAG small slice far above his all-bet price, Rock small slice equal to his all-bet price) — the pins use Qh Ah, the hand the truth was measured on: the first run pinned Qd Ah and read 62.0%/25.5%, a suit-sensitive acceptance-stream gap (v1.8.373)');
   ok(/gross-check coverage to 304 of 393 spots/.test(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8')),
     'the changelog records the new gross-check coverage (v1.8.373)');
-  ok((fs.readFileSync(__dirname + '/../js/app.js', 'utf8').match(/SmallMulti/g) || []).length === 1,
-    'the leak tracker deliberately does NOT mirror the small-multi slice: the weak-fold flag requires toCall < 35% of potTotal and the flag is priced off the small slice already (v1.8.360), so a correct fold to a small multiway bet is already priced right, and the pending-advice guard returns null whenever the hero follows the coach — the mirror was measured dead, like the big-multi slice in v1.8.372, so SmallMulti appears exactly once in app.js (the coach wiring) (v1.8.373)');
+  ok((fs.readFileSync(__dirname + '/../js/app.js', 'utf8').match(/SmallMulti/g) || []).length === 2,
+    'the leak tracker mirrors the small-multi slice since v1.8.407: the v1.8.373 dead-mirror measurement only considered the weak-fold flag, but the bad-chase flag prices multiway calls off the same multiway eq, so SmallMulti appears twice in app.js (coach wiring + leak mirror)');
   ok(fs.readFileSync(__dirname + '/../tests/coach-advice.test.js', 'utf8').indexOf("bigRiverBet, 3, 0, 0, 0") !== -1 &&
      fs.readFileSync(__dirname + '/../tests/coach-advice.test.js', 'utf8').indexOf("smallRiverBet, 3, 0, 0, 0") !== -1,
     'the behind cells in coach-advice.test.js pass callerBet 0, not the bet amount: passing the bet put a phantom 200 from S in the pot (need 18% instead of 22%), which flipped the Rock small-behind fold to a call — the v1.8.372 big-behind cells had the same phantom bet, harmless there because 84%/54% clear either need (v1.8.373)');
@@ -2383,6 +2383,16 @@ console.log('\n177. v1.8.406: Donald\'s river multiway overbet is the nuts');
      (appSrc406.match(/estimateEquityVsBettingRangeCustomOverMulti\(hero\.hole/g) || []).length === 2 &&
      labSrc406.indexOf("name: 'river-twopair-vs-donald-overpot-multi-fold'") !== -1,
     'Donald overbets the river multiway only with madeStrength above 0.74: two pair truth 0.0% and queens-full 95.7% against it, where the lumped custom-multi price read 41.1% / 99.5% and called two pair at a 34% need; the new estimator dilutes the over pool over the extra live players and reads 0.0% / 95.0%, wired into coach and leak tracker (v1.8.406)');
+}
+
+console.log('\n178. v1.8.407: leak multiway price mirrors the big/small slices');
+{
+  var appSrc407 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  var adviceSrc407 = fs.readFileSync(__dirname + '/../tests/coach-advice.test.js', 'utf8');
+  ok((appSrc407.match(/estimateEquityVsBettingRangeSmallMulti\(hero\.hole/g) || []).length === 2 &&
+     (appSrc407.match(/estimateEquityVsBettingRangeBigMulti\(hero\.hole/g) || []).length === 2 &&
+     adviceSrc407.indexOf('leakWeakSmallMultiLag') !== -1,
+    'the leak tracker multiway price routes by bet size like the coach: generic lead bets read the small-multi slice under 0.7 pot and the big-multi slice at 0.7-1.0 pot, lumped only as fallback — weak pair vs the LAG small turn bet multiway reads ~13% against a 27% need and flags, where the lumped ~20% stayed silent (v1.8.407)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

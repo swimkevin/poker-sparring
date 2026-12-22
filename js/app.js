@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.406';
+  var APP_VERSION = '1.8.407';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -993,8 +993,16 @@
           var multiEqM = tellM && tellM.unit === 'pot' && tellM.ratio > 1.0
             ? estimateEquityVsBettingRangeOverMulti(hero.hole, table.community,
               vAggrM, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiersL.slice(1), vGate)
+            : tellM && tellM.unit === 'pot' && tellM.ratio >= 0.7
+            ? estimateEquityVsBettingRangeBigMulti(hero.hole, table.community,
+              vAggrM, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiersL.slice(1), vGate)
+            : tellM && tellM.unit === 'pot' && tellM.ratio < 0.7
+            ? estimateEquityVsBettingRangeSmallMulti(hero.hole, table.community,
+              vAggrM, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiersL.slice(1), vGate)
             : estimateEquityVsBettingRangeMulti(hero.hole, table.community,
               vAggrM, villainBluffy(V.archetype), tiersL.slice(1), vGate);
+          if (multiEqM == null) multiEqM = estimateEquityVsBettingRangeMulti(hero.hole, table.community,
+            vAggrM, villainBluffy(V.archetype), tiersL.slice(1), vGate);
           if (multiEqM != null) eq = multiEqM;
         } else if (customM && !narrowedM) {
           var vAggrMC = (typeof V.archetype.aggression === 'number') ? V.archetype.aggression : 0.5;

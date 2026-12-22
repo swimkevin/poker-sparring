@@ -1970,6 +1970,14 @@ setTimeout(function () {
         [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 200, pot: 600 }], 'call');
       ok(!leakTwopairSmallLag,
         'two pair calling the LAG\'s small river bet is NOT a bad chase (small-slice eq ~80% vs a 25% need, v1.8.405)');
+      var leakWeakSmallMultiLag = postflopLeak([{ r: 5, s: 0 }, { r: 6, s: 0 }], 'lag', Q725, 'turn', 400, 240, 240,
+        [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 240, pot: 640 }], 'call', null, null, null, null, 3);
+      ok(leakWeakSmallMultiLag && leakWeakSmallMultiLag.type === 'bad-chase',
+        'weak pair calling the LAG\'s small turn bet multiway flags bad-chase (small-multi eq ~13% vs a 27% need; the lumped multi price read ~20% and stayed silent, v1.8.407)');
+      var leakToppairSmallMultiLag = postflopLeak([{ r: 12, s: 1 }, { r: 11, s: 0 }], 'lag', Q725, 'turn', 400, 240, 240,
+        [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 240, pot: 640 }], 'call', null, null, null, null, 3);
+      ok(!leakToppairSmallMultiLag,
+        'top pair calling the LAG\'s small turn bet multiway is NOT a bad chase (small-multi eq ~58% vs a 27% need, v1.8.407)');
       // Every one-pair hand is priced vs the betting range off the river
       // (v1.8.275): the tier range understated top pair vs the Rock by
       // 11-14 points (53% quoted vs 67% true on the flop) and overstated
