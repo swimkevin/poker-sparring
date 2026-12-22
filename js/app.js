@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.409';
+  var APP_VERSION = '1.8.410';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -1007,8 +1007,7 @@
         } else if (customM && !narrowedM) {
           var vAggrMC = (typeof V.archetype.aggression === 'number') ? V.archetype.aggression : 0.5;
           var tellMC = villainSizingTell(vIdxM);
-          var multiEqMC = V.archetype.id === 'donald' && table.street === 'river' &&
-            tellMC && tellMC.unit === 'pot' && tellMC.ratio > 1.0
+          var multiEqMC = tellMC && tellMC.unit === 'pot' && tellMC.ratio > 1.0
             ? estimateEquityVsBettingRangeCustomOverMulti(hero.hole, table.community,
               V.archetype.id, vAggrMC, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiersL.slice(1))
             : tellMC && tellMC.unit === 'pot' && tellMC.ratio >= 0.7 && tellMC.ratio <= 1.0
@@ -2949,8 +2948,7 @@
     var overMultiEq = null;
     if (multiBetPriced && genericBettor && tell && tell.unit === 'pot' && tell.ratio > 1.0) {
       overMultiEq = estimateEquityVsBettingRangeOverMulti(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiers.slice(1), vGate);
-    } else if (multiBetPriced && customBettor && V.archetype.id === 'donald' &&
-        table.street === 'river' && tell && tell.unit === 'pot' && tell.ratio > 1.0) {
+    } else if (multiBetPriced && customBettor && tell && tell.unit === 'pot' && tell.ratio > 1.0) {
       overMultiEq = estimateEquityVsBettingRangeCustomOverMulti(hero.hole, table.community, V.archetype.id, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiers.slice(1));
     }
     if (overMultiEq != null) overMultiEq = Math.max(0, Math.min(1, overMultiEq + multiDrawNet - drawRealizationDiscount(hc)));

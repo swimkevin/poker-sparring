@@ -1994,6 +1994,15 @@ setTimeout(function () {
         [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 320, pot: 720 }], 'call', null, null, null, null, 3);
       ok(!leakTwopairBigMultiDonald,
         'two pair calling Donald\'s big river bet multiway is NOT a bad chase (custom big-multi eq ~35% vs a 31% need, v1.8.409)');
+      var WET = [{ r: 12, s: 2 }, { r: 7, s: 2 }, { r: 2, s: 2 }, { r: 5, s: 3 }];
+      var leakSecondOverMultiDonald = postflopLeak([{ r: 8, s: 0 }, { r: 7, s: 0 }], 'donald', WET, 'turn', 400, 600, 600,
+        [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 600, pot: 1000 }], 'call', null, null, null, null, 3);
+      ok(leakSecondOverMultiDonald && leakSecondOverMultiDonald.type === 'bad-chase',
+        'second pair calling Donald\'s wet-board overbet multiway flags bad-chase (custom over-multi eq ~23% vs a 38% need; the lumped custom-multi price read ~33% and stayed silent, v1.8.410)');
+      var leakToppairOverMultiDonald = postflopLeak([{ r: 12, s: 1 }, { r: 14, s: 3 }], 'donald', WET, 'turn', 400, 600, 600,
+        [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 600, pot: 1000 }], 'call', null, null, null, null, 3);
+      ok(!leakToppairOverMultiDonald,
+        'top pair calling Donald\'s wet-board overbet multiway is NOT a bad chase (custom over-multi eq ~46% vs a 38% need, v1.8.410)');
       // Every one-pair hand is priced vs the betting range off the river
       // (v1.8.275): the tier range understated top pair vs the Rock by
       // 11-14 points (53% quoted vs 67% true on the flop) and overstated

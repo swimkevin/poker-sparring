@@ -292,8 +292,7 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
       ? w.ARCHETYPES.filter(function (a) { return a.id === spot.villain; })[0]
       : null;
     if (!archOM) return 'no over-multi-range model (no villain)';
-    if (['alice', 'amogh', 'nathan'].indexOf(archOM.id) !== -1)
-      return 'no over-multi-range model (custom villain)';
+
     var aggrOM = (typeof archOM.aggression === 'number') ? archOM.aggression : 0.5;
     var bluffOM = EQ.villainBluffy(archOM);
     var friendlyOM = !!archOM.friendly;
@@ -303,7 +302,7 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
     var callersAheadOM = countCallersAheadSpot(spot);
     for (var oOM = 0; oOM < (spot.nLive || 2) - 1; oOM++)
       tiersOM.push(oOM === 0 ? tierOM : (oOM <= callersAheadOM ? 3 : 0));
-    var overMultiEq = archOM.id === 'donald'
+    var overMultiEq = ['alice', 'amogh', 'donald', 'nathan'].indexOf(archOM.id) !== -1
       ? EQ.estimateEquityVsBettingRangeCustomOverMulti(spot.hero, spot.board, archOM.id, aggrOM, bluffOM, friendlyOM, tiersOM.slice(1))
       : EQ.estimateEquityVsBettingRangeOverMulti(spot.hero, spot.board, aggrOM, bluffOM, friendlyOM, tiersOM.slice(1), gateOM);
     if (overMultiEq == null) return 'over-multi-range model empty';
@@ -3152,7 +3151,15 @@ var SPOTS = [
   { name: 'river-twopair-vs-donald-big-multi-call', kind: 'facing', villain: 'donald',
     hero: [C(12, 1), C(14, 3)], board: [C(12, 2), C(7, 1), C(2, 0), C(5, 3), C(9, 1)],
     street: 'river', potBefore: 400, bet: 320, heroStack: 2000, nLive: 3, expect: 'call',
-    timeline: betTimeline('river', 320, 400), grossBigMulti: true, expectWord: 'big bets' }
+    timeline: betTimeline('river', 320, 400), grossBigMulti: true, expectWord: 'big bets' },
+  { name: 'turn-toppair-vs-donald-overpot-multi-fold', kind: 'facing', villain: 'donald',
+    hero: [C(12, 1), C(11, 0)], board: [C(12, 2), C(7, 2), C(2, 2), C(5, 3)],
+    street: 'turn', potBefore: 400, bet: 800, heroStack: 2000, nLive: 3, expect: 'fold',
+    timeline: betTimeline('turn', 800, 400), grossOverMulti: true, expectWord: 'overbets' },
+  { name: 'turn-secondpair-vs-donald-overpot-multi-fold', kind: 'facing', villain: 'donald',
+    hero: [C(8, 0), C(7, 0)], board: [C(12, 2), C(7, 2), C(2, 2), C(5, 3)],
+    street: 'turn', potBefore: 400, bet: 600, heroStack: 2000, nLive: 3, expect: 'fold',
+    timeline: betTimeline('turn', 600, 400), grossOverMulti: true, expectWord: 'overbets' }
 ];
 
 setTimeout(function () {
