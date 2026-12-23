@@ -2208,6 +2208,36 @@ function estimateEquityVsRaiseRangeCustomMulti(hole, community, villainId, aggre
       return customRaiseProbMulti(villainId, h, ms, eqN, community, aggression, bluff, margin, needV, shove);
     });
 }
+function raiseProbShoveShort(holding, ms, eq1, community, aggression, bluff, margin, needV, station, shoveRatio) {
+  var d = detectDraws(holding, community);
+  var foldMs = station ? 0.15 : 0.30;
+  var foldNeed = station ? 0.30 : 0.25;
+  if (ms < foldMs && !d.flushDraw && !d.oesd && needV >= foldNeed) return 0;
+  var pSpr = (0.35 + aggression * 0.45) * normCdf((eq1 - 0.70) / 0.043);
+  var valueGate = Math.max(needV + margin, 0.74);
+  var pValue = (ms > 0.55 ? aggression * 0.55 : aggression * 0.22) * normCdf((eq1 - valueGate) / 0.043);
+  var pBluff = 0;
+  if (ms > 0.22) {
+    var band = normCdf((eq1 - 0.25) / 0.043) - normCdf((eq1 - needV - margin) / 0.043);
+    if (band > 0) pBluff = bluff * 0.16 * band;
+  }
+  var valueClamp = shoveRatio <= 0.7 ? 1 : shoveRatio >= 1.2 ? 0 : (1.2 - shoveRatio) / 0.5;
+  var bluffClamp = shoveRatio <= 0.9 ? 1 : 0;
+  var pNormal = pValue * valueClamp + pBluff * bluffClamp;
+  return pSpr + (1 - pSpr) * pNormal;
+}
+function estimateEquityVsRaiseShoveShort(hole, community, aggression, bluff, stubborn, needV, station, stackFrac, friendly, shoveRatio) {
+  if (!hole || !community || (community.length !== 3 && community.length !== 4 && community.length !== 5)) return null;
+  if (typeof aggression !== 'number' || typeof bluff !== 'number' || typeof stubborn !== 'number' ||
+      typeof needV !== 'number' || typeof shoveRatio !== 'number' || !(shoveRatio > 0)) return null;
+  var margin = raiseMultiMargin(community, stubborn, stackFrac, friendly);
+  var seed = raiseMultiSeed(hole, community, aggression, bluff, stubborn, needV, [], null) +
+    Math.round(shoveRatio * 1000);
+  return raiseMultiCore(hole, community, [], seed,
+    function (h, ms, eq1) {
+      return raiseProbShoveShort(h, ms, eq1, community, aggression, bluff, margin, needV, station, shoveRatio);
+    });
+}
 function isWetBoard(community) {
   var suits = [0, 0, 0, 0];
   community.forEach(function (c) { suits[c.s]++; });
@@ -3702,6 +3732,7 @@ if (typeof module !== 'undefined' && module.exports) {
     estimateEquityVsRaiseRangeCustomPostflop: estimateEquityVsRaiseRangeCustomPostflop,
     estimateEquityVsRaiseRangeMulti: estimateEquityVsRaiseRangeMulti,
     estimateEquityVsRaiseRangeCustomMulti: estimateEquityVsRaiseRangeCustomMulti,
+    estimateEquityVsRaiseShoveShort: estimateEquityVsRaiseShoveShort,
     estimateEquityVsBettingRangeCustom: estimateEquityVsBettingRangeCustom,
     estimateEquityVsBettingRangeCustomPostflop: estimateEquityVsBettingRangeCustomPostflop,
     estimateEquityVsBettingRangeCustomSmall: estimateEquityVsBettingRangeCustomSmall,

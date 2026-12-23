@@ -214,6 +214,18 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
       problems.push('gross EV failure: shove-range seeded eq ' + (shoveEq * 100).toFixed(1) + '% vs need ' + Math.round(needF * 100) + '% on a fold');
     return 'seeded eq ' + (shoveEq * 100).toFixed(1) + '% (shove range)';
   }
+  if (spot.grossRaiseShoveShort) {
+    var archSS = BOTS.getArchetype(spot.villain);
+    var heroBetSS = spot.heroBet || 0;
+    var heroPotSS = (spot.potBefore || 0) + heroBetSS;
+    var needVSS = heroBetSS / (heroPotSS + heroBetSS);
+    var vTotalSS = (spot.villainStack === undefined ? spot.heroStack : spot.villainStack) + (spot.bet || 0);
+    var shoveEqSS = EQ.estimateEquityVsRaiseShoveShort(spot.hero, spot.board,
+      archSS.aggression, archSS.bluff, archSS.stubborn, needVSS, archSS.id === 'station',
+      vTotalSS > 0 ? heroBetSS / vTotalSS : 0, !!archSS.friendly,
+      (spot.bet || 0) / (heroPotSS + heroBetSS));
+    return shoveEqSS == null ? null : { eq: shoveEqSS, need: need };
+  }
   if (spot.grossRaiseMulti) {
     var archRM = spot.villain
       ? w.ARCHETYPES.filter(function (a) { return a.id === spot.villain; })[0]
@@ -3258,7 +3270,35 @@ var SPOTS = [
     grossRaiseMulti: true, expectWord: 'raises with on the river',
     timeline: [
       { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
-      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }] }
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }] },
+  { name: 'river-toppair-vs-maniac-shove-raise-short-call', kind: 'facing', villain: 'maniac',
+    hero: [C(12, 1), C(14, 3)], board: Q7259,
+    street: 'river', potBefore: 400, bet: 800, heroBet: 200, heroStack: 2000, villainStack: 0, nLive: 2, expect: 'call',
+    grossRaiseShoveShort: true, expectWord: 'raises with on the river',
+    timeline: [
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 800, pot: 1400 }] },
+  { name: 'river-toppairqj-vs-maniac-shove-raise-short-call', kind: 'facing', villain: 'maniac',
+    hero: [C(12, 1), C(11, 0)], board: Q7259,
+    street: 'river', potBefore: 400, bet: 800, heroBet: 200, heroStack: 2000, villainStack: 0, nLive: 2, expect: 'call',
+    grossRaiseShoveShort: true, expectWord: 'raises with on the river',
+    timeline: [
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 800, pot: 1400 }] },
+  { name: 'river-secondpair-vs-maniac-shove-raise-short-fold', kind: 'facing', villain: 'maniac',
+    hero: [C(9, 3), C(3, 2)], board: Q7259,
+    street: 'river', potBefore: 400, bet: 800, heroBet: 200, heroStack: 2000, villainStack: 0, nLive: 2, expect: 'fold',
+    grossRaiseShoveShort: true, expectWord: 'raises with on the river',
+    timeline: [
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 800, pot: 1400 }] },
+  { name: 'turn-toppair-vs-lag-shove-raise-short-call', kind: 'facing', villain: 'lag',
+    hero: [C(12, 1), C(14, 3)], board: Q725,
+    street: 'turn', potBefore: 400, bet: 800, heroBet: 200, heroStack: 2000, villainStack: 0, nLive: 2, expect: 'call',
+    grossRaiseShoveShort: true, expectWord: 'raises with on the turn',
+    timeline: [
+      { t: 'action', street: 'turn', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'turn', player: 1, action: 'raise', bet: 800, pot: 1400 }] }
 ];
 
 setTimeout(function () {

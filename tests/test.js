@@ -775,6 +775,10 @@ function hand(str) {
   var rRohanSetMulti = EQ.estimateEquityVsRaiseRangeCustomMulti(hand('Qs Qh'), q7259, 'rohan', 0.05, 0.68, 0.65, 0.25, false, [0], 0.1, false);
   ok(rRohanSetMulti > 0.42 && rRohanSetMulti < 0.60, 'a set vs Rohan river raise multiway ~52% (probe truth 46.7%, v1.8.413), got ' + rRohanSetMulti.toFixed(3));
   ok(EQ.estimateEquityVsRaiseRangeCustomMulti(hand('Qh Ah'), q7259, 'nathan', 0.05, 0.02, 0.9, 0.25, false, [0], 0.1, false) === null, 'the custom raise-multi estimator returns null for Nathan (he never raises)');
+  var rShoveShort = EQ.estimateEquityVsRaiseShoveShort(hand('Qh Ah'), q7259, 0.95, 0.55, 0.35, 0.25, false, 0.25, false, 1.0);
+  ok(rShoveShort > 0.50 && rShoveShort < 0.64, 'top pair vs Maniac short-SPR river shove-raise ~57% (probe truth 56.9%; the deep raise pool reads 32%, v1.8.414), got ' + rShoveShort.toFixed(3));
+  var rShoveShort93 = EQ.estimateEquityVsRaiseShoveShort(hand('9s 3d'), q7259, 0.95, 0.55, 0.35, 0.25, false, 0.25, false, 1.0);
+  ok(rShoveShort93 > 0.03 && rShoveShort93 < 0.12, 'second pair vs Maniac short-SPR river shove-raise ~7% (probe truth 6.1%, v1.8.414), got ' + rShoveShort93.toFixed(3));
 })();
 
 // ---------- Donald overbet slice (v1.8.370) ----------
