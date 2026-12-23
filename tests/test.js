@@ -765,6 +765,11 @@ function hand(str) {
   var rTopDry2 = EQ.estimateEquityVsRaiseRange(hand('Qh Ah'), q7259, man.ag, man.bl, man.st, 0.25, false);
   ok(rTopDry === rTopDry2, 'the raise-range estimator is deterministic per hand');
   ok(EQ.estimateEquityVsRaiseRange(null, q7259, man.ag, man.bl, man.st, 0.25, false) === null, 'the raise-range estimator returns null without a hero hand');
+  var rTopMulti = EQ.estimateEquityVsRaiseRangeMulti(hand('Qh Ah'), q7259, man.ag, man.bl, man.st, 0.25, false, [0], 0.1, false);
+  ok(rTopMulti > 0.08 && rTopMulti < 0.16, 'top pair vs the Maniac river raise with a third player live ~12% (probe truth 11.8% at 60 reps; the lead-bet multi price read ~45%, v1.8.412), got ' + rTopMulti.toFixed(3));
+  var rSetMulti = EQ.estimateEquityVsRaiseRangeMulti(hand('Qs Qh'), q7259, man.ag, man.bl, man.st, 0.25, false, [0], 0.1, false);
+  ok(rSetMulti > 0.75 && rSetMulti < 0.90, 'a set vs the Maniac river raise multiway ~83% (probe truth 83.0%, v1.8.412), got ' + rSetMulti.toFixed(3));
+  ok(EQ.estimateEquityVsRaiseRangeMulti(null, q7259, man.ag, man.bl, man.st, 0.25, false, [0], 0.1, false) === null, 'the raise-multi estimator returns null without a hero hand');
 })();
 
 // ---------- Donald overbet slice (v1.8.370) ----------

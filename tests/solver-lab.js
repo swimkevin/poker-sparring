@@ -214,6 +214,37 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
       problems.push('gross EV failure: shove-range seeded eq ' + (shoveEq * 100).toFixed(1) + '% vs need ' + Math.round(needF * 100) + '% on a fold');
     return 'seeded eq ' + (shoveEq * 100).toFixed(1) + '% (shove range)';
   }
+  if (spot.grossRaiseMulti) {
+    var archRM = spot.villain
+      ? w.ARCHETYPES.filter(function (a) { return a.id === spot.villain; })[0]
+      : null;
+    if (!archRM) return 'no raise-multi-range model (no villain)';
+    var aggrRM = (typeof archRM.aggression === 'number') ? archRM.aggression : 0.5;
+    var bluffRM = EQ.villainBluffy(archRM);
+    var stubbornRM = (typeof archRM.stubborn === 'number') ? archRM.stubborn : 0.5;
+    var heroBetRM = spot.heroBet || 0;
+    var heroPotRM = spot.potBefore + heroBetRM;
+    (spot.timeline || []).forEach(function (t) {
+      if (t.t === 'action' && t.street === spot.street && t.player === 0 &&
+          (t.action === 'bet' || t.action === 'raise') && t.pot) heroPotRM = t.pot;
+    });
+    var needVRM = heroBetRM / (heroPotRM + heroBetRM);
+    var vTotalRM = (spot.villainStack === undefined ? spot.heroStack : spot.villainStack) + (spot.bet || 0);
+    var tiersRM = [];
+    var callersAheadRM = countCallersAheadSpot(spot);
+    for (var oRM = 1; oRM < Math.min(3, (spot.nLive || 2) - 1); oRM++)
+      tiersRM.push(oRM <= callersAheadRM ? 3 : 0);
+    var raiseMultiEq = EQ.estimateEquityVsRaiseRangeMulti(spot.hero, spot.board, aggrRM, bluffRM,
+      stubbornRM, needVRM, archRM.id === 'station', tiersRM,
+      vTotalRM > 0 ? heroBetRM / vTotalRM : 0, !!archRM.friendly);
+    if (raiseMultiEq == null) return 'raise-multi-range model empty';
+    raiseMultiEq = Math.max(0, raiseMultiEq - EQ.drawRealizationDiscount(w.__coachTestHooks.handClass(spot.hero, spot.board)));
+    if (v.advice === 'call' && raiseMultiEq < needF - 0.10)
+      problems.push('gross EV failure: raise-multi-range seeded eq ' + (raiseMultiEq * 100).toFixed(1) + '% vs need ' + Math.round(needF * 100) + '% on a call');
+    if (v.advice === 'fold' && raiseMultiEq > needF + 0.10)
+      problems.push('gross EV failure: raise-multi-range seeded eq ' + (raiseMultiEq * 100).toFixed(1) + '% vs need ' + Math.round(needF * 100) + '% on a fold');
+    return 'seeded eq ' + (raiseMultiEq * 100).toFixed(1) + '% (raise-multi range)';
+  }
   if (spot.grossOver) {
     var archO = spot.villain
       ? w.ARCHETYPES.filter(function (a) { return a.id === spot.villain; })[0]
@@ -3167,7 +3198,35 @@ var SPOTS = [
   { name: 'river-twopair-vs-amogh-overpot-call', kind: 'facing', villain: 'amogh',
     hero: [C(12, 1), C(14, 3)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3), C(9, 1)],
     street: 'river', potBefore: 400, bet: 600, heroStack: 2000, nLive: 2, expect: 'call',
-    timeline: betTimeline('river', 600, 400), grossOver: true, expectWord: 'overbets' }
+    timeline: betTimeline('river', 600, 400), grossOver: true, expectWord: 'overbets' },
+  { name: 'river-toppair-vs-maniac-raise-multi-fold', kind: 'facing', villain: 'maniac',
+    hero: [C(12, 1), C(14, 3)], board: Q7259,
+    street: 'river', potBefore: 400, bet: 600, heroBet: 200, heroStack: 2000, nLive: 3, expect: 'fold',
+    grossRaiseMulti: true, expectWord: 'raises with on the river',
+    timeline: [
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }] },
+  { name: 'river-aces-vs-lag-raise-multi-fold', kind: 'facing', villain: 'lag',
+    hero: [C(14, 0), C(14, 3)], board: Q7259,
+    street: 'river', potBefore: 400, bet: 600, heroBet: 200, heroStack: 2000, nLive: 3, expect: 'fold',
+    grossRaiseMulti: true, expectWord: 'raises with on the river',
+    timeline: [
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }] },
+  { name: 'river-set-vs-maniac-raise-multi-call', kind: 'facing', villain: 'maniac',
+    hero: [C(12, 3), C(12, 1)], board: Q7259,
+    street: 'river', potBefore: 400, bet: 600, heroBet: 200, heroStack: 2000, nLive: 3, expect: 'call',
+    grossRaiseMulti: true,
+    timeline: [
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }] },
+  { name: 'turn-toppair-vs-lag-raise-multi-fold', kind: 'facing', villain: 'lag',
+    hero: [C(12, 1), C(14, 3)], board: Q725,
+    street: 'turn', potBefore: 400, bet: 600, heroBet: 200, heroStack: 2000, nLive: 3, expect: 'fold',
+    grossRaiseMulti: true, expectWord: 'raises with on the turn',
+    timeline: [
+      { t: 'action', street: 'turn', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'turn', player: 1, action: 'raise', bet: 600, pot: 1200 }] }
 ];
 
 setTimeout(function () {

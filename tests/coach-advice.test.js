@@ -2011,6 +2011,21 @@ setTimeout(function () {
         [{ t: 'action', street: 'river', player: 1, action: 'bet', bet: 600, pot: 1000 }], 'call');
       ok(!leakTwopairOverAmogh,
         'two pair calling Amogh\'s river overbet is NOT a bad chase (custom over eq ~73% vs a 38% need; the lumped price read ~71% because his monster shoves polluted the pool, v1.8.411)');
+      var raiseMultiTimeline = [
+        { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+        { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }];
+      var leakToppairRaiseMultiManiac = postflopLeak([{ r: 12, s: 1 }, { r: 14, s: 3 }], 'maniac', Q7259, 'river', 600, 600, 600,
+        raiseMultiTimeline, 'call', null, null, null, null, 3);
+      ok(leakToppairRaiseMultiManiac && leakToppairRaiseMultiManiac.type === 'bad-chase',
+        'top pair calling the Maniac river raise with a third player live flags bad-chase (raise-multi eq ~12% vs a 33% need; the lead-bet multi price read ~45% and stayed silent, v1.8.412)');
+      var leakSetRaiseMultiManiac = postflopLeak([{ r: 12, s: 3 }, { r: 12, s: 1 }], 'maniac', Q7259, 'river', 600, 600, 600,
+        raiseMultiTimeline, 'call', null, null, null, null, 3);
+      ok(!leakSetRaiseMultiManiac,
+        'a set calling the Maniac river raise multiway is NOT a bad chase (raise-multi eq ~83% vs a 33% need, v1.8.412)');
+      var verdictToppairRaiseMulti = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 3 }], 'maniac', 'river', 600, 400, Q7259, 2000, 2000, raiseMultiTimeline, 3, 0, 200);
+      ok(verdictToppairRaiseMulti.advice === 'fold' &&
+          stripAdvice(verdictToppairRaiseMulti.msg).indexOf('raises with on the river') !== -1,
+        'coach folds top pair to the Maniac river raise multiway quoting the raise-multi price (v1.8.412), got ' + verdictToppairRaiseMulti.advice + ': ' + stripAdvice(verdictToppairRaiseMulti.msg));
       // Every one-pair hand is priced vs the betting range off the river
       // (v1.8.275): the tier range understated top pair vs the Rock by
       // 11-14 points (53% quoted vs 67% true on the flop) and overstated
