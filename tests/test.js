@@ -779,6 +779,11 @@ function hand(str) {
   ok(rShoveShort > 0.50 && rShoveShort < 0.64, 'top pair vs Maniac short-SPR river shove-raise ~57% (probe truth 56.9%; the deep raise pool reads 32%, v1.8.414), got ' + rShoveShort.toFixed(3));
   var rShoveShort93 = EQ.estimateEquityVsRaiseShoveShort(hand('9s 3d'), q7259, 0.95, 0.55, 0.35, 0.25, false, 0.25, false, 1.0);
   ok(rShoveShort93 > 0.03 && rShoveShort93 < 0.12, 'second pair vs Maniac short-SPR river shove-raise ~7% (probe truth 6.1%, v1.8.414), got ' + rShoveShort93.toFixed(3));
+  var rShoveShortDonald = EQ.estimateEquityVsRaiseShoveShortCustom(hand('Qh Ah'), q7259, 'donald', 0.85, 0.15, 0.7, 0.25, 0.25, true, 1.0);
+  ok(rShoveShortDonald > 0.50 && rShoveShortDonald < 0.65, 'top pair vs Donald short-SPR river shove-raise ~58% (probe truth 56.3%, v1.8.415), got ' + rShoveShortDonald.toFixed(3));
+  var rShoveShortRohanSet = EQ.estimateEquityVsRaiseShoveShortCustom(hand('Qs Qh'), q7259, 'rohan', 0.05, 0.68, 0.65, 0.25, 0.25, false, 1.0);
+  ok(rShoveShortRohanSet > 0.44 && rShoveShortRohanSet < 0.62, 'a set vs Rohan short-SPR river shove-raise ~52% (probe truth 56.9%; gated value only, no bluff mass, v1.8.415), got ' + rShoveShortRohanSet.toFixed(3));
+  ok(EQ.estimateEquityVsRaiseShoveShortCustom(hand('Qh Ah'), q7259, 'nathan', 0.05, 0.02, 0.9, 0.25, 0.25, false, 1.0) === null, 'the custom shove-short estimator returns null for Nathan');
 })();
 
 // ---------- Donald overbet slice (v1.8.370) ----------

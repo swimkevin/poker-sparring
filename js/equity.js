@@ -2208,11 +2208,11 @@ function estimateEquityVsRaiseRangeCustomMulti(hole, community, villainId, aggre
       return customRaiseProbMulti(villainId, h, ms, eqN, community, aggression, bluff, margin, needV, shove);
     });
 }
-function raiseProbShoveShort(holding, ms, eq1, community, aggression, bluff, margin, needV, station, shoveRatio) {
+function raiseProbShoveShortParts(holding, ms, eq1, community, aggression, bluff, margin, needV, station, shoveRatio) {
   var d = detectDraws(holding, community);
   var foldMs = station ? 0.15 : 0.30;
   var foldNeed = station ? 0.30 : 0.25;
-  if (ms < foldMs && !d.flushDraw && !d.oesd && needV >= foldNeed) return 0;
+  if (ms < foldMs && !d.flushDraw && !d.oesd && needV >= foldNeed) return null;
   var pSpr = (0.35 + aggression * 0.45) * normCdf((eq1 - 0.70) / 0.043);
   var valueGate = Math.max(needV + margin, 0.74);
   var pValue = (ms > 0.55 ? aggression * 0.55 : aggression * 0.22) * normCdf((eq1 - valueGate) / 0.043);
@@ -2223,8 +2223,38 @@ function raiseProbShoveShort(holding, ms, eq1, community, aggression, bluff, mar
   }
   var valueClamp = shoveRatio <= 0.7 ? 1 : shoveRatio >= 1.2 ? 0 : (1.2 - shoveRatio) / 0.5;
   var bluffClamp = shoveRatio <= 0.9 ? 1 : 0;
-  var pNormal = pValue * valueClamp + pBluff * bluffClamp;
-  return pSpr + (1 - pSpr) * pNormal;
+  return { pSpr: pSpr, pValue: pValue * valueClamp, pBluff: pBluff * bluffClamp };
+}
+function raiseProbShoveShort(holding, ms, eq1, community, aggression, bluff, margin, needV, station, shoveRatio) {
+  var parts = raiseProbShoveShortParts(holding, ms, eq1, community, aggression, bluff, margin, needV, station, shoveRatio);
+  if (!parts) return 0;
+  return parts.pSpr + (1 - parts.pSpr) * (parts.pValue + parts.pBluff);
+}
+function customRaiseProbShoveShort(villainId, holding, ms, eq1, community, aggression, bluff, margin, needV, shoveRatio) {
+  if (villainId === 'nathan') return 0;
+  if (villainId === 'alice') return ms > 0.78 ? 0.40 : 0;
+  var parts = raiseProbShoveShortParts(holding, ms, eq1, community, aggression, bluff, margin, needV, false, shoveRatio);
+  if (!parts) return 0;
+  var pGen = parts.pSpr + (1 - parts.pSpr) * (parts.pValue + parts.pBluff);
+  if (villainId === 'rohan') {
+    if (ms <= 0.60) return 0;
+    return NEVER_RAISE_MONSTER_PASS * (parts.pSpr + (1 - parts.pSpr) * parts.pValue);
+  }
+  if (villainId === 'amogh') return ms > 0.78 ? 0.6 + 0.4 * pGen : pGen;
+  return pGen;
+}
+function estimateEquityVsRaiseShoveShortCustom(hole, community, villainId, aggression, bluff, stubborn, needV, stackFrac, friendly, shoveRatio) {
+  if (!hole || !community || (community.length !== 3 && community.length !== 4 && community.length !== 5)) return null;
+  if (typeof aggression !== 'number' || typeof bluff !== 'number' || typeof stubborn !== 'number' ||
+      typeof needV !== 'number' || typeof shoveRatio !== 'number' || !(shoveRatio > 0)) return null;
+  if (villainId === 'nathan') return null;
+  var margin = raiseMultiMargin(community, stubborn, stackFrac, friendly);
+  var seed = raiseMultiSeed(hole, community, aggression, bluff, stubborn, needV, [], villainId) +
+    Math.round(shoveRatio * 1000);
+  return raiseMultiCore(hole, community, [], seed,
+    function (h, ms, eq1) {
+      return customRaiseProbShoveShort(villainId, h, ms, eq1, community, aggression, bluff, margin, needV, shoveRatio);
+    });
 }
 function estimateEquityVsRaiseShoveShort(hole, community, aggression, bluff, stubborn, needV, station, stackFrac, friendly, shoveRatio) {
   if (!hole || !community || (community.length !== 3 && community.length !== 4 && community.length !== 5)) return null;
@@ -3733,6 +3763,7 @@ if (typeof module !== 'undefined' && module.exports) {
     estimateEquityVsRaiseRangeMulti: estimateEquityVsRaiseRangeMulti,
     estimateEquityVsRaiseRangeCustomMulti: estimateEquityVsRaiseRangeCustomMulti,
     estimateEquityVsRaiseShoveShort: estimateEquityVsRaiseShoveShort,
+    estimateEquityVsRaiseShoveShortCustom: estimateEquityVsRaiseShoveShortCustom,
     estimateEquityVsBettingRangeCustom: estimateEquityVsBettingRangeCustom,
     estimateEquityVsBettingRangeCustomPostflop: estimateEquityVsBettingRangeCustomPostflop,
     estimateEquityVsBettingRangeCustomSmall: estimateEquityVsBettingRangeCustomSmall,

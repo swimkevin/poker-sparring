@@ -1866,8 +1866,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('513 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (513; was 509 at v1.8.413, moved by the short-SPR shove-raise spots in v1.8.414 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('517 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (517; was 513 at v1.8.414, moved by the custom shove-short spots in v1.8.415 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2474,6 +2474,18 @@ console.log('\n185. v1.8.414: a short-SPR shove-raise prices off the shove pool'
      (appSrc414.match(/estimateEquityVsRaiseShoveShort\(hero\.hole/g) || []).length === 5 &&
      labSrc414.indexOf("name: 'river-toppair-vs-maniac-shove-raise-short-call'") !== -1,
     'a generic all-in raise at SPR < 2.5 prices off the shove pool (the SPR shove branch at eq > 0.70 plus normal value/bluff raises clamped to the stack), not the deep raise pool or lead bet: top pair truth Maniac 56.9% vs deep-raise 32.2%, model 57.0%; coach, bad-chase and weak-fold leak paths all route short generic shove-raises to it (v1.8.414)');
+}
+
+
+console.log('\n186. v1.8.415: a custom short-SPR shove-raise prices off its own pool');
+{
+  var eqSrc415 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
+  var appSrc415 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  var labSrc415 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(eqSrc415.indexOf('function estimateEquityVsRaiseShoveShortCustom(hole, community, villainId, aggression, bluff, stubborn, needV, stackFrac, friendly, shoveRatio)') !== -1 &&
+     (appSrc415.match(/estimateEquityVsRaiseShoveShortCustom\(hero\.hole/g) || []).length === 5 &&
+     labSrc415.indexOf("name: 'river-toppair-vs-amogh-shove-raise-short-call'") !== -1,
+    'custom and Rohan all-in raises at SPR < 2.5 price off their own shove pools (Alice monster-only, Amogh monster shove plus generic short pool, Donald generic short pool, Rohan gated SPR/value with no bluff mass): top pair truth Donald 56.3% / Amogh 57.0% / Rohan 0%, model 57.8% / 57.1% / 0%; coach and both leak paths route short custom shove-raises to it (v1.8.415)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
