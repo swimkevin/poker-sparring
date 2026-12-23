@@ -784,6 +784,10 @@ function hand(str) {
   var rShoveShortRohanSet = EQ.estimateEquityVsRaiseShoveShortCustom(hand('Qs Qh'), q7259, 'rohan', 0.05, 0.68, 0.65, 0.25, 0.25, false, 1.0);
   ok(rShoveShortRohanSet > 0.44 && rShoveShortRohanSet < 0.62, 'a set vs Rohan short-SPR river shove-raise ~52% (probe truth 56.9%; gated value only, no bluff mass, v1.8.415), got ' + rShoveShortRohanSet.toFixed(3));
   ok(EQ.estimateEquityVsRaiseShoveShortCustom(hand('Qh Ah'), q7259, 'nathan', 0.05, 0.02, 0.9, 0.25, 0.25, false, 1.0) === null, 'the custom shove-short estimator returns null for Nathan');
+  var rShoveShortMulti = EQ.estimateEquityVsRaiseShoveShortMulti(hand('Qh Ah'), q7259, 0.95, 0.55, 0.35, 0.25, false, [0], 0.25, false, 1.0);
+  ok(rShoveShortMulti > 0.15 && rShoveShortMulti < 0.27, 'top pair vs Maniac short-SPR river shove-raise multiway ~21% (probe truth 20.6%; lead-multi read ~45%, v1.8.416), got ' + rShoveShortMulti.toFixed(3));
+  var rShoveShortCustomMulti = EQ.estimateEquityVsRaiseShoveShortCustomMulti(hand('Qh Ah'), q7259, 'amogh', 1.0, 0.15, 0.7, 0.25, [0], 0.25, true, 1.0);
+  ok(rShoveShortCustomMulti > 0.16 && rShoveShortCustomMulti < 0.28, 'top pair vs Amogh short-SPR river shove-raise multiway ~22% (probe truth 20.7%, v1.8.416), got ' + rShoveShortCustomMulti.toFixed(3));
 })();
 
 // ---------- Donald overbet slice (v1.8.370) ----------

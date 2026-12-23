@@ -2268,6 +2268,44 @@ function estimateEquityVsRaiseShoveShort(hole, community, aggression, bluff, stu
       return raiseProbShoveShort(h, ms, eq1, community, aggression, bluff, margin, needV, station, shoveRatio);
     });
 }
+function estimateEquityVsRaiseShoveShortMulti(hole, community, aggression, bluff, stubborn, needV, station, extraTiers, stackFrac, friendly, shoveRatio) {
+  if (!hole || !community || (community.length !== 3 && community.length !== 4 && community.length !== 5)) return null;
+  if (typeof aggression !== 'number' || typeof bluff !== 'number' || typeof stubborn !== 'number' ||
+      typeof needV !== 'number' || typeof shoveRatio !== 'number' || !(shoveRatio > 0)) return null;
+  var margin = raiseMultiMargin(community, stubborn, stackFrac, friendly);
+  var seed = raiseMultiSeed(hole, community, aggression, bluff, stubborn, needV, extraTiers, null) +
+    Math.round(shoveRatio * 1000);
+  return raiseMultiCore(hole, community, extraTiers, seed,
+    function (h, ms, eqN) {
+      var m = margin + (ms < 0.45 && !station ? 0.08 : 0);
+      var parts = raiseProbShoveShortParts(h, ms, eqN, community, aggression, bluff, m, needV, station, shoveRatio);
+      if (!parts) return 0;
+      return parts.pSpr + (1 - parts.pSpr) * (parts.pValue + parts.pBluff);
+    });
+}
+function estimateEquityVsRaiseShoveShortCustomMulti(hole, community, villainId, aggression, bluff, stubborn, needV, extraTiers, stackFrac, friendly, shoveRatio) {
+  if (!hole || !community || (community.length !== 3 && community.length !== 4 && community.length !== 5)) return null;
+  if (typeof aggression !== 'number' || typeof bluff !== 'number' || typeof stubborn !== 'number' ||
+      typeof needV !== 'number' || typeof shoveRatio !== 'number' || !(shoveRatio > 0)) return null;
+  if (villainId === 'nathan') return null;
+  var margin = raiseMultiMargin(community, stubborn, stackFrac, friendly);
+  var seed = raiseMultiSeed(hole, community, aggression, bluff, stubborn, needV, extraTiers, villainId) +
+    Math.round(shoveRatio * 1000);
+  return raiseMultiCore(hole, community, extraTiers, seed,
+    function (h, ms, eqN) {
+      if (villainId === 'alice') return ms > 0.78 ? 0.40 : 0;
+      var m = margin + (ms < 0.45 ? 0.08 : 0);
+      var parts = raiseProbShoveShortParts(h, ms, eqN, community, aggression, bluff, m, needV, false, shoveRatio);
+      if (!parts) return 0;
+      var pGen = parts.pSpr + (1 - parts.pSpr) * (parts.pValue + parts.pBluff);
+      if (villainId === 'rohan') {
+        if (ms <= 0.60) return 0;
+        return NEVER_RAISE_MONSTER_PASS * (parts.pSpr + (1 - parts.pSpr) * parts.pValue);
+      }
+      if (villainId === 'amogh') return ms > 0.78 ? 0.6 + 0.4 * pGen : pGen;
+      return pGen;
+    });
+}
 function isWetBoard(community) {
   var suits = [0, 0, 0, 0];
   community.forEach(function (c) { suits[c.s]++; });
@@ -3764,6 +3802,8 @@ if (typeof module !== 'undefined' && module.exports) {
     estimateEquityVsRaiseRangeCustomMulti: estimateEquityVsRaiseRangeCustomMulti,
     estimateEquityVsRaiseShoveShort: estimateEquityVsRaiseShoveShort,
     estimateEquityVsRaiseShoveShortCustom: estimateEquityVsRaiseShoveShortCustom,
+    estimateEquityVsRaiseShoveShortMulti: estimateEquityVsRaiseShoveShortMulti,
+    estimateEquityVsRaiseShoveShortCustomMulti: estimateEquityVsRaiseShoveShortCustomMulti,
     estimateEquityVsBettingRangeCustom: estimateEquityVsBettingRangeCustom,
     estimateEquityVsBettingRangeCustomPostflop: estimateEquityVsBettingRangeCustomPostflop,
     estimateEquityVsBettingRangeCustomSmall: estimateEquityVsBettingRangeCustomSmall,

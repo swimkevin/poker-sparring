@@ -2045,6 +2045,10 @@ setTimeout(function () {
       ok(verdictToppairShoveShortAmogh.advice === 'call' &&
           stripAdvice(verdictToppairShoveShortAmogh.msg).indexOf('raises with on the river') !== -1,
         'coach calls top pair against Amogh short-SPR river shove-raise quoting the custom shove-short price ~57% (v1.8.415), got ' + verdictToppairShoveShortAmogh.advice + ': ' + stripAdvice(verdictToppairShoveShortAmogh.msg));
+      var verdictToppairShoveShortMulti = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 3 }], 'maniac', 'river', 800, 400, Q7259, 2000, 0, shoveShortTimeline, 3, 0, 200);
+      ok(verdictToppairShoveShortMulti.advice === 'fold' &&
+          stripAdvice(verdictToppairShoveShortMulti.msg).indexOf('raises with on the river') !== -1,
+        'coach folds top pair to Maniac short-SPR river shove-raise multiway quoting the shove-short-multi price ~21% (v1.8.416), got ' + verdictToppairShoveShortMulti.advice + ': ' + stripAdvice(verdictToppairShoveShortMulti.msg));
       // Every one-pair hand is priced vs the betting range off the river
       // (v1.8.275): the tier range understated top pair vs the Rock by
       // 11-14 points (53% quoted vs 67% true on the flop) and overstated

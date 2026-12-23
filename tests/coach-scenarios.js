@@ -1866,8 +1866,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('517 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (517; was 513 at v1.8.414, moved by the custom shove-short spots in v1.8.415 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('521 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (521; was 517 at v1.8.415, moved by the shove-short-multi spots in v1.8.416 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2486,6 +2486,19 @@ console.log('\n186. v1.8.415: a custom short-SPR shove-raise prices off its own 
      (appSrc415.match(/estimateEquityVsRaiseShoveShortCustom\(hero\.hole/g) || []).length === 5 &&
      labSrc415.indexOf("name: 'river-toppair-vs-amogh-shove-raise-short-call'") !== -1,
     'custom and Rohan all-in raises at SPR < 2.5 price off their own shove pools (Alice monster-only, Amogh monster shove plus generic short pool, Donald generic short pool, Rohan gated SPR/value with no bluff mass): top pair truth Donald 56.3% / Amogh 57.0% / Rohan 0%, model 57.8% / 57.1% / 0%; coach and both leak paths route short custom shove-raises to it (v1.8.415)');
+}
+
+
+console.log('\n187. v1.8.416: a multiway short-SPR shove-raise prices off the shove pool');
+{
+  var eqSrc416 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
+  var appSrc416 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  var labSrc416 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(eqSrc416.indexOf('function estimateEquityVsRaiseShoveShortMulti(hole, community, aggression, bluff, stubborn, needV, station, extraTiers, stackFrac, friendly, shoveRatio)') !== -1 &&
+     eqSrc416.indexOf('function estimateEquityVsRaiseShoveShortCustomMulti(hole, community, villainId, aggression, bluff, stubborn, needV, extraTiers, stackFrac, friendly, shoveRatio)') !== -1 &&
+     (appSrc416.match(/estimateEquityVsRaiseShoveShort(Multi|CustomMulti)\(hero\.hole/g) || []).length === 5 &&
+     labSrc416.indexOf("name: 'river-toppair-vs-maniac-shove-raise-short-multi-fold'") !== -1,
+    'a multiway all-in raise at SPR < 2.5 prices off the multiway shove pool (SPR branch on multiway equity plus clamped normal raises, beating everyone still in): top pair truth Maniac 20.6% / Amogh 20.7% vs lead-multi ~45%, model 21.0% / 21.8%; coach and leak tracker route short multiway shove-raises to it (v1.8.416)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

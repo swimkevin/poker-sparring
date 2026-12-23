@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.415';
+  var APP_VERSION = '1.8.416';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -1003,6 +1003,20 @@
               (typeof V.archetype.stubborn === 'number') ? V.archetype.stubborn : 0.5,
               raiseInfoM.needV, V.archetype.id === 'station', tiersL.slice(1),
               raiseInfoM.stackFrac, !!(V.archetype && V.archetype.friendly))
+            : raiseInfoM && !raiseInfoM.deep && V.stack === 0 && V.archetype.id === 'rohan'
+            ? estimateEquityVsRaiseShoveShortCustomMulti(hero.hole, table.community,
+              V.archetype.id, vAggrM, villainBluffy(V.archetype),
+              (typeof V.archetype.stubborn === 'number') ? V.archetype.stubborn : 0.5,
+              raiseInfoM.needV, tiersL.slice(1), raiseInfoM.stackFrac,
+              !!(V.archetype && V.archetype.friendly),
+              raiseInfoM.raiseTo / (raiseInfoM.heroPot + raiseInfoM.heroBet))
+            : raiseInfoM && !raiseInfoM.deep && V.stack === 0
+            ? estimateEquityVsRaiseShoveShortMulti(hero.hole, table.community,
+              vAggrM, villainBluffy(V.archetype),
+              (typeof V.archetype.stubborn === 'number') ? V.archetype.stubborn : 0.5,
+              raiseInfoM.needV, V.archetype.id === 'station', tiersL.slice(1),
+              raiseInfoM.stackFrac, !!(V.archetype && V.archetype.friendly),
+              raiseInfoM.raiseTo / (raiseInfoM.heroPot + raiseInfoM.heroBet))
             : tellM && tellM.unit === 'pot' && tellM.ratio > 1.0
             ? estimateEquityVsBettingRangeOverMulti(hero.hole, table.community,
               vAggrM, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiersL.slice(1), vGate)
@@ -1027,6 +1041,13 @@
               (typeof V.archetype.stubborn === 'number') ? V.archetype.stubborn : 0.5,
               raiseInfoMC.needV, V.stack === 0, tiersL.slice(1),
               raiseInfoMC.stackFrac, !!(V.archetype && V.archetype.friendly))
+            : raiseInfoMC && !raiseInfoMC.deep && V.stack === 0
+            ? estimateEquityVsRaiseShoveShortCustomMulti(hero.hole, table.community,
+              V.archetype.id, vAggrMC, villainBluffy(V.archetype),
+              (typeof V.archetype.stubborn === 'number') ? V.archetype.stubborn : 0.5,
+              raiseInfoMC.needV, tiersL.slice(1), raiseInfoMC.stackFrac,
+              !!(V.archetype && V.archetype.friendly),
+              raiseInfoMC.raiseTo / (raiseInfoMC.heroPot + raiseInfoMC.heroBet))
             : tellMC && tellMC.unit === 'pot' && tellMC.ratio > 1.0
             ? estimateEquityVsBettingRangeCustomOverMulti(hero.hole, table.community,
               V.archetype.id, vAggrMC, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiersL.slice(1))
@@ -2892,6 +2913,21 @@
             vAggrMR, villainBluffy(V.archetype), vStubbornMR,
             raiseInfoMulti.needV, V.archetype.id === 'station', tiers.slice(1),
             raiseInfoMulti.stackFrac, !!(V.archetype && V.archetype.friendly));
+        if (multiEq != null) multiRaisePriced = true;
+      } else if (raiseInfoMulti && !raiseInfoMulti.deep && V.stack === 0) {
+        var vAggrMS = (typeof V.archetype.aggression === 'number') ? V.archetype.aggression : 0.5;
+        var vStubbornMS = (typeof V.archetype.stubborn === 'number') ? V.archetype.stubborn : 0.5;
+        multiEq = (customBettor || V.archetype.id === 'rohan')
+          ? estimateEquityVsRaiseShoveShortCustomMulti(hero.hole, table.community,
+            V.archetype.id, vAggrMS, villainBluffy(V.archetype), vStubbornMS,
+            raiseInfoMulti.needV, tiers.slice(1), raiseInfoMulti.stackFrac,
+            !!(V.archetype && V.archetype.friendly),
+            raiseInfoMulti.raiseTo / (raiseInfoMulti.heroPot + raiseInfoMulti.heroBet))
+          : estimateEquityVsRaiseShoveShortMulti(hero.hole, table.community,
+            vAggrMS, villainBluffy(V.archetype), vStubbornMS,
+            raiseInfoMulti.needV, V.archetype.id === 'station', tiers.slice(1),
+            raiseInfoMulti.stackFrac, !!(V.archetype && V.archetype.friendly),
+            raiseInfoMulti.raiseTo / (raiseInfoMulti.heroPot + raiseInfoMulti.heroBet));
         if (multiEq != null) multiRaisePriced = true;
       }
       if (multiEq == null && !narrowedByCall && genericBettor) {

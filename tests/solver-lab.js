@@ -214,6 +214,25 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
       problems.push('gross EV failure: shove-range seeded eq ' + (shoveEq * 100).toFixed(1) + '% vs need ' + Math.round(needF * 100) + '% on a fold');
     return 'seeded eq ' + (shoveEq * 100).toFixed(1) + '% (shove range)';
   }
+  if (spot.grossRaiseShoveShortMulti) {
+    var archSSM = BOTS.getArchetype(spot.villain);
+    var heroBetSSM = spot.heroBet || 0;
+    var heroPotSSM = (spot.potBefore || 0) + heroBetSSM;
+    var needVSSM = heroBetSSM / (heroPotSSM + heroBetSSM);
+    var vTotalSSM = (spot.villainStack === undefined ? spot.heroStack : spot.villainStack) + (spot.bet || 0);
+    var tiersSSM = [];
+    for (var oSSM = 2; oSSM < (spot.nLive || 2); oSSM++) tiersSSM.push(0);
+    var shoveEqSSM = ['alice', 'amogh', 'donald', 'nathan', 'rohan'].indexOf(archSSM.id) !== -1
+      ? EQ.estimateEquityVsRaiseShoveShortCustomMulti(spot.hero, spot.board, archSSM.id,
+        archSSM.aggression, archSSM.bluff, archSSM.stubborn, needVSSM, tiersSSM,
+        vTotalSSM > 0 ? heroBetSSM / vTotalSSM : 0, !!archSSM.friendly,
+        (spot.bet || 0) / (heroPotSSM + heroBetSSM))
+      : EQ.estimateEquityVsRaiseShoveShortMulti(spot.hero, spot.board,
+        archSSM.aggression, archSSM.bluff, archSSM.stubborn, needVSSM, archSSM.id === 'station', tiersSSM,
+        vTotalSSM > 0 ? heroBetSSM / vTotalSSM : 0, !!archSSM.friendly,
+        (spot.bet || 0) / (heroPotSSM + heroBetSSM));
+    return shoveEqSSM == null ? null : { eq: shoveEqSSM, need: need };
+  }
   if (spot.grossRaiseShoveShort) {
     var archSS = BOTS.getArchetype(spot.villain);
     var heroBetSS = spot.heroBet || 0;
@@ -3329,6 +3348,34 @@ var SPOTS = [
     hero: [C(12, 1), C(14, 3)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3), C(9, 1)],
     street: 'river', potBefore: 400, bet: 800, heroBet: 200, heroStack: 2000, villainStack: 0, nLive: 2, expect: 'fold',
     grossRaiseShoveShort: true, expectWord: 'raises with on the river',
+    timeline: [
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 800, pot: 1400 }] },
+  { name: 'river-toppair-vs-maniac-shove-raise-short-multi-fold', kind: 'facing', villain: 'maniac',
+    hero: [C(12, 1), C(14, 3)], board: Q7259,
+    street: 'river', potBefore: 400, bet: 800, heroBet: 200, heroStack: 2000, villainStack: 0, nLive: 3, expect: 'fold',
+    grossRaiseShoveShortMulti: true, expectWord: 'raises with on the river',
+    timeline: [
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 800, pot: 1400 }] },
+  { name: 'river-set-vs-maniac-shove-raise-short-multi-call', kind: 'facing', villain: 'maniac',
+    hero: [C(12, 3), C(12, 1)], board: Q7259,
+    street: 'river', potBefore: 400, bet: 800, heroBet: 200, heroStack: 2000, villainStack: 0, nLive: 3, expect: 'call',
+    grossRaiseShoveShortMulti: true,
+    timeline: [
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 800, pot: 1400 }] },
+  { name: 'river-toppair-vs-amogh-shove-raise-short-multi-fold', kind: 'facing', villain: 'amogh',
+    hero: [C(12, 1), C(14, 3)], board: Q7259,
+    street: 'river', potBefore: 400, bet: 800, heroBet: 200, heroStack: 2000, villainStack: 0, nLive: 3, expect: 'fold',
+    grossRaiseShoveShortMulti: true, expectWord: 'raises with on the river',
+    timeline: [
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 800, pot: 1400 }] },
+  { name: 'river-set-vs-rohan-shove-raise-short-multi-call', kind: 'facing', villain: 'rohan',
+    hero: [C(12, 3), C(12, 1)], board: Q7259,
+    street: 'river', potBefore: 400, bet: 800, heroBet: 200, heroStack: 2000, villainStack: 0, nLive: 3, expect: 'call',
+    grossRaiseShoveShortMulti: true,
     timeline: [
       { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'river', player: 1, action: 'raise', bet: 800, pot: 1400 }] }
