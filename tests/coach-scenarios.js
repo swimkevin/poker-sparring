@@ -1866,8 +1866,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('505 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (505; was 501 at v1.8.411, moved by the generic raise-multi spots in v1.8.412 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('509 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (509; was 505 at v1.8.412, moved by the custom raise-multi spots in v1.8.413 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2450,6 +2450,18 @@ console.log('\n183. v1.8.412: a generic raise multiway prices off the raise pool
      (appSrc412.match(/estimateEquityVsRaiseRangeMulti\(hero\.hole/g) || []).length === 2 &&
      labSrc412.indexOf("name: 'river-toppair-vs-maniac-raise-multi-fold'") !== -1,
     'a generic raise with a third player live prices off the multiway raise pool (value gate on multiway equity, stack-discount margin), not the lead-bet multi price: top pair truth Maniac 11.8% / LAG 7.3% vs lead-multi ~45% / ~40%, model 11.6% / 7.7%; coach and leak tracker both route deep multiway raises to it (v1.8.412)');
+}
+
+
+console.log('\n184. v1.8.413: a custom raise multiway prices off the custom raise pool');
+{
+  var eqSrc413 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
+  var appSrc413 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  var labSrc413 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(eqSrc413.indexOf('function estimateEquityVsRaiseRangeCustomMulti(hole, community, villainId, aggression, bluff, stubborn, needV, shove, extraTiers, stackFrac, friendly)') !== -1 &&
+     (appSrc413.match(/estimateEquityVsRaiseRangeCustomMulti\(hero\.hole/g) || []).length === 3 &&
+     labSrc413.indexOf("name: 'river-toppair-vs-amogh-raise-multi-fold'") !== -1,
+    'custom and Rohan raises multiway price off their own raise pools (Alice monster-only, Amogh monster-shove removed from non-shove raises, Donald generic-multi, Rohan gated value): top pair truth Amogh 6.0% / Donald 7.3% / Rohan 0% vs lead-multi ~44% / ~39%, model 7.3% / 7.9% / 0%; coach and leak tracker both route deep custom multiway raises to it (v1.8.413)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

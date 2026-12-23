@@ -234,9 +234,13 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
     var callersAheadRM = countCallersAheadSpot(spot);
     for (var oRM = 1; oRM < Math.min(3, (spot.nLive || 2) - 1); oRM++)
       tiersRM.push(oRM <= callersAheadRM ? 3 : 0);
-    var raiseMultiEq = EQ.estimateEquityVsRaiseRangeMulti(spot.hero, spot.board, aggrRM, bluffRM,
-      stubbornRM, needVRM, archRM.id === 'station', tiersRM,
-      vTotalRM > 0 ? heroBetRM / vTotalRM : 0, !!archRM.friendly);
+    var raiseMultiEq = ['alice', 'amogh', 'donald', 'nathan', 'rohan'].indexOf(archRM.id) !== -1
+      ? EQ.estimateEquityVsRaiseRangeCustomMulti(spot.hero, spot.board, archRM.id, aggrRM, bluffRM,
+        stubbornRM, needVRM, spot.villainStack === 0, tiersRM,
+        vTotalRM > 0 ? heroBetRM / vTotalRM : 0, !!archRM.friendly)
+      : EQ.estimateEquityVsRaiseRangeMulti(spot.hero, spot.board, aggrRM, bluffRM,
+        stubbornRM, needVRM, archRM.id === 'station', tiersRM,
+        vTotalRM > 0 ? heroBetRM / vTotalRM : 0, !!archRM.friendly);
     if (raiseMultiEq == null) return 'raise-multi-range model empty';
     raiseMultiEq = Math.max(0, raiseMultiEq - EQ.drawRealizationDiscount(w.__coachTestHooks.handClass(spot.hero, spot.board)));
     if (v.advice === 'call' && raiseMultiEq < needF - 0.10)
@@ -3226,7 +3230,35 @@ var SPOTS = [
     grossRaiseMulti: true, expectWord: 'raises with on the turn',
     timeline: [
       { t: 'action', street: 'turn', player: 0, action: 'bet', bet: 200, pot: 600 },
-      { t: 'action', street: 'turn', player: 1, action: 'raise', bet: 600, pot: 1200 }] }
+      { t: 'action', street: 'turn', player: 1, action: 'raise', bet: 600, pot: 1200 }] },
+  { name: 'river-toppair-vs-amogh-raise-multi-fold', kind: 'facing', villain: 'amogh',
+    hero: [C(12, 1), C(14, 3)], board: Q7259,
+    street: 'river', potBefore: 400, bet: 600, heroBet: 200, heroStack: 2000, nLive: 3, expect: 'fold',
+    grossRaiseMulti: true, expectWord: 'raises with on the river',
+    timeline: [
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }] },
+  { name: 'river-toppair-vs-donald-raise-multi-fold', kind: 'facing', villain: 'donald',
+    hero: [C(12, 1), C(14, 3)], board: Q7259,
+    street: 'river', potBefore: 400, bet: 600, heroBet: 200, heroStack: 2000, nLive: 3, expect: 'fold',
+    grossRaiseMulti: true, expectWord: 'raises with on the river',
+    timeline: [
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }] },
+  { name: 'river-set-vs-rohan-raise-multi-call', kind: 'facing', villain: 'rohan',
+    hero: [C(12, 3), C(12, 1)], board: Q7259,
+    street: 'river', potBefore: 400, bet: 600, heroBet: 200, heroStack: 2000, nLive: 3, expect: 'call',
+    grossRaiseMulti: true,
+    timeline: [
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }] },
+  { name: 'river-twopair-vs-alice-raise-multi-fold', kind: 'facing', villain: 'alice',
+    hero: [C(12, 1), C(14, 3)], board: [C(12, 0), C(7, 1), C(7, 0), C(5, 3), C(9, 1)],
+    street: 'river', potBefore: 400, bet: 600, heroBet: 200, heroStack: 2000, nLive: 3, expect: 'fold',
+    grossRaiseMulti: true, expectWord: 'raises with on the river',
+    timeline: [
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }] }
 ];
 
 setTimeout(function () {

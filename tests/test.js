@@ -770,6 +770,11 @@ function hand(str) {
   var rSetMulti = EQ.estimateEquityVsRaiseRangeMulti(hand('Qs Qh'), q7259, man.ag, man.bl, man.st, 0.25, false, [0], 0.1, false);
   ok(rSetMulti > 0.75 && rSetMulti < 0.90, 'a set vs the Maniac river raise multiway ~83% (probe truth 83.0%, v1.8.412), got ' + rSetMulti.toFixed(3));
   ok(EQ.estimateEquityVsRaiseRangeMulti(null, q7259, man.ag, man.bl, man.st, 0.25, false, [0], 0.1, false) === null, 'the raise-multi estimator returns null without a hero hand');
+  var rAmoghMulti = EQ.estimateEquityVsRaiseRangeCustomMulti(hand('Qh Ah'), q7259, 'amogh', 1.0, 0.15, 0.7, 0.25, false, [0], 0.1, true);
+  ok(rAmoghMulti > 0.04 && rAmoghMulti < 0.11, 'top pair vs Amogh river raise multiway ~7% (probe truth 6.0%; lead-multi read ~44%, v1.8.413), got ' + rAmoghMulti.toFixed(3));
+  var rRohanSetMulti = EQ.estimateEquityVsRaiseRangeCustomMulti(hand('Qs Qh'), q7259, 'rohan', 0.05, 0.68, 0.65, 0.25, false, [0], 0.1, false);
+  ok(rRohanSetMulti > 0.42 && rRohanSetMulti < 0.60, 'a set vs Rohan river raise multiway ~52% (probe truth 46.7%, v1.8.413), got ' + rRohanSetMulti.toFixed(3));
+  ok(EQ.estimateEquityVsRaiseRangeCustomMulti(hand('Qh Ah'), q7259, 'nathan', 0.05, 0.02, 0.9, 0.25, false, [0], 0.1, false) === null, 'the custom raise-multi estimator returns null for Nathan (he never raises)');
 })();
 
 // ---------- Donald overbet slice (v1.8.370) ----------

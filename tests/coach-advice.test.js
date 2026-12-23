@@ -2026,6 +2026,14 @@ setTimeout(function () {
       ok(verdictToppairRaiseMulti.advice === 'fold' &&
           stripAdvice(verdictToppairRaiseMulti.msg).indexOf('raises with on the river') !== -1,
         'coach folds top pair to the Maniac river raise multiway quoting the raise-multi price (v1.8.412), got ' + verdictToppairRaiseMulti.advice + ': ' + stripAdvice(verdictToppairRaiseMulti.msg));
+      var leakToppairRaiseMultiAmogh = postflopLeak([{ r: 12, s: 1 }, { r: 14, s: 3 }], 'amogh', Q7259, 'river', 600, 600, 600,
+        raiseMultiTimeline, 'call', null, null, null, null, 3);
+      ok(leakToppairRaiseMultiAmogh && leakToppairRaiseMultiAmogh.type === 'bad-chase',
+        'top pair calling Amogh river raise multiway flags bad-chase (custom raise-multi eq ~7% vs a 33% need; lead-multi read ~44%, v1.8.413)');
+      var verdictToppairRaiseMultiDonald = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 3 }], 'donald', 'river', 600, 400, Q7259, 2000, 2000, raiseMultiTimeline, 3, 0, 200);
+      ok(verdictToppairRaiseMultiDonald.advice === 'fold' &&
+          stripAdvice(verdictToppairRaiseMultiDonald.msg).indexOf('raises with on the river') !== -1,
+        'coach folds top pair to Donald river raise multiway quoting the custom raise-multi price (v1.8.413), got ' + verdictToppairRaiseMultiDonald.advice + ': ' + stripAdvice(verdictToppairRaiseMultiDonald.msg));
       // Every one-pair hand is priced vs the betting range off the river
       // (v1.8.275): the tier range understated top pair vs the Rock by
       // 11-14 points (53% quoted vs 67% true on the flop) and overstated
