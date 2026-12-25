@@ -52,8 +52,8 @@ function preflopVerdict(hero, villainId, open, timeline, liveCount, bet1, bet2, 
     't.button = ' + btn + '; t.street = "preflop"; t.currentBet = ' + open + '; t.pot = 0; t.sbIdx = ' + ((btn + 1) % 8) + '; t.bbIdx = ' + ((btn + 2) % 8) + ';',
     't.players[0].hole = ' + JSON.stringify(hero) + ';',
     't.players[0].stack = ' + (heroStack == null ? 2000 : heroStack) + '; t.players[0].bet = ' + (heroBet == null ? 0 : heroBet) + ';',
-    't.players[1].stack = ' + (villainStack == null ? 2000 : villainStack) + '; t.players[1].bet = ' + bet1 + ';',
-    't.players[2].stack = 2000; t.players[2].bet = ' + bet2 + ';',
+    't.players[1].stack = ' + (villainStack == null ? 2000 : villainStack) + '; t.players[1].bet = ' + bet1 + '; t.players[1].totalBet = ' + bet1 + ';',
+    't.players[2].stack = 2000; t.players[2].bet = ' + bet2 + '; t.players[2].totalBet = ' + bet2 + ';',
     't.community = [];',
     'for (var i = ' + liveCount + '; i < 8; i++) t.players[i].folded = true;'
   ].join('\n');
@@ -80,14 +80,14 @@ function postflopVerdict(hero, villainId, street, currentBet, pot, board, heroSt
     't.button = ' + btn + '; t.street = "' + street + '"; t.currentBet = ' + currentBet + '; t.pot = ' + pot + ';',
     't.players[0].hole = ' + JSON.stringify(hero) + ';',
     't.players[0].stack = ' + heroStack + '; t.players[0].bet = ' + (heroBet || 0) + ';',
-    't.players[1].stack = ' + villainStack + '; t.players[1].bet = ' + currentBet + ';',
+    't.players[1].stack = ' + villainStack + '; t.players[1].bet = ' + currentBet + '; t.players[1].totalBet = ' + currentBet + ';',
     't.community = ' + JSON.stringify(board) + ';',
     'for (var i = ' + liveCount + '; i < 8; i++) t.players[i].folded = true;'
   ].join('\n');
   d.head.appendChild(s);
   if (callerBet) {
     var s2 = d.createElement('script');
-    s2.textContent = 'window.__pfTable.players[2].bet = ' + callerBet + ';';
+    s2.textContent = 'window.__pfTable.players[2].bet = ' + callerBet + '; window.__pfTable.players[2].totalBet = ' + callerBet + ';';
     d.head.appendChild(s2);
   }
   var t = w.__pfTable;
@@ -1842,14 +1842,14 @@ setTimeout(function () {
           't.button = ' + (button == null ? 0 : button) + '; t.street = "' + street + '"; t.currentBet = ' + currentBet + '; t.pot = ' + pot + ';',
           't.players[0].hole = ' + JSON.stringify(hero) + ';',
           't.players[0].stack = ' + (heroStack == null ? 2000 : heroStack) + '; t.players[0].bet = 0;',
-          't.players[1].stack = 2000; t.players[1].bet = ' + villainBet + ';',
+          't.players[1].stack = 2000; t.players[1].bet = ' + villainBet + '; t.players[1].totalBet = ' + villainBet + ';',
           't.community = ' + JSON.stringify(board) + ';',
           'for (var i = ' + (liveCount != null ? liveCount : (callerBet ? 3 : 2)) + '; i < 8; i++) t.players[i].folded = true;'
         ].join('\n');
         d.head.appendChild(s);
         if (callerBet) {
           var s2 = d.createElement('script');
-          s2.textContent = 'window.__lkTable.players[2].bet = ' + callerBet + ';';
+          s2.textContent = 'window.__lkTable.players[2].bet = ' + callerBet + '; window.__lkTable.players[2].totalBet = ' + callerBet + ';';
           d.head.appendChild(s2);
         }
         var t = w.__lkTable;
@@ -2063,6 +2063,14 @@ setTimeout(function () {
       var verdictSetColdRaiseManiac = postflopVerdict([{ r: 12, s: 3 }, { r: 12, s: 1 }], 'maniac', 'river', 600, 400, Q7259, 2000, 2000, coldRaiseTimeline, 3, 0, 0, 200);
       ok(verdictSetColdRaiseManiac.advice === 'call',
         'coach calls a set cold against the Maniac river raise multiway (raise-multi eq ~83% vs a 33% need, v1.8.417), got ' + verdictSetColdRaiseManiac.advice + ': ' + stripAdvice(verdictSetColdRaiseManiac.msg));
+      var coldShoveTimeline = [
+        { t: 'action', street: 'river', player: 2, action: 'bet', bet: 200, pot: 600 },
+        { t: 'action', street: 'river', player: 1, action: 'raise', bet: 800, pot: 1400 }];
+      var verdictToppairColdShove = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 3 }], 'maniac', 'river', 800, 400, Q7259, 2000, 0, coldShoveTimeline, 3, 0, 0, 200);
+      ok(verdictToppairColdShove.advice === 'fold' &&
+          stripAdvice(verdictToppairColdShove.msg).indexOf('raises with on the river') !== -1 &&
+          stripAdvice(verdictToppairColdShove.html).indexOf('21%') !== -1,
+        'coach folds top pair cold to the Maniac short-SPR shove-raise multiway quoting the shove-short-multi price ~21% beating everyone still in (the all-in villain dropped out of livePlayers without totalBet, so the dilution counted one opponent and quoted the heads-up ~57%, v1.8.418), got ' + verdictToppairColdShove.advice + ': ' + stripAdvice(verdictToppairColdShove.html));
       var calledRaiseTimeline = [
         { t: 'action', street: 'river', player: 2, action: 'bet', bet: 200, pot: 600 },
         { t: 'action', street: 'river', player: 0, action: 'call', bet: 200, pot: 800 },

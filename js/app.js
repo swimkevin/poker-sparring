@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.417';
+  var APP_VERSION = '1.8.418';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -975,7 +975,7 @@
         huDrawNetL = hc === 'draw-weak' ? creditL * 0.5 : creditL;
       }
       if (rangeTier && liveOpponents().length >= 2) {
-        var nOppL = Math.min(3, table.livePlayers().length - 1);
+        var nOppL = Math.min(3, liveOpponents().length);
         var tiersL = [rangeTier];
         var callersAheadL = countCallersAhead();
         for (var oL = 1; oL < nOppL; oL++) tiersL.push(oL <= callersAheadL ? 3 : 0);
@@ -1066,7 +1066,7 @@
       } else if (rangeTier) {
         eq = estimateEquityVsRangePostflop(hero.hole, table.community, rangeTier, 5000);
       } else {
-        eq = estimateEquity(hero.hole, table.community, Math.min(3, table.livePlayers().length - 1), 500, cardSeed(hero.hole.concat(table.community), Math.min(3, table.livePlayers().length - 1)));
+        eq = estimateEquity(hero.hole, table.community, Math.min(3, liveOpponents().length), 500, cardSeed(hero.hole.concat(table.community), Math.min(3, liveOpponents().length)));
       }
       if (a === 'call' && legal.toCall > 0) {
         var need = legal.callAmount / (pot + legal.callAmount);
@@ -2874,7 +2874,7 @@
       ? estimateEquityVsRangePostflop(hero.hole, table.community, rangeEqTier, 5000)
       : vTier
       ? estimateEquityVsRangePostflop(hero.hole, table.community, vTier, 5000)
-      : estimateEquity(hero.hole, table.community, Math.min(3, table.livePlayers().length - 1), 500, cardSeed(hero.hole.concat(table.community), Math.min(3, table.livePlayers().length - 1)));
+      : estimateEquity(hero.hole, table.community, Math.min(3, liveOpponents().length), 500, cardSeed(hero.hole.concat(table.community), Math.min(3, liveOpponents().length)));
 
     var effBB = effStackBB(vIdx);
     var stubborn = V && V.archetype ? (V.archetype.stubborn || 0.5) : 0.5;
@@ -2902,7 +2902,7 @@
     var customBettor = V && V.archetype &&
       ['alice', 'amogh', 'donald', 'nathan'].indexOf(V.archetype.id) !== -1;
     if (multiway && singleRange) {
-      var nOpp = Math.min(3, table.livePlayers().length - 1);
+      var nOpp = Math.min(3, liveOpponents().length);
       var tiers = [rangeEqTier || vTier];
       var callersAhead = countCallersAhead();
       for (var o = 1; o < nOpp; o++) tiers.push(o <= callersAhead ? 3 : 0);

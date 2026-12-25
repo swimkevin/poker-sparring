@@ -493,8 +493,8 @@ console.log('\n37. v1.8.141: equity vs range, multiway dilution, RIO, veto-call'
     'archetype-range source wording names the kinds of hands he plays (simulated off-river, counted exactly on the river, v1.8.294)');
   ok(src.indexOf('estimateEquityVsRangePostflop(hero.hole, table.community, rangeEqTier, 5000)') !== -1 &&
      src.indexOf('estimateEquityVsRangePostflop(hero.hole, table.community, vTier, 5000)') !== -1 &&
-     src.indexOf('estimateEquity(hero.hole, table.community, Math.min(3, table.livePlayers().length - 1), 500, cardSeed(hero.hole.concat(table.community), Math.min(3, table.livePlayers().length - 1)))') !== -1,
-    'postflop facing equity runs 5000 sims, not 500: 500-sim seed-locked error ran to 5 points (v1.8.294)');
+     src.indexOf('estimateEquity(hero.hole, table.community, Math.min(3, liveOpponents().length), 500, cardSeed(hero.hole.concat(table.community), Math.min(3, liveOpponents().length)))') !== -1,
+    'postflop facing equity runs 5000 sims, not 500: 500-sim seed-locked error ran to 5 points (v1.8.294; opponent count from liveOpponents since v1.8.418)');
   ok(src.indexOf('estimateEquityVsRanges(hero.hole, table.community, tiers, 5000)') !== -1,
     'multiway facing equity runs 5000 sims, not 500 (v1.8.294)');
   ok(src.indexOf('beating everyone still in') !== -1,
@@ -1866,8 +1866,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('524 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (524; was 521 at v1.8.416, moved by the cold-raise spots in v1.8.417 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('526 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (526; was 524 at v1.8.417, moved by the cold shove-short-multi spots in v1.8.418 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2510,6 +2510,16 @@ console.log('\n188. v1.8.417: a raise over someone else\'s bet prices off the ra
      appSrc417.indexOf('cold: facedPlayer !== 0') !== -1 &&
      labSrc417.indexOf("name: 'river-toppair-vs-amogh-cold-raise-multi-fold'") !== -1,
     'villainRaiseInfo reads the bet the villain actually faced, whoever made it: a cold raise over a third player bet, a raise behind after hero called, and a re-raise all price off the raise pool with needV, SPR and stack fraction from the faced bet and the pot before the raise (top pair cold vs Amogh river raise truth ~6%, lumped lead-multi quoted ~44% and called; model ~7% and folds, v1.8.417)');
+}
+
+console.log('\n189. v1.8.418: an all-in villain still counts multiway');
+{
+  var appSrc418 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  var labSrc418 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(appSrc418.indexOf('var nOpp = Math.min(3, liveOpponents().length);') !== -1 &&
+     appSrc418.indexOf('var nOppL = Math.min(3, liveOpponents().length);') !== -1 &&
+     labSrc418.indexOf("name: 'river-toppair-vs-maniac-cold-shove-short-multi-fold'") !== -1,
+    'multiway dilution counts liveOpponents (all-in included), not livePlayers minus hero: the engine drops a stackless player with no total bet, so harness all-in villains vanished and the shove-short-multi price quoted the heads-up ~57% instead of ~21% beating everyone still in (v1.8.418)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
