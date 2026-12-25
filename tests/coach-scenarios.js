@@ -1866,8 +1866,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('526 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (526; was 524 at v1.8.417, moved by the cold shove-short-multi spots in v1.8.418 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('528 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (528; was 526 at v1.8.418, moved by the caller-first tie spots in v1.8.419 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2520,6 +2520,16 @@ console.log('\n189. v1.8.418: an all-in villain still counts multiway');
      appSrc418.indexOf('var nOppL = Math.min(3, liveOpponents().length);') !== -1 &&
      labSrc418.indexOf("name: 'river-toppair-vs-maniac-cold-shove-short-multi-fold'") !== -1,
     'multiway dilution counts liveOpponents (all-in included), not livePlayers minus hero: the engine drops a stackless player with no total bet, so harness all-in villains vanished and the shove-short-multi price quoted the heads-up ~57% instead of ~21% beating everyone still in (v1.8.418)');
+}
+
+console.log('\n190. v1.8.419: the coach prices the aggressor, not the caller in front of him');
+{
+  var appSrc419 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  var labSrc419 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(appSrc419.indexOf('var tied = live.filter(function (p) { return (p.bet || 0) === best; });') !== -1 &&
+     appSrc419.indexOf('return aggressor || tied[0];') !== -1 &&
+     labSrc419.indexOf("name: 'river-toppair-vs-maniac-raise-call-caller-first-fold'") !== -1,
+    'pickVillain breaks max-bet ties by the latest bet/raise on the street: a caller seated before the aggressor no longer gets priced as the villain (top pair vs Maniac raise plus caller called a random-hand price, now folds against the raise pool, v1.8.419)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

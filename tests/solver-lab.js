@@ -104,14 +104,22 @@ function runSpot(spot) {
   var arch = spot.villain
     ? 'ARCHETYPES.filter(function (a) { return a.id === "' + spot.villain + '"; })[0]'
     : 'null';
-  var players = '{ name: "V", archetype: ' + arch + ' }, { name: "B" }, { name: "C" },' +
-    ' { name: "E" }, { name: "F" }, { name: "G" }, { name: "H" }';
+  var players = spot.villainSeat === 2
+    ? '{ name: "S" }, { name: "V", archetype: ' + arch + ' }, { name: "C" },' +
+      ' { name: "E" }, { name: "F" }, { name: "G" }, { name: "H" }'
+    : '{ name: "V", archetype: ' + arch + ' }, { name: "B" }, { name: "C" },' +
+      ' { name: "E" }, { name: "F" }, { name: "G" }, { name: "H" }';
   s.textContent = tableScript('__labTable', players, spot.street, spot.bet || 0,
     spot.potBefore, spot.hero, spot.heroStack, spot.villainStack === undefined ? spot.heroStack : spot.villainStack,
     spot.board, spot.nLive || 2, spot.button, spot.heroBet);
   d.head.appendChild(s);
   var t = w.__labTable;
-  if (spot.thirdBet) { t.players[2].bet = spot.thirdBet; t.players[2].totalBet = spot.thirdBet; }
+  if (spot.villainSeat === 2) {
+    t.players[1].bet = spot.callerBet || 0; t.players[1].totalBet = spot.callerBet || 0;
+    t.players[1].stack = 2000;
+    t.players[2].bet = spot.bet || 0; t.players[2].totalBet = spot.bet || 0;
+    t.players[2].stack = spot.villainStack === undefined ? spot.heroStack : spot.villainStack;
+  } else if (spot.thirdBet) { t.players[2].bet = spot.thirdBet; t.players[2].totalBet = spot.thirdBet; }
   var sawAggro = false;
   (spot.timeline || []).forEach(function (te) {
     if (te.street !== spot.street) return;
@@ -3420,7 +3428,25 @@ var SPOTS = [
     grossRaiseShoveShortMulti: true,
     timeline: [
       { t: 'action', street: 'river', player: 2, action: 'bet', bet: 200, pot: 600 },
-      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 800, pot: 1400 }] }
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 800, pot: 1400 }] },
+  { name: 'river-toppair-vs-maniac-raise-call-caller-first-fold', kind: 'facing', villain: 'maniac',
+    villainSeat: 2, callerBet: 600,
+    hero: [C(12, 1), C(14, 3)], board: Q7259,
+    street: 'river', potBefore: 400, bet: 600, heroBet: 200, facedBet: 200, facedPot: 600,
+    heroStack: 2000, nLive: 3, expect: 'fold',
+    grossRaiseMulti: true, expectWord: 'raises with on the river',
+    timeline: [
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 2, action: 'raise', bet: 600, pot: 1200 },
+      { t: 'action', street: 'river', player: 1, action: 'call', bet: 600, pot: 1800 }] },
+  { name: 'river-toppair-vs-maniac-bet-call-caller-first-call', kind: 'facing', villain: 'maniac',
+    villainSeat: 2, callerBet: 200,
+    hero: [C(12, 1), C(14, 3)], board: Q7259,
+    street: 'river', potBefore: 400, bet: 200,
+    heroStack: 2000, nLive: 3, expect: 'call', expectWord: 'small bets',
+    timeline: [
+      { t: 'action', street: 'river', player: 2, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'call', bet: 200, pot: 800 }] }
 ];
 
 setTimeout(function () {

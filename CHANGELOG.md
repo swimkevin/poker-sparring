@@ -1,6 +1,10 @@
 ## Highlights
 
-Poker Sparring is a Texas Hold'em trainer with a solver-informed coach, 14 AI opponents modeled on real player types, and private online tables. The recent arc, in brief: the coach's advice is now priced against exact expected value (526 pinned solver-lab spots, 0 failures); the leak tracker mirrors every coach rule, so the post-hand review can never disagree with the advice; the mobile table was re-spaced and re-polished from Kevin's iPhone checks; two emergency rollbacks (v1.8.212–215) taught the release flow its cache discipline — a phone running stale assets looks exactly like a broken build; and the copy was scrubbed of invented river cards, hardcoded ranks, and results-oriented recap praise. Full history below, newest first.
+Poker Sparring is a Texas Hold'em trainer with a solver-informed coach, 14 AI opponents modeled on real player types, and private online tables. The recent arc, in brief: the coach's advice is now priced against exact expected value (528 pinned solver-lab spots, 0 failures); the leak tracker mirrors every coach rule, so the post-hand review can never disagree with the advice; the mobile table was re-spaced and re-polished from Kevin's iPhone checks; two emergency rollbacks (v1.8.212–215) taught the release flow its cache discipline — a phone running stale assets looks exactly like a broken build; and the copy was scrubbed of invented river cards, hardcoded ranks, and results-oriented recap praise. Full history below, newest first.
+
+## [1.8.419] — The coach prices the aggressor, not the caller in front of him
+
+`pickVillain` took the first live opponent with the biggest street bet, so when a caller of a bet or raise sat before the aggressor — both with the same chips in — the coach priced the caller, archetype and all, instead of the player who made the bet. Top pair QA on Q7259 facing the Maniac's river raise to 600 with a caller behind called against a random-hand price; priced against the raiser's multiway raise pool it folds. `pickVillain` now breaks max-bet ties by the latest bet/raise on the street from the timeline, so bet-plus-call and raise-plus-call spots price the aggressor in coach, leak tracker and the eval's villain id alike. Lab moves to 528 spots, 0 failures.
 
 ## [1.8.418] — An all-in villain still counts multiway
 

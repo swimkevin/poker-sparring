@@ -1712,14 +1712,19 @@ setTimeout(function () {
     ok(pf4ShoveAA.advice === 'call', 'Rock 4-bet shove, AA calls (got ' + pf4ShoveAA.advice + ')');
     // v1.8.188: the non-all-in 4-bet is priced too — QQ no longer shoves into
     // Rock's tight range (it folds), but still shoves over a wide re-raiser.
+    var fourBetTl = [
+      { t: 'action', street: 'preflop', player: 2, action: 'raise', bet: 30, pot: 45 },
+      { t: 'action', street: 'preflop', player: 0, action: 'raise', bet: 90, pot: 135 },
+      { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 300, pot: 435 }
+    ];
     var pf4Ctl = preflopVerdict([{ r: 12, s: 0 }, { r: 12, s: 1 }], 'rock', 300,
-      shove4Tl.slice(0, 3), 3, 300, 300, 2700, 2700);
+      fourBetTl, 3, 300, 30, 2700, 2700, 0, 90);
     ok(pf4Ctl.advice === 'fold', 'Rock 4-bet to 300, QQ folds instead of shoving into a tight range (got ' + pf4Ctl.advice + ')');
     var pf4CtlManiac = preflopVerdict([{ r: 12, s: 0 }, { r: 12, s: 1 }], 'maniac', 300,
-      shove4Tl.slice(0, 3), 3, 300, 300, 2700, 2700);
+      fourBetTl, 3, 300, 30, 2700, 2700, 0, 90);
     ok(pf4CtlManiac.advice === 'raise', 'Maniac 4-bet to 300, QQ still shoves (got ' + pf4CtlManiac.advice + ')');
-    ok(stripAdvice(pf4CtlManiac.html).indexOf('2,700') !== -1,
-      'QQ 4-bet shove states the all-in amount 2,700');
+    ok(stripAdvice(pf4CtlManiac.html).indexOf('2,790') !== -1,
+      'QQ 4-bet shove states the all-in amount 2,790');
 
     // v1.8.192: a leading bet is never advised above the hero's stack.
     // Trips on a paired board at SPR 0.5 used to advise a 1,340 bet with
@@ -2071,6 +2076,19 @@ setTimeout(function () {
           stripAdvice(verdictToppairColdShove.msg).indexOf('raises with on the river') !== -1 &&
           stripAdvice(verdictToppairColdShove.html).indexOf('21%') !== -1,
         'coach folds top pair cold to the Maniac short-SPR shove-raise multiway quoting the shove-short-multi price ~21% beating everyone still in (the all-in villain dropped out of livePlayers without totalBet, so the dilution counted one opponent and quoted the heads-up ~57%, v1.8.418), got ' + verdictToppairColdShove.advice + ': ' + stripAdvice(verdictToppairColdShove.html));
+      postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 3 }], 'maniac', 'river', 600, 400, Q7259, 2000, 2000, raiseMultiTimeline, 3, 0, 200, 600);
+      w.__pfTable.players[2].archetype = w.__pfTable.players[1].archetype;
+      w.__pfTable.players[1].archetype = null;
+      w.__pfTable.players[1].bet = 600; w.__pfTable.players[1].totalBet = 600;
+      w.__pfTable.players[2].bet = 600; w.__pfTable.players[2].totalBet = 600;
+      H.setHandRec({ timeline: [
+        { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+        { t: 'action', street: 'river', player: 2, action: 'raise', bet: 600, pot: 1200 },
+        { t: 'action', street: 'river', player: 1, action: 'call', bet: 600, pot: 1800 }] });
+      var verdictToppairRaiseCallTie = w.coachVerdict();
+      ok(verdictToppairRaiseCallTie.advice === 'fold' &&
+          stripAdvice(verdictToppairRaiseCallTie.msg).indexOf('raises with on the river') !== -1,
+        'coach prices the raiser, not the caller seated before him, when both have 600 in: top pair folds to the Maniac raise with a caller behind (pickVillain took the first max bet, so the archetype-less caller was priced as a random hand and top pair called, v1.8.419), got ' + verdictToppairRaiseCallTie.advice + ': ' + stripAdvice(verdictToppairRaiseCallTie.msg));
       var calledRaiseTimeline = [
         { t: 'action', street: 'river', player: 2, action: 'bet', bet: 200, pot: 600 },
         { t: 'action', street: 'river', player: 0, action: 'call', bet: 200, pot: 800 },

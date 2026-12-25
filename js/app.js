@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.418';
+  var APP_VERSION = '1.8.419';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -1406,9 +1406,19 @@
     }
     if (!live.length) return null;
     if (live.length === 1) return live[0];
-    var agg = live[0], best = -1;
-    live.forEach(function (p) { var b = p.bet || 0; if (b > best) { best = b; agg = p; } });
-    return best > 0 ? agg : live[0];
+    var best = -1;
+    live.forEach(function (p) { var b = p.bet || 0; if (b > best) best = b; });
+    if (!(best > 0)) return live[0];
+    var tied = live.filter(function (p) { return (p.bet || 0) === best; });
+    if (tied.length === 1) return tied[0];
+    var aggressor = null;
+    if (handRec && handRec.timeline) handRec.timeline.forEach(function (t) {
+      if (t.t !== 'action' || t.street !== table.street) return;
+      if (t.action !== 'bet' && t.action !== 'raise') return;
+      var pl = table.players[t.player];
+      if (pl && tied.indexOf(pl) !== -1) aggressor = pl;
+    });
+    return aggressor || tied[0];
   }
 
   function villainLine(V) {
