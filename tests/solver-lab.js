@@ -170,6 +170,8 @@ function seededGrossEq(spot) {
   var arch = spot.villain
     ? w.ARCHETYPES.filter(function (a) { return a.id === spot.villain; })[0]
     : null;
+  if (spot.grossWhich === 'fourBet' && arch)
+    return EQ.estimateEquityVsFourBetRange(spot.hero, arch.aggression, arch.threeBetTier, arch.id);
   var tier = spot.grossWhich === 'amoghShove' ? 1 : ((arch && (spot.grossWhich === 'threeBet' ? arch.threeBetTier : arch.openTier)) || 3);
   var tiers = [];
   if (spot.kind === 'facing-preflop') {
@@ -1343,9 +1345,9 @@ var SPOTS = [
       { t: 'action', street: 'preflop', player: 2, action: 'raise', bet: 30, pot: 15 },
       { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 90, pot: 45 }
     ] },
-  { name: '4bet-shove-rock-qq-fold', kind: 'facing-preflop', villain: 'rock',
+  { name: '4bet-shove-rock-qq-call', kind: 'facing-preflop', villain: 'rock',
     hero: [C(12, 0), C(12, 1)], board: [], street: 'preflop',
-    potBefore: 300, bet: 3000, heroStack: 3000, villainStack: 0, nLive: 3, expect: 'fold', grossCheck: true, grossWhich: 'threeBet',
+    potBefore: 300, bet: 3000, heroStack: 3000, villainStack: 0, nLive: 3, expect: 'call', grossCheck: true, grossWhich: 'fourBet',
     timeline: [
       { t: 'action', street: 'preflop', player: 2, action: 'raise', bet: 30, pot: 15 },
       { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 90, pot: 45 },
@@ -1361,9 +1363,9 @@ var SPOTS = [
       { t: 'action', street: 'preflop', player: 2, action: 'raise', bet: 300, pot: 135 },
       { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 3000, pot: 435 }
     ] },
-  { name: '4bet-rock-qq-fold', kind: 'facing-preflop', villain: 'rock',
+  { name: '4bet-rock-qq-raise', kind: 'facing-preflop', villain: 'rock',
     hero: [C(12, 0), C(12, 1)], board: [], street: 'preflop',
-    potBefore: 300, bet: 600, heroStack: 2700, villainStack: 2700, nLive: 3, expect: 'fold', grossCheck: true, grossWhich: 'threeBet',
+    potBefore: 300, bet: 600, heroStack: 2700, villainStack: 2700, nLive: 3, expect: 'raise', grossCheck: true, grossWhich: 'fourBet',
     timeline: [
       { t: 'action', street: 'preflop', player: 2, action: 'raise', bet: 30, pot: 15 },
       { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 90, pot: 45 },
@@ -1412,20 +1414,38 @@ var SPOTS = [
     ] },
   { name: '4bet-shove-rock-ako-fold', kind: 'facing-preflop', villain: 'rock',
     hero: [C(14, 0), C(13, 1)], board: [], street: 'preflop',
-    potBefore: 300, bet: 2000, heroStack: 2000, villainStack: 0, nLive: 3, expect: 'fold', grossCheck: true, grossWhich: 'threeBet',
+    potBefore: 300, bet: 2000, heroStack: 2000, villainStack: 0, nLive: 3, expect: 'fold', grossCheck: true, grossWhich: 'fourBet',
     timeline: [
       { t: 'action', street: 'preflop', player: 2, action: 'raise', bet: 30, pot: 15 },
       { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 90, pot: 45 },
       { t: 'action', street: 'preflop', player: 2, action: 'raise', bet: 300, pot: 135 },
       { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 2000, pot: 435 }
     ] },
-  { name: '4bet-rock-aqo-fold', kind: 'facing-preflop', villain: 'rock',
+  { name: '4bet-rock-aqo-call', kind: 'facing-preflop', villain: 'rock',
     hero: [C(14, 0), C(12, 1)], board: [], street: 'preflop',
-    potBefore: 300, bet: 300, heroStack: 2000, nLive: 3, expect: 'fold', grossCheck: true, grossWhich: 'threeBet',
+    potBefore: 300, bet: 300, heroStack: 2000, nLive: 3, expect: 'call', grossCheck: true, grossWhich: 'fourBet',
     timeline: [
       { t: 'action', street: 'preflop', player: 2, action: 'raise', bet: 30, pot: 15 },
       { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 90, pot: 45 },
       { t: 'action', street: 'preflop', player: 2, action: 'raise', bet: 300, pot: 135 }
+    ] },
+  { name: '4bet-shove-amogh-qq-fold', kind: 'facing-preflop', villain: 'amogh',
+    hero: [C(12, 0), C(12, 1)], board: [], street: 'preflop',
+    potBefore: 300, bet: 2000, heroStack: 2000, villainStack: 0, nLive: 3, expect: 'fold', grossCheck: true, grossWhich: 'amoghShove',
+    timeline: [
+      { t: 'action', street: 'preflop', player: 2, action: 'raise', bet: 30, pot: 15 },
+      { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 90, pot: 45 },
+      { t: 'action', street: 'preflop', player: 2, action: 'raise', bet: 300, pot: 135 },
+      { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 2000, pot: 435 }
+    ] },
+  { name: '4bet-shove-amogh-kk-call', kind: 'facing-preflop', villain: 'amogh',
+    hero: [C(13, 0), C(13, 1)], board: [], street: 'preflop',
+    potBefore: 300, bet: 2000, heroStack: 2000, villainStack: 0, nLive: 3, expect: 'call', grossCheck: true, grossWhich: 'amoghShove',
+    timeline: [
+      { t: 'action', street: 'preflop', player: 2, action: 'raise', bet: 30, pot: 15 },
+      { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 90, pot: 45 },
+      { t: 'action', street: 'preflop', player: 2, action: 'raise', bet: 300, pot: 135 },
+      { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 2000, pot: 435 }
     ] },
   { name: 'ato-rock-2callers-fold', kind: 'facing-preflop', villain: 'rock',
     hero: [C(14, 0), C(10, 1)], board: [], street: 'preflop',

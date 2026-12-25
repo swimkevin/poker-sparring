@@ -788,7 +788,7 @@ console.log('\n65. v1.8.200: the leak tracker dilutes multiway equity');
 
 console.log('\n66. v1.8.201: short-stack reshoves are priced against the opener\'s range');
 {
-  ok(src.indexOf('var eqV = estimateEquityVsRange(hero.hole, Math.min(6, Math.max(1, priceTierV || 3)), 5000);') !== -1,
+  ok(src.indexOf('if (eqV == null) eqV = estimateEquityVsRange(hero.hole, Math.min(6, Math.max(1, priceTierV || 3)), 5000);') !== -1,
     'the reshove equity runs 5000 sims against the opener\'s range, like the facing-open branch: AJ vs Rock is 32% and AQ 38% against a 47% break-even (v1.8.201)');
   ok(src.indexOf('if (eqV > breakEvenV + 0.03)') !== -1,
     'tier 2-3 hands reshove only when equity clears the no-fold-equity break-even by 3 points, the same margin as the strong-call rule: JJ at 46-47% folds, AKo at 47% folds, AJ vs LAG at 53% shoves (v1.8.201)');
@@ -2540,6 +2540,17 @@ console.log('\n191. v1.8.420: the lab raise gross checks actually run');
      labSrc420.indexOf('need: need') === -1 &&
      labSrc420.indexOf('raise-shove-short-multi seeded eq') !== -1,
     'grossRaiseMulti and both shove-short gross flags are wired into the gross-check call and their branches report seeded-eq failures instead of referencing undefined BOTS/need: the raise spots since v1.8.412 were advice-pinned only until now (v1.8.420)');
+}
+
+console.log('\n192. v1.8.421: a 4-bet range is weighted, not a tier');
+{
+  var eqSrc421 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
+  var appSrc421 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  ok(eqSrc421.indexOf('function estimateEquityVsFourBetRange') !== -1 &&
+     eqSrc421.indexOf("villainId === 'nathan' || villainId === 'rohan'") !== -1 &&
+     appSrc421.indexOf('estimateEquityVsFourBetRange(hero.hole, V.archetype.aggression, fourTier, V.archetype.id)') !== -1 &&
+     appSrc421.indexOf('var amoghShove4') !== -1,
+    'facing-4bet equity weights holdings by the bot 4-bet probabilities instead of pricing the whole three-bet tier uniformly (QQ vs Rock 53% weighted vs 27% tier-1; QQ vs Amogh shove folds at tier 1), with Nathan/Rohan null for the tier fallback (v1.8.421)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

@@ -1085,7 +1085,7 @@ setTimeout(function () {
       [{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 30, pot: 45 },
        { t: 'action', street: 'preflop', player: 2, action: 'raise', bet: 90, pot: 135 },
        { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 270, pot: 405 }], 3, 270, 90);
-    ok(pf4betQQrock.advice === 'fold', 'QQ vs Rock second re-raise folds instead of shoving into a tight range (got ' + pf4betQQrock.advice + ')');
+    ok(pf4betQQrock.advice === 'raise', 'QQ vs Rock second re-raise shoves: weighted 4-bet range ~53% for QQ (v1.8.421) (got ' + pf4betQQrock.advice + ')');
     var pf4betAKmaniac = preflopVerdict([{ r: 14, s: 0 }, { r: 13, s: 1 }], 'maniac', 270,
       [{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 30, pot: 45 },
        { t: 'action', street: 'preflop', player: 2, action: 'raise', bet: 90, pot: 135 },
@@ -1707,7 +1707,7 @@ setTimeout(function () {
     ];
     var pf4ShoveQQ = preflopVerdict([{ r: 12, s: 0 }, { r: 12, s: 1 }], 'rock', 3000, shove4Tl, 3, 3000, 300, 3000, 0);
     ok(!pf4ShoveQQ.error, '4-bet shove verdict has no error' + (pf4ShoveQQ.error ? ' (' + pf4ShoveQQ.error + ')' : ''));
-    ok(pf4ShoveQQ.advice === 'fold', 'Rock 4-bet shove, QQ folds (got ' + pf4ShoveQQ.advice + ')');
+    ok(pf4ShoveQQ.advice === 'call', 'Rock 4-bet shove, QQ calls at ~53% vs the weighted range (v1.8.421) (got ' + pf4ShoveQQ.advice + ')');
     var pf4ShoveAA = preflopVerdict([{ r: 14, s: 0 }, { r: 14, s: 1 }], 'rock', 3000, shove4Tl, 3, 3000, 300, 3000, 0);
     ok(pf4ShoveAA.advice === 'call', 'Rock 4-bet shove, AA calls (got ' + pf4ShoveAA.advice + ')');
     // v1.8.188: the non-all-in 4-bet is priced too — QQ no longer shoves into
@@ -1719,12 +1719,16 @@ setTimeout(function () {
     ];
     var pf4Ctl = preflopVerdict([{ r: 12, s: 0 }, { r: 12, s: 1 }], 'rock', 300,
       fourBetTl, 3, 300, 30, 2700, 2700, 0, 90);
-    ok(pf4Ctl.advice === 'fold', 'Rock 4-bet to 300, QQ folds instead of shoving into a tight range (got ' + pf4Ctl.advice + ')');
+    ok(pf4Ctl.advice === 'raise', 'Rock 4-bet to 300, QQ shoves: his weighted 4-bet range is ~53% for QQ, not the tier-1 27% (got ' + pf4Ctl.advice + ')');
     var pf4CtlManiac = preflopVerdict([{ r: 12, s: 0 }, { r: 12, s: 1 }], 'maniac', 300,
       fourBetTl, 3, 300, 30, 2700, 2700, 0, 90);
     ok(pf4CtlManiac.advice === 'raise', 'Maniac 4-bet to 300, QQ still shoves (got ' + pf4CtlManiac.advice + ')');
     ok(stripAdvice(pf4CtlManiac.html).indexOf('2,790') !== -1,
       'QQ 4-bet shove states the all-in amount 2,790');
+    var pf4AmoghQQ = preflopVerdict([{ r: 12, s: 0 }, { r: 12, s: 1 }], 'amogh', 2000,
+      shove4Tl.slice(0, 3).concat([{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 2000, pot: 435 }]),
+      3, 2000, 300, 2000, 0);
+    ok(pf4AmoghQQ.advice === 'fold', 'Amogh 4-bet shove, QQ folds against his tier-1 shove range (got ' + pf4AmoghQQ.advice + ')');
 
     // v1.8.192: a leading bet is never advised above the hero's stack.
     // Trips on a paired board at SPR 0.5 used to advise a 1,340 bet with

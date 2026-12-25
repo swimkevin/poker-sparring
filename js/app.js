@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.420';
+  var APP_VERSION = '1.8.421';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -2216,7 +2216,10 @@
       var priceTierV = amoghShoveV ? 1 : spot === 'facing-open'
         ? (table.currentBet >= table.bb * 6 ? threeTierV : openTierV)
         : threeTierV;
-      var eqV = estimateEquityVsRange(hero.hole, Math.min(6, Math.max(1, priceTierV || 3)), 5000);
+      var eqV = (!amoghShoveV && spot === 'facing-4bet+' && V && V.archetype)
+        ? estimateEquityVsFourBetRange(hero.hole, V.archetype.aggression, threeTierV, V.archetype.id)
+        : null;
+      if (eqV == null) eqV = estimateEquityVsRange(hero.hole, Math.min(6, Math.max(1, priceTierV || 3)), 5000);
       var heroTotalV = hero.stack + (hero.bet || 0);
       var villainCallV = Math.max(0, Math.min(V ? V.stack : 0, heroTotalV - table.currentBet));
       var shovePotV = pot + (heroTotalV - (hero.bet || 0)) + villainCallV;
@@ -2397,7 +2400,14 @@
 
     if (spot === 'facing-4bet+') {
       var fourTier = (V && V.archetype && V.archetype.threeBetTier) || 3;
-      var eq4 = estimateEquityVsRange(hero.hole, Math.min(6, Math.max(1, fourTier || 3)), 500);
+      var amoghShove4 = !!(V && V.archetype && V.archetype.id === 'amogh' &&
+        V.stack <= 0 && table.currentBet >= table.bb * 20);
+      var eq4 = amoghShove4
+        ? estimateEquityVsRange(hero.hole, 1, 5000)
+        : (V && V.archetype
+          ? estimateEquityVsFourBetRange(hero.hole, V.archetype.aggression, fourTier, V.archetype.id)
+          : null);
+      if (eq4 == null) eq4 = estimateEquityVsRange(hero.hole, Math.min(6, Math.max(1, fourTier || 3)), 500);
       var need4 = toCall / (pot + toCall);
       var math4 = ' Pay <b>' + fmt(toCall) + '</b> to win <b>' + fmt(pot) + '</b> — need <b>' + pct(need4) + '</b> to break even.';
       if (tier === 1) {
