@@ -224,13 +224,15 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
     return 'seeded eq ' + (shoveEq * 100).toFixed(1) + '% (shove range)';
   }
   if (spot.grossRaiseShoveShortMulti) {
-    var archSSM = BOTS.getArchetype(spot.villain);
+    var archSSM = w.ARCHETYPES.filter(function (a) { return a.id === spot.villain; })[0];
     var heroBetSSM = spot.facedBet || spot.heroBet || 0;
     var heroPotSSM = spot.facedPot || ((spot.potBefore || 0) + heroBetSSM);
     var needVSSM = heroBetSSM / (heroPotSSM + heroBetSSM);
     var vTotalSSM = (spot.villainStack === undefined ? spot.heroStack : spot.villainStack) + (spot.bet || 0);
     var tiersSSM = [];
-    for (var oSSM = 2; oSSM < (spot.nLive || 2); oSSM++) tiersSSM.push(0);
+    var callersAheadSSM = countCallersAheadSpot(spot);
+    for (var oSSM = 1; oSSM < Math.min(3, (spot.nLive || 2) - 1); oSSM++)
+      tiersSSM.push(oSSM <= callersAheadSSM ? 3 : 0);
     var shoveEqSSM = ['alice', 'amogh', 'donald', 'nathan', 'rohan'].indexOf(archSSM.id) !== -1
       ? EQ.estimateEquityVsRaiseShoveShortCustomMulti(spot.hero, spot.board, archSSM.id,
         archSSM.aggression, archSSM.bluff, archSSM.stubborn, needVSSM, tiersSSM,
@@ -240,10 +242,16 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
         archSSM.aggression, archSSM.bluff, archSSM.stubborn, needVSSM, archSSM.id === 'station', tiersSSM,
         vTotalSSM > 0 ? heroBetSSM / vTotalSSM : 0, !!archSSM.friendly,
         (spot.bet || 0) / (heroPotSSM + heroBetSSM));
-    return shoveEqSSM == null ? null : { eq: shoveEqSSM, need: need };
+    if (shoveEqSSM == null) return 'raise-shove-short-multi model empty';
+    shoveEqSSM = Math.max(0, shoveEqSSM - EQ.drawRealizationDiscount(w.__coachTestHooks.handClass(spot.hero, spot.board)));
+    if (v.advice === 'call' && shoveEqSSM < needF - 0.10)
+      problems.push('gross EV failure: raise-shove-short-multi seeded eq ' + (shoveEqSSM * 100).toFixed(1) + '% vs need ' + Math.round(needF * 100) + '% on a call');
+    if (v.advice === 'fold' && shoveEqSSM > needF + 0.10)
+      problems.push('gross EV failure: raise-shove-short-multi seeded eq ' + (shoveEqSSM * 100).toFixed(1) + '% vs need ' + Math.round(needF * 100) + '% on a fold');
+    return 'seeded eq ' + (shoveEqSSM * 100).toFixed(1) + '% (raise-shove-short-multi range)';
   }
   if (spot.grossRaiseShoveShort) {
-    var archSS = BOTS.getArchetype(spot.villain);
+    var archSS = w.ARCHETYPES.filter(function (a) { return a.id === spot.villain; })[0];
     var heroBetSS = spot.heroBet || 0;
     var heroPotSS = (spot.potBefore || 0) + heroBetSS;
     var needVSS = heroBetSS / (heroPotSS + heroBetSS);
@@ -257,7 +265,13 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
         archSS.aggression, archSS.bluff, archSS.stubborn, needVSS, archSS.id === 'station',
         vTotalSS > 0 ? heroBetSS / vTotalSS : 0, !!archSS.friendly,
         (spot.bet || 0) / (heroPotSS + heroBetSS));
-    return shoveEqSS == null ? null : { eq: shoveEqSS, need: need };
+    if (shoveEqSS == null) return 'raise-shove-short model empty';
+    shoveEqSS = Math.max(0, shoveEqSS - EQ.drawRealizationDiscount(w.__coachTestHooks.handClass(spot.hero, spot.board)));
+    if (v.advice === 'call' && shoveEqSS < needF - 0.10)
+      problems.push('gross EV failure: raise-shove-short seeded eq ' + (shoveEqSS * 100).toFixed(1) + '% vs need ' + Math.round(needF * 100) + '% on a call');
+    if (v.advice === 'fold' && shoveEqSS > needF + 0.10)
+      problems.push('gross EV failure: raise-shove-short seeded eq ' + (shoveEqSS * 100).toFixed(1) + '% vs need ' + Math.round(needF * 100) + '% on a fold');
+    return 'seeded eq ' + (shoveEqSS * 100).toFixed(1) + '% (raise-shove-short range)';
   }
   if (spot.grossRaiseMulti) {
     var archRM = spot.villain
@@ -3520,7 +3534,7 @@ setTimeout(function () {
       var overbetCaveat = /overstates your chances here/.test(msg);
       if (pct != null && v.advice === 'fold' && pct > needF + 0.03 && !overbetCaveat)
         problems.push('quoted eq ' + Math.round(pct * 100) + '% above need ' + Math.round(needF * 100) + '% on a fold');
-      if (spot.grossCheck || spot.grossBig || spot.grossBigMulti || spot.grossOverMulti || spot.grossSmallMulti || spot.grossSmall || spot.grossOver || spot.grossShove) evNote += (evNote ? ' | ' : '') + grossCheckSpot(spot, msg, v, needF, problems);
+      if (spot.grossCheck || spot.grossBig || spot.grossBigMulti || spot.grossOverMulti || spot.grossSmallMulti || spot.grossSmall || spot.grossOver || spot.grossShove || spot.grossRaiseMulti || spot.grossRaiseShoveShort || spot.grossRaiseShoveShortMulti) evNote += (evNote ? ' | ' : '') + grossCheckSpot(spot, msg, v, needF, problems);
     }
     // Facing-raise spots carry the same gross check when flagged (v1.8.344):
     // the flag was silently ignored before, because the block above only

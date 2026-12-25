@@ -2532,5 +2532,15 @@ console.log('\n190. v1.8.419: the coach prices the aggressor, not the caller in 
     'pickVillain breaks max-bet ties by the latest bet/raise on the street: a caller seated before the aggressor no longer gets priced as the villain (top pair vs Maniac raise plus caller called a random-hand price, now folds against the raise pool, v1.8.419)');
 }
 
+console.log('\n191. v1.8.420: the lab raise gross checks actually run');
+{
+  var labSrc420 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(labSrc420.indexOf('spot.grossRaiseMulti || spot.grossRaiseShoveShort || spot.grossRaiseShoveShortMulti') !== -1 &&
+     labSrc420.indexOf('BOTS.getArchetype') === -1 &&
+     labSrc420.indexOf('need: need') === -1 &&
+     labSrc420.indexOf('raise-shove-short-multi seeded eq') !== -1,
+    'grossRaiseMulti and both shove-short gross flags are wired into the gross-check call and their branches report seeded-eq failures instead of referencing undefined BOTS/need: the raise spots since v1.8.412 were advice-pinned only until now (v1.8.420)');
+}
+
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
 process.exit(fail ? 1 : 0);
