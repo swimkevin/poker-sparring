@@ -1205,8 +1205,8 @@ console.log('\n95. v1.8.289: facing a raise is priced vs the raise range');
     'the raise rule models the bot\'s noisy threshold with normCdf ramps (v1.8.376 replaces the v1.8.289 hard steps): a value raise needs eq over need+margin AND over 0.74, but the probability ramps through the gate with sigma 0.043 (prob agg*0.55 when ms is over 0.55, agg*0.22 otherwise — the bot decides on a 150-sim noisy eq, so holdings just above 0.74 raised about half as often as the step predicted; the per-eq1-bin calibration proves the bot follows Phi((polluted eq1 - 0.74)/0.043)), and a bluff raise needs ms over 0.22 with eq in the (0.25, need+margin] window ramped the same way (prob bluff*0.16) — the coach no longer prices a raise with the betting range (v1.8.289)');
   ok(src.indexOf('function villainRaiseInfo(idx)') !== -1 &&
      src.indexOf("entries[i].action === 'raise'") !== -1 &&
-     src.indexOf('needV: heroBet / (heroPot + heroBet)') !== -1,
-    'the coach detects a raise from the timeline (the villain\'s last action on the street is a raise) and reads the villain\'s own need from hero\'s bet before it (v1.8.289)');
+     src.indexOf('needV: toCallV / (potBefore + toCallV)') !== -1,
+    'the coach detects a raise from the timeline (the villain\'s last action on the street is a raise) and reads the villain\'s own need from the bet he faced, whoever made it (v1.8.289; v1.8.417 generalizes hero\'s bet to any faced bet)');
   ok(src.indexOf('estimateEquityVsRaiseRange(hero.hole, table.community,') !== -1 &&
      src.indexOf('estimateEquityVsRaiseRangePostflop(hero.hole, table.community,') !== -1,
     'the coach prices a raise with the raise pricers on the river and off it, and the leak tracker mirrors it in the bad-chase and weak-fold branches (v1.8.289)');
@@ -1866,8 +1866,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('521 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (521; was 517 at v1.8.415, moved by the shove-short-multi spots in v1.8.416 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('524 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (524; was 521 at v1.8.416, moved by the cold-raise spots in v1.8.417 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2499,6 +2499,17 @@ console.log('\n187. v1.8.416: a multiway short-SPR shove-raise prices off the sh
      (appSrc416.match(/estimateEquityVsRaiseShoveShort(Multi|CustomMulti)\(hero\.hole/g) || []).length === 5 &&
      labSrc416.indexOf("name: 'river-toppair-vs-maniac-shove-raise-short-multi-fold'") !== -1,
     'a multiway all-in raise at SPR < 2.5 prices off the multiway shove pool (SPR branch on multiway equity plus clamped normal raises, beating everyone still in): top pair truth Maniac 20.6% / Amogh 20.7% vs lead-multi ~45%, model 21.0% / 21.8%; coach and leak tracker route short multiway shove-raises to it (v1.8.416)');
+}
+
+console.log('\n188. v1.8.417: a raise over someone else\'s bet prices off the raise pool');
+{
+  var appSrc417 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  var labSrc417 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(appSrc417.indexOf('var toCallV = faced - villainPrev;') !== -1 &&
+     appSrc417.indexOf('needV: toCallV / (potBefore + toCallV)') !== -1 &&
+     appSrc417.indexOf('cold: facedPlayer !== 0') !== -1 &&
+     labSrc417.indexOf("name: 'river-toppair-vs-amogh-cold-raise-multi-fold'") !== -1,
+    'villainRaiseInfo reads the bet the villain actually faced, whoever made it: a cold raise over a third player bet, a raise behind after hero called, and a re-raise all price off the raise pool with needV, SPR and stack fraction from the faced bet and the pot before the raise (top pair cold vs Amogh river raise truth ~6%, lumped lead-multi quoted ~44% and called; model ~7% and folds, v1.8.417)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

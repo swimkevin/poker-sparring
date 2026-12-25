@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.416';
+  var APP_VERSION = '1.8.417';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -1596,20 +1596,28 @@
       if (entries[i].player === idx && (entries[i].action === 'bet' || entries[i].action === 'call')) break;
     }
     if (ri < 0) return null;
-    var hi = -1;
-    for (var j = ri - 1; j >= 0; j--) {
-      if (entries[j].player === 0 && (entries[j].action === 'bet' || entries[j].action === 'raise')) { hi = j; break; }
+    var raiseTo = entries[ri].bet || 0;
+    var villainPrev = 0, faced = 0, facedPlayer = -1;
+    for (var j = 0; j < ri; j++) {
+      if (entries[j].player === idx && typeof entries[j].bet === 'number')
+        villainPrev = entries[j].bet;
+      if (entries[j].player !== idx &&
+          (entries[j].action === 'bet' || entries[j].action === 'raise') &&
+          (entries[j].bet || 0) > faced) {
+        faced = entries[j].bet || 0;
+        facedPlayer = entries[j].player;
+      }
     }
-    if (hi < 0) return null;
-    var heroBet = entries[hi].bet || 0;
-    var heroPot = entries[hi].pot || 0;
-    if (!(heroBet > 0) || !(heroPot > 0)) return null;
+    if (!(faced > villainPrev) || !(raiseTo > faced)) return null;
+    var toCallV = faced - villainPrev;
+    var potBefore = (entries[ri].pot || 0) - (raiseTo - villainPrev);
+    if (!(potBefore > 0)) return null;
     var pl = table.players[idx];
     var vTotal = pl ? (pl.stack || 0) + (pl.bet || 0) : 0;
-    var sprV = pl ? vTotal / heroPot : 99;
-    return { needV: heroBet / (heroPot + heroBet), deep: sprV >= 2.5,
-      stackFrac: vTotal > 0 ? heroBet / vTotal : 0, heroBet: heroBet, heroPot: heroPot,
-      raiseTo: entries[ri].bet || 0 };
+    var sprV = pl ? (vTotal - villainPrev) / potBefore : 99;
+    return { needV: toCallV / (potBefore + toCallV), deep: sprV >= 2.5,
+      stackFrac: vTotal > 0 ? toCallV / vTotal : 0, heroBet: toCallV, heroPot: potBefore,
+      raiseTo: raiseTo, cold: facedPlayer !== 0 };
   }
 
   function villainSizingTell(idx) {

@@ -2049,6 +2049,28 @@ setTimeout(function () {
       ok(verdictToppairShoveShortMulti.advice === 'fold' &&
           stripAdvice(verdictToppairShoveShortMulti.msg).indexOf('raises with on the river') !== -1,
         'coach folds top pair to Maniac short-SPR river shove-raise multiway quoting the shove-short-multi price ~21% (v1.8.416), got ' + verdictToppairShoveShortMulti.advice + ': ' + stripAdvice(verdictToppairShoveShortMulti.msg));
+      var coldRaiseTimeline = [
+        { t: 'action', street: 'river', player: 2, action: 'bet', bet: 200, pot: 600 },
+        { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }];
+      var verdictToppairColdRaiseAmogh = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 3 }], 'amogh', 'river', 600, 400, Q7259, 2000, 2000, coldRaiseTimeline, 3, 0, 0, 200);
+      ok(verdictToppairColdRaiseAmogh.advice === 'fold' &&
+          stripAdvice(verdictToppairColdRaiseAmogh.msg).indexOf('raises with on the river') !== -1,
+        'coach folds top pair cold to Amogh river raise over a third player bet quoting the raise-multi price ~7% (the lumped lead-multi price quoted ~44% and called a 33% need, v1.8.417), got ' + verdictToppairColdRaiseAmogh.advice + ': ' + stripAdvice(verdictToppairColdRaiseAmogh.msg));
+      var leakToppairColdRaiseAmogh = postflopLeak([{ r: 12, s: 1 }, { r: 14, s: 3 }], 'amogh', Q7259, 'river', 400, 600, 600,
+        coldRaiseTimeline, 'call', 200, null, null, null, 3);
+      ok(leakToppairColdRaiseAmogh && leakToppairColdRaiseAmogh.type === 'bad-chase',
+        'top pair calling Amogh cold river raise multiway flags bad-chase (raise-multi eq ~7% vs a 33% need; the lumped lead-multi price read ~44% and stayed silent, v1.8.417)');
+      var verdictSetColdRaiseManiac = postflopVerdict([{ r: 12, s: 3 }, { r: 12, s: 1 }], 'maniac', 'river', 600, 400, Q7259, 2000, 2000, coldRaiseTimeline, 3, 0, 0, 200);
+      ok(verdictSetColdRaiseManiac.advice === 'call',
+        'coach calls a set cold against the Maniac river raise multiway (raise-multi eq ~83% vs a 33% need, v1.8.417), got ' + verdictSetColdRaiseManiac.advice + ': ' + stripAdvice(verdictSetColdRaiseManiac.msg));
+      var calledRaiseTimeline = [
+        { t: 'action', street: 'river', player: 2, action: 'bet', bet: 200, pot: 600 },
+        { t: 'action', street: 'river', player: 0, action: 'call', bet: 200, pot: 800 },
+        { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1400 }];
+      var verdictToppairCalledRaise = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 3 }], 'maniac', 'river', 600, 400, Q7259, 2000, 2000, calledRaiseTimeline, 3, 0, 200, 200);
+      ok(verdictToppairCalledRaise.advice === 'fold' &&
+          stripAdvice(verdictToppairCalledRaise.msg).indexOf('raises with on the river') !== -1,
+        'coach folds top pair when the Maniac raises behind after hero called a third player bet (raise-multi price, needV from the faced bet and the pot with hero call in it, v1.8.417), got ' + verdictToppairCalledRaise.advice + ': ' + stripAdvice(verdictToppairCalledRaise.msg));
       // Every one-pair hand is priced vs the betting range off the river
       // (v1.8.275): the tier range understated top pair vs the Rock by
       // 11-14 points (53% quoted vs 67% true on the flop) and overstated

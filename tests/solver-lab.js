@@ -111,6 +111,7 @@ function runSpot(spot) {
     spot.board, spot.nLive || 2, spot.button, spot.heroBet);
   d.head.appendChild(s);
   var t = w.__labTable;
+  if (spot.thirdBet) t.players[2].bet = spot.thirdBet;
   var sawAggro = false;
   (spot.timeline || []).forEach(function (te) {
     if (te.street !== spot.street) return;
@@ -216,8 +217,8 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
   }
   if (spot.grossRaiseShoveShortMulti) {
     var archSSM = BOTS.getArchetype(spot.villain);
-    var heroBetSSM = spot.heroBet || 0;
-    var heroPotSSM = (spot.potBefore || 0) + heroBetSSM;
+    var heroBetSSM = spot.facedBet || spot.heroBet || 0;
+    var heroPotSSM = spot.facedPot || ((spot.potBefore || 0) + heroBetSSM);
     var needVSSM = heroBetSSM / (heroPotSSM + heroBetSSM);
     var vTotalSSM = (spot.villainStack === undefined ? spot.heroStack : spot.villainStack) + (spot.bet || 0);
     var tiersSSM = [];
@@ -258,8 +259,8 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
     var aggrRM = (typeof archRM.aggression === 'number') ? archRM.aggression : 0.5;
     var bluffRM = EQ.villainBluffy(archRM);
     var stubbornRM = (typeof archRM.stubborn === 'number') ? archRM.stubborn : 0.5;
-    var heroBetRM = spot.heroBet || 0;
-    var heroPotRM = spot.potBefore + heroBetRM;
+    var heroBetRM = spot.facedBet || spot.heroBet || 0;
+    var heroPotRM = spot.facedPot || (spot.potBefore + heroBetRM);
     (spot.timeline || []).forEach(function (t) {
       if (t.t === 'action' && t.street === spot.street && t.player === 0 &&
           (t.action === 'bet' || t.action === 'raise') && t.pot) heroPotRM = t.pot;
@@ -3378,7 +3379,32 @@ var SPOTS = [
     grossRaiseShoveShortMulti: true,
     timeline: [
       { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
-      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 800, pot: 1400 }] }
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 800, pot: 1400 }] },
+  { name: 'river-toppair-vs-amogh-cold-raise-multi-fold', kind: 'facing', villain: 'amogh',
+    hero: [C(12, 1), C(14, 3)], board: Q7259,
+    street: 'river', potBefore: 400, bet: 600, thirdBet: 200, facedBet: 200, facedPot: 600,
+    heroStack: 2000, nLive: 3, expect: 'fold',
+    grossRaiseMulti: true, expectWord: 'raises with on the river',
+    timeline: [
+      { t: 'action', street: 'river', player: 2, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }] },
+  { name: 'river-set-vs-maniac-cold-raise-multi-call', kind: 'facing', villain: 'maniac',
+    hero: [C(12, 3), C(12, 1)], board: Q7259,
+    street: 'river', potBefore: 400, bet: 600, thirdBet: 200, facedBet: 200, facedPot: 600,
+    heroStack: 2000, nLive: 3, expect: 'call',
+    grossRaiseMulti: true,
+    timeline: [
+      { t: 'action', street: 'river', player: 2, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }] },
+  { name: 'river-toppair-vs-maniac-called-raise-multi-fold', kind: 'facing', villain: 'maniac',
+    hero: [C(12, 1), C(14, 3)], board: Q7259,
+    street: 'river', potBefore: 400, bet: 600, heroBet: 200, thirdBet: 200, facedBet: 200, facedPot: 800,
+    heroStack: 2000, nLive: 3, expect: 'fold',
+    grossRaiseMulti: true, expectWord: 'raises with on the river',
+    timeline: [
+      { t: 'action', street: 'river', player: 2, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 0, action: 'call', bet: 200, pot: 800 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1400 }] }
 ];
 
 setTimeout(function () {
@@ -3439,7 +3465,7 @@ setTimeout(function () {
     if (spot.kind === 'facing' || spot.kind === 'facing-preflop') {
       var pct = pctOf(msg);
       var toCallF = spot.bet - (spot.heroBet || 0);
-      var potF = spot.potBefore + spot.bet + (spot.heroBet || 0) + callAheadTotal(spot);
+      var potF = spot.potBefore + spot.bet + (spot.heroBet || 0) + (spot.thirdBet || 0) + callAheadTotal(spot);
       var needF = toCallF / (potF + toCallF);
       evNote = pct == null ? 'no equity figure in message'
         : 'coach-implied eq ' + Math.round(pct * 100) + '% vs need ' + Math.round(needF * 100) +
