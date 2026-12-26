@@ -657,8 +657,8 @@ console.log('\n53. v1.8.172: big opens are priced against the strong range');
     'a 6x+ open or an all-in open counts as a big open');
   ok(src.indexOf('var priceTier = amoghShove ? 1 : bigOpen') !== -1,
     'a big open prices the villain 3-bet tier, not the open tier (v1.8.404: a deep Amogh all-in prices tier 1, his shove range)');
-  ok(src.indexOf('!villainAllIn && (!bigOpen || adjEq > 0.5)') !== -1,
-    'premiums only 3-bet a big open when ahead of the strong range, never into an all-in');
+  ok(src.indexOf('(!bigOpen && !blindRaise) || adjEq > 0.5') !== -1,
+    'premiums only 3-bet a big open or blind raise when ahead of the strong range, never into an all-in (v1.8.424)');
   ok(src.indexOf('var villainAllIn = !!(V && V.stack <= 0);') !== -1,
     'an all-in villain is detected from a zero stack after the shove');
 }
@@ -1866,8 +1866,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('538 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (538; was 534 at v1.8.422, moved by the weighted open spots in v1.8.423 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('542 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (542; was 538 at v1.8.423, moved by the limper-open spots in v1.8.424 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2571,6 +2571,16 @@ console.log('\n194. v1.8.423: an open range is weighted and position-aware');
      appSrc423.indexOf('positionScore(table, vIdx) >= 0.75') !== -1 &&
      appSrc423.indexOf('estimateEquityVsOpenRange(hero.hole, V.archetype.openTier || 3,') !== -1,
     'facing-open equity weights holdings by the bot open probabilities at the opener position (AQo vs Alice late open 49% vs 25% early; the old price used her early tier-1 range from every seat) (v1.8.423)');
+}
+
+console.log('\n195. v1.8.424: a big open over limpers is still an open');
+{
+  var eqSrc424 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
+  var appSrc424 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  ok(eqSrc424.indexOf("villainId === 'lag' && limpers > 0") !== -1 &&
+     appSrc424.indexOf('var blindRaise = nCalledPre > 0') !== -1 &&
+     appSrc424.indexOf('nCalledPre > 0 && !villainAllIn') !== -1,
+    'a 6bb+ open over limpers prices off the open range (ATo vs Shark over 4 limpers ~49%, not the 3-bet-tier 29%), swimkev iso-raises tier 4 or better, and a big-blind raise over limpers prices off his three-bet tier (v1.8.424)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

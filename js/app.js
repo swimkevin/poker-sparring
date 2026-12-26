@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.423';
+  var APP_VERSION = '1.8.424';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -2532,14 +2532,20 @@
       ? ((V && V.archetype && V.archetype.threeBetTier) || 3)
       : ((V && V.archetype && V.archetype.openTier) || 3);
     var callersPre = countCallersAfterOpen();
+    var nCalledPre = countLimpers();
+    var blindRaise = nCalledPre > 0 && vIdx >= 0 && vIdx === table.bbIdx;
+    if (nCalledPre > 0 && !blindRaise && !amoghShove && V && V.archetype)
+      priceTier = V.archetype.openTier || 3;
     var callTiers = [priceTier];
     for (var ci = 0; ci < callersPre; ci++) callTiers.push(4);
     var openLate = vIdx >= 0 && positionScore(table, vIdx) >= 0.75;
     var eq = callersPre > 0
       ? estimateEquityVsRanges(hero.hole, [], callTiers, 5000)
-      : (!bigOpen && V && V.archetype)
+      : blindRaise && V && V.archetype
+      ? rangeAwareEquityPreflop(hero.hole, V.archetype.threeBetTier || 3)
+      : (V && V.archetype && (!bigOpen || (nCalledPre > 0 && !villainAllIn)))
       ? estimateEquityVsOpenRange(hero.hole, V.archetype.openTier || 3,
-          V.archetype.openTierLate, V.archetype.limp, V.archetype.id, openLate)
+          V.archetype.openTierLate, V.archetype.limp, V.archetype.id, openLate, nCalledPre)
       : null;
     if (eq == null) eq = rangeAwareEquityPreflop(hero.hole, priceTier);
     var effBB = effStackBB(vIdx);
@@ -2555,7 +2561,8 @@
     var threshold = need + (multiway ? 0.04 : 0) + rp -
       ((V && villainBluffy(V.archetype) > 0.65) ? 0.05 : 0);
 
-    if (tier <= 2 && legal.canRaise && !villainAllIn && (!bigOpen || adjEq > 0.5)) {
+    if (tier <= 2 && legal.canRaise && !villainAllIn &&
+        ((!bigOpen && !blindRaise) || adjEq > 0.5)) {
       var mult = inPos ? 3 : 4;
       var callers = countCallersAfterOpen();
       var three = Math.min(legal.maxRaiseTo, Math.max(legal.minRaiseTo, Math.round(open * (mult + callers))));

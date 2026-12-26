@@ -1100,6 +1100,13 @@ setTimeout(function () {
     var pfOpenAQaliceEarly = preflopVerdict([{ r: 14, s: 0 }, { r: 12, s: 1 }], 'alice', 25,
       [{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 25, pot: 40 }], 2, 25, 0, 2000, 2000, 0, 10);
     ok(pfOpenAQaliceEarly.advice === 'fold', 'AQo folds Alice early open: tier-1 range, ~25% for AQo (v1.8.423) (got ' + pfOpenAQaliceEarly.advice + ')');
+    var pfOpenATsharkLimp = preflopVerdict([{ r: 14, s: 0 }, { r: 10, s: 1 }], 'shark', 65,
+      [{ t: 'action', street: 'preflop', player: 2, action: 'call', bet: 10, pot: 25 },
+       { t: 'action', street: 'preflop', player: 3, action: 'call', bet: 10, pot: 35 },
+       { t: 'action', street: 'preflop', player: 4, action: 'call', bet: 10, pot: 45 },
+       { t: 'action', street: 'preflop', player: 5, action: 'call', bet: 10, pot: 55 },
+       { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 65, pot: 120 }], 6, 65, 10);
+    ok(pfOpenATsharkLimp.advice === 'call', 'ATo calls Shark 65 open over 4 limpers: size is 2.5bb + 1bb per limper, range is his open range (~49%), not a 3-bet range (v1.8.424) (got ' + pfOpenATsharkLimp.advice + ')');
     var pf4betAKmaniac = preflopVerdict([{ r: 14, s: 0 }, { r: 13, s: 1 }], 'maniac', 270,
       [{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 30, pot: 45 },
        { t: 'action', street: 'preflop', player: 2, action: 'raise', bet: 90, pot: 135 },

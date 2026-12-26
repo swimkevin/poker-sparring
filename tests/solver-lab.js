@@ -90,7 +90,7 @@ function tableScript(varName, players, street, currentBet, pot, heroHole, heroSt
     '  { name: "hero", isHero: true }, ' + players,
     '], sb: 5, bb: 10, startingStack: 3000 });',
     'var t = window.' + varName + ';',
-    't.button = ' + (button == null ? 0 : button) + '; t.street = "' + street + '"; t.currentBet = ' + currentBet + '; t.pot = ' + pot + ';',
+    't.button = ' + (button == null ? 0 : button) + '; t.sbIdx = ' + (((button == null ? 0 : button) + 1) % 8) + '; t.bbIdx = ' + (((button == null ? 0 : button) + 2) % 8) + '; t.street = "' + street + '"; t.currentBet = ' + currentBet + '; t.pot = ' + pot + ';',
     't.players[0].hole = ' + JSON.stringify(heroHole) + ';',
     't.players[0].stack = ' + heroStack + '; t.players[0].bet = ' + (heroBet || 0) + '; t.players[0].totalBet = ' + (heroBet || 0) + ';',
     't.players[1].stack = ' + villainStack + '; t.players[1].bet = ' + currentBet + '; t.players[1].totalBet = ' + currentBet + ';',
@@ -177,7 +177,7 @@ function seededGrossEq(spot) {
   }).length;
   if (spot.grossWhich === 'open' && arch) {
     var openEq = EQ.estimateEquityVsOpenRange(spot.hero, arch.openTier, arch.openTierLate,
-      arch.limp, arch.id, !!spot.openLate);
+      arch.limp, arch.id, !!spot.openLate, spot.limpers || 0);
     if (openEq != null) return openEq;
   }
   if (spot.grossWhich === 'threeBet' && arch && pfRaises >= 2) {
@@ -3529,6 +3529,37 @@ var SPOTS = [
     potBefore: 15, bet: 50, heroStack: 2000, nLive: 2, button: 6, openLate: true,
     expect: 'call', grossCheck: true, grossWhich: 'open',
     timeline: [{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 50, pot: 65 }] },
+  { name: 'open-ato-shark-limpers-call', kind: 'facing-preflop', villain: 'shark',
+    hero: [C(14, 0), C(10, 1)], board: [], street: 'preflop',
+    potBefore: 55, bet: 65, heroStack: 2000, nLive: 6, button: 0, limpers: 4,
+    expect: 'call', grossCheck: true, grossWhich: 'open',
+    timeline: [
+      { t: 'action', street: 'preflop', player: 2, action: 'call', bet: 10, pot: 25 },
+      { t: 'action', street: 'preflop', player: 3, action: 'call', bet: 10, pot: 35 },
+      { t: 'action', street: 'preflop', player: 4, action: 'call', bet: 10, pot: 45 },
+      { t: 'action', street: 'preflop', player: 5, action: 'call', bet: 10, pot: 55 },
+      { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 65, pot: 120 }] },
+  { name: 'iso-ats-lag-limpers-call', kind: 'facing-preflop', villain: 'lag',
+    hero: [C(14, 1), C(10, 1)], board: [], street: 'preflop',
+    potBefore: 45, bet: 78, heroStack: 2000, nLive: 5, button: 4, limpers: 3,
+    expect: 'call', grossCheck: true, grossWhich: 'open',
+    timeline: [
+      { t: 'action', street: 'preflop', player: 2, action: 'call', bet: 10, pot: 25 },
+      { t: 'action', street: 'preflop', player: 3, action: 'call', bet: 10, pot: 35 },
+      { t: 'action', street: 'preflop', player: 4, action: 'call', bet: 10, pot: 45 },
+      { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 78, pot: 123 }] },
+  { name: 'blind-raise-kqs-shark-fold', kind: 'facing-preflop', villain: 'shark',
+    hero: [C(13, 1), C(12, 1)], board: [], street: 'preflop',
+    potBefore: 25, bet: 45, heroStack: 2000, nLive: 3, button: 7,
+    expect: 'fold', grossCheck: true, grossWhich: 'threeBet',
+    timeline: [
+      { t: 'action', street: 'preflop', player: 2, action: 'call', bet: 10, pot: 25 },
+      { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 45, pot: 70 }] },
+  { name: 'open-aqo-shark-big-nolimp-fold', kind: 'facing-preflop', villain: 'shark',
+    hero: [C(14, 0), C(12, 1)], board: [], street: 'preflop',
+    potBefore: 15, bet: 65, heroStack: 2000, nLive: 2, button: 0,
+    expect: 'fold', grossCheck: true, grossWhich: 'threeBet',
+    timeline: [{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 65, pot: 80 }] },
   { name: 'river-toppair-vs-maniac-bet-call-caller-first-call', kind: 'facing', villain: 'maniac',
     villainSeat: 2, callerBet: 200,
     hero: [C(12, 1), C(14, 3)], board: Q7259,
