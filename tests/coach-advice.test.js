@@ -1107,6 +1107,12 @@ setTimeout(function () {
        { t: 'action', street: 'preflop', player: 5, action: 'call', bet: 10, pot: 55 },
        { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 65, pot: 120 }], 6, 65, 10);
     ok(pfOpenATsharkLimp.advice === 'call', 'ATo calls Shark 65 open over 4 limpers: size is 2.5bb + 1bb per limper, range is his open range (~49%), not a 3-bet range (v1.8.424) (got ' + pfOpenATsharkLimp.advice + ')');
+    var pfOpenQQaliceLateShove = preflopVerdict([{ r: 12, s: 0 }, { r: 12, s: 1 }], 'alice', 2000,
+      [{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 2000, pot: 2015 }], 2, 2000, 0, 2000, 0, 6);
+    ok(pfOpenQQaliceLateShove.advice === 'call', 'QQ calls Alice late shove: her size is random, her late range is tier 3 (~66% for QQ) (v1.8.425) (got ' + pfOpenQQaliceLateShove.advice + ')');
+    var pfOpenQQaliceEarlyShove = preflopVerdict([{ r: 12, s: 0 }, { r: 12, s: 1 }], 'alice', 2000,
+      [{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 2000, pot: 2015 }], 2, 2000, 0, 2000, 0, 0);
+    ok(pfOpenQQaliceEarlyShove.advice === 'fold', 'QQ folds Alice early shove: tier-1 range, ~32% for QQ (v1.8.425) (got ' + pfOpenQQaliceEarlyShove.advice + ')');
     var pf4betAKmaniac = preflopVerdict([{ r: 14, s: 0 }, { r: 13, s: 1 }], 'maniac', 270,
       [{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 30, pot: 45 },
        { t: 'action', street: 'preflop', player: 2, action: 'raise', bet: 90, pot: 135 },

@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.424';
+  var APP_VERSION = '1.8.425';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -2220,7 +2220,8 @@
         ? estimateEquityVsFourBetRange(hero.hole, V.archetype.aggression, threeTierV, V.archetype.id)
         : (!amoghShoveV && spot === 'facing-3bet' && V && V.archetype)
         ? estimateEquityVsThreeBetRange(hero.hole, V.archetype.aggression, threeTierV, V.archetype.id)
-        : (!amoghShoveV && spot === 'facing-open' && table.currentBet < table.bb * 6 && V && V.archetype)
+        : (!amoghShoveV && spot === 'facing-open' && V && V.archetype &&
+            (table.currentBet < table.bb * 6 || V.archetype.id === 'alice'))
         ? estimateEquityVsOpenRange(hero.hole, openTierV, V.archetype.openTierLate,
             V.archetype.limp, V.archetype.id,
             c.vIdx >= 0 && positionScore(table, c.vIdx) >= 0.75)
@@ -2534,7 +2535,8 @@
     var callersPre = countCallersAfterOpen();
     var nCalledPre = countLimpers();
     var blindRaise = nCalledPre > 0 && vIdx >= 0 && vIdx === table.bbIdx;
-    if (nCalledPre > 0 && !blindRaise && !amoghShove && V && V.archetype)
+    var aliceOpen = !!(V && V.archetype && V.archetype.id === 'alice' && !blindRaise);
+    if ((nCalledPre > 0 || aliceOpen) && !blindRaise && !amoghShove && V && V.archetype)
       priceTier = V.archetype.openTier || 3;
     var callTiers = [priceTier];
     for (var ci = 0; ci < callersPre; ci++) callTiers.push(4);
@@ -2543,7 +2545,7 @@
       ? estimateEquityVsRanges(hero.hole, [], callTiers, 5000)
       : blindRaise && V && V.archetype
       ? rangeAwareEquityPreflop(hero.hole, V.archetype.threeBetTier || 3)
-      : (V && V.archetype && (!bigOpen || (nCalledPre > 0 && !villainAllIn)))
+      : (V && V.archetype && (!bigOpen || aliceOpen || (nCalledPre > 0 && !villainAllIn)))
       ? estimateEquityVsOpenRange(hero.hole, V.archetype.openTier || 3,
           V.archetype.openTierLate, V.archetype.limp, V.archetype.id, openLate, nCalledPre)
       : null;

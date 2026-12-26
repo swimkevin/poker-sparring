@@ -1866,8 +1866,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('542 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (542; was 538 at v1.8.423, moved by the limper-open spots in v1.8.424 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('546 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (546; was 542 at v1.8.424, moved by the Alice size spots in v1.8.425 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2581,6 +2581,14 @@ console.log('\n195. v1.8.424: a big open over limpers is still an open');
      appSrc424.indexOf('var blindRaise = nCalledPre > 0') !== -1 &&
      appSrc424.indexOf('nCalledPre > 0 && !villainAllIn') !== -1,
     'a 6bb+ open over limpers prices off the open range (ATo vs Shark over 4 limpers ~49%, not the 3-bet-tier 29%), swimkev iso-raises tier 4 or better, and a big-blind raise over limpers prices off his three-bet tier (v1.8.424)');
+}
+
+console.log('\n196. v1.8.425: Alice preflop size is random, not strength');
+{
+  var appSrc425 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  ok(appSrc425.indexOf("var aliceOpen = !!(V && V.archetype && V.archetype.id === 'alice'") !== -1 &&
+     appSrc425.indexOf('(!bigOpen || aliceOpen ||') !== -1,
+    'Alice min, big and shove opens all price off her weighted open range at her seat (QQ vs her late shove ~66% call, vs her early shove ~32% fold); her big-blind raise over players who just called keeps the three-bet-tier price (v1.8.425)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
