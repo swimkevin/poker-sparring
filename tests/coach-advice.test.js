@@ -1094,6 +1094,12 @@ setTimeout(function () {
       [{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 30, pot: 45 },
        { t: 'action', street: 'preflop', player: 2, action: 'raise', bet: 2000, pot: 2045 }], 2, 2000, 0, 2000, 0);
     ok(pf3betQQlagShove.advice === 'call', 'QQ vs swimkev 3-bet shove still calls at ~53% weighted (v1.8.422) (got ' + pf3betQQlagShove.advice + ')');
+    var pfOpenAQaliceLate = preflopVerdict([{ r: 14, s: 0 }, { r: 12, s: 1 }], 'alice', 25,
+      [{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 25, pot: 40 }], 2, 25, 0, 2000, 2000, 6, 10);
+    ok(pfOpenAQaliceLate.advice === 'call', 'AQo calls Alice late open: her late range is tier 3 (~49% for AQo), not early tier 1 (v1.8.423) (got ' + pfOpenAQaliceLate.advice + ')');
+    var pfOpenAQaliceEarly = preflopVerdict([{ r: 14, s: 0 }, { r: 12, s: 1 }], 'alice', 25,
+      [{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 25, pot: 40 }], 2, 25, 0, 2000, 2000, 0, 10);
+    ok(pfOpenAQaliceEarly.advice === 'fold', 'AQo folds Alice early open: tier-1 range, ~25% for AQo (v1.8.423) (got ' + pfOpenAQaliceEarly.advice + ')');
     var pf4betAKmaniac = preflopVerdict([{ r: 14, s: 0 }, { r: 13, s: 1 }], 'maniac', 270,
       [{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 30, pot: 45 },
        { t: 'action', street: 'preflop', player: 2, action: 'raise', bet: 90, pot: 135 },

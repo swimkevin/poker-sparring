@@ -1866,8 +1866,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('534 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (534; was 530 at v1.8.421, moved by the weighted 3-bet spots in v1.8.422 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('538 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (538; was 534 at v1.8.422, moved by the weighted open spots in v1.8.423 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2561,6 +2561,16 @@ console.log('\n193. v1.8.422: a 3-bet range is weighted, not a tier');
      eqSrc422.indexOf("villainId === 'lag' && tier >= 3") !== -1 &&
      appSrc422.indexOf('estimateEquityVsThreeBetRange(hero.hole, V.archetype.aggression, threeTier, V.archetype.id)') !== -1,
     'facing-3bet equity weights holdings by the bot 3-bet probabilities (JJ vs swimkev 46% weighted vs 58% uniform tier-3; his tier-3+ hands mostly call the open instead of 3-betting), Nathan/Rohan null for the tier fallback (v1.8.422)');
+}
+
+console.log('\n194. v1.8.423: an open range is weighted and position-aware');
+{
+  var eqSrc423 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
+  var appSrc423 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  ok(eqSrc423.indexOf('function estimateEquityVsOpenRange') !== -1 &&
+     appSrc423.indexOf('positionScore(table, vIdx) >= 0.75') !== -1 &&
+     appSrc423.indexOf('estimateEquityVsOpenRange(hero.hole, V.archetype.openTier || 3,') !== -1,
+    'facing-open equity weights holdings by the bot open probabilities at the opener position (AQo vs Alice late open 49% vs 25% early; the old price used her early tier-1 range from every seat) (v1.8.423)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

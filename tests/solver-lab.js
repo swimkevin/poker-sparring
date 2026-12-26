@@ -175,6 +175,11 @@ function seededGrossEq(spot) {
   var pfRaises = (spot.timeline || []).filter(function (t) {
     return t.street === 'preflop' && (t.action === 'raise' || t.action === 'bet');
   }).length;
+  if (spot.grossWhich === 'open' && arch) {
+    var openEq = EQ.estimateEquityVsOpenRange(spot.hero, arch.openTier, arch.openTierLate,
+      arch.limp, arch.id, !!spot.openLate);
+    if (openEq != null) return openEq;
+  }
   if (spot.grossWhich === 'threeBet' && arch && pfRaises >= 2) {
     var threeEq = EQ.estimateEquityVsThreeBetRange(spot.hero, arch.aggression, arch.threeBetTier, arch.id);
     if (threeEq != null) return threeEq;
@@ -1484,21 +1489,21 @@ var SPOTS = [
   { name: 'reshove-aj-rock-fold', kind: 'facing-preflop', villain: 'rock',
     hero: [C(14, 0), C(11, 1)], board: [], street: 'preflop',
     potBefore: 15, bet: 30, heroStack: 100, villainStack: 3000, nLive: 2, expect: 'fold',
-    mode: 'tourney', button: 1, grossCheck: true,
+    mode: 'tourney', button: 1, grossCheck: true, grossWhich: 'open', openLate: true,
     timeline: [
       { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 30, pot: 45 }
     ] },
   { name: 'reshove-aq-rock-fold', kind: 'facing-preflop', villain: 'rock',
     hero: [C(14, 0), C(12, 1)], board: [], street: 'preflop',
     potBefore: 15, bet: 30, heroStack: 100, villainStack: 3000, nLive: 2, expect: 'fold',
-    mode: 'tourney', button: 1, grossCheck: true,
+    mode: 'tourney', button: 1, grossCheck: true, grossWhich: 'open', openLate: true,
     timeline: [
       { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 30, pot: 45 }
     ] },
-  { name: 'reshove-jj-rock-fold', kind: 'facing-preflop', villain: 'rock',
+  { name: 'reshove-jj-rock-late-raise', kind: 'facing-preflop', villain: 'rock',
     hero: [C(11, 0), C(11, 1)], board: [], street: 'preflop',
-    potBefore: 15, bet: 30, heroStack: 100, villainStack: 3000, nLive: 2, expect: 'fold',
-    mode: 'tourney', button: 1, grossCheck: true,
+    potBefore: 15, bet: 30, heroStack: 100, villainStack: 3000, nLive: 2, expect: 'raise',
+    mode: 'tourney', button: 1, grossCheck: true, grossWhich: 'open', openLate: true,
     timeline: [
       { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 30, pot: 45 }
     ] },
@@ -1516,10 +1521,10 @@ var SPOTS = [
     timeline: [
       { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 30, pot: 45 }
     ] },
-  { name: 'reshove-ako-rock-fold', kind: 'facing-preflop', villain: 'rock',
+  { name: 'reshove-ako-rock-late-raise', kind: 'facing-preflop', villain: 'rock',
     hero: [C(14, 0), C(13, 1)], board: [], street: 'preflop',
-    potBefore: 15, bet: 30, heroStack: 100, villainStack: 3000, nLive: 2, expect: 'fold',
-    mode: 'tourney', button: 1, grossCheck: true,
+    potBefore: 15, bet: 30, heroStack: 100, villainStack: 3000, nLive: 2, expect: 'raise',
+    mode: 'tourney', button: 1, grossCheck: true, grossWhich: 'open', openLate: true,
     timeline: [
       { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 30, pot: 45 }
     ] },
@@ -3504,6 +3509,26 @@ var SPOTS = [
     timeline: [
       { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 30, pot: 45 },
       { t: 'action', street: 'preflop', player: 2, action: 'raise', bet: 2000, pot: 2045 }] },
+  { name: 'open-aqo-alice-late-call', kind: 'facing-preflop', villain: 'alice',
+    hero: [C(14, 0), C(12, 1)], board: [], street: 'preflop',
+    potBefore: 15, bet: 25, heroStack: 2000, nLive: 2, button: 6, openLate: true,
+    expect: 'call', grossCheck: true, grossWhich: 'open',
+    timeline: [{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 25, pot: 40 }] },
+  { name: 'open-aqo-alice-early-fold', kind: 'facing-preflop', villain: 'alice',
+    hero: [C(14, 0), C(12, 1)], board: [], street: 'preflop',
+    potBefore: 15, bet: 25, heroStack: 2000, nLive: 2, button: 0, openLate: false,
+    expect: 'fold', grossCheck: true, grossWhich: 'open',
+    timeline: [{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 25, pot: 40 }] },
+  { name: 'open-kqs-donald-late-raise', kind: 'facing-preflop', villain: 'donald',
+    hero: [C(13, 1), C(12, 1)], board: [], street: 'preflop',
+    potBefore: 15, bet: 40, heroStack: 2000, nLive: 2, button: 6, openLate: true,
+    expect: 'raise', grossCheck: true, grossWhich: 'open',
+    timeline: [{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 40, pot: 55 }] },
+  { name: 'open-aqo-shark-late-call', kind: 'facing-preflop', villain: 'shark',
+    hero: [C(14, 0), C(12, 1)], board: [], street: 'preflop',
+    potBefore: 15, bet: 50, heroStack: 2000, nLive: 2, button: 6, openLate: true,
+    expect: 'call', grossCheck: true, grossWhich: 'open',
+    timeline: [{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 50, pot: 65 }] },
   { name: 'river-toppair-vs-maniac-bet-call-caller-first-call', kind: 'facing', villain: 'maniac',
     villainSeat: 2, callerBet: 200,
     hero: [C(12, 1), C(14, 3)], board: Q7259,

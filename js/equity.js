@@ -252,6 +252,21 @@ function estimateEquityVsThreeBetRange(hole, aggression, threeBetTier, villainId
   }, 422000 + Math.round(aggression * 1000) + threeBetTier * 17 +
     (villainId ? villainId.length : 0));
 }
+function openProb(tier, openTier, limp, villainId) {
+  if (villainId === 'amogh' && tier <= 1) return 0.45;
+  if (tier > openTier) return 0;
+  var topP = 1;
+  if (tier === openTier && openTier >= 5) topP = openTier === 6 ? 0.3 : 0.55;
+  return topP * (1 - (limp || 0));
+}
+function estimateEquityVsOpenRange(hole, openTier, openTierLate, limp, villainId, late) {
+  if (!hole || typeof openTier !== 'number') return null;
+  var tier = late && typeof openTierLate === 'number' ? openTierLate : openTier;
+  return weightedPreflopEq(hole, function (t) {
+    return openProb(t, tier, limp, villainId);
+  }, 423000 + tier * 17 + Math.round((limp || 0) * 100) + (late ? 1 : 0) +
+    (villainId ? villainId.length : 0));
+}
 function estimateEquityVsBoardClass(hole, community, iters, wantMade) {
   iters = iters || 150;
   var seed = 987654321;
@@ -3917,6 +3932,7 @@ if (typeof module !== 'undefined' && module.exports) {
     estimateEquity: estimateEquity, estimateEquityVsRange: estimateEquityVsRange,
     estimateEquityVsFourBetRange: estimateEquityVsFourBetRange,
     estimateEquityVsThreeBetRange: estimateEquityVsThreeBetRange,
+    estimateEquityVsOpenRange: estimateEquityVsOpenRange,
     seededRnd: seededRnd, cardSeed: cardSeed, normCdf: normCdf,
     estimateEquityVsRangePostflop: estimateEquityVsRangePostflop,
     estimateEquityVsRangePostflopExact: estimateEquityVsRangePostflopExact,

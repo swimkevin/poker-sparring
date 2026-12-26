@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.422';
+  var APP_VERSION = '1.8.423';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -2220,6 +2220,10 @@
         ? estimateEquityVsFourBetRange(hero.hole, V.archetype.aggression, threeTierV, V.archetype.id)
         : (!amoghShoveV && spot === 'facing-3bet' && V && V.archetype)
         ? estimateEquityVsThreeBetRange(hero.hole, V.archetype.aggression, threeTierV, V.archetype.id)
+        : (!amoghShoveV && spot === 'facing-open' && table.currentBet < table.bb * 6 && V && V.archetype)
+        ? estimateEquityVsOpenRange(hero.hole, openTierV, V.archetype.openTierLate,
+            V.archetype.limp, V.archetype.id,
+            c.vIdx >= 0 && positionScore(table, c.vIdx) >= 0.75)
         : null;
       if (eqV == null) eqV = estimateEquityVsRange(hero.hole, Math.min(6, Math.max(1, priceTierV || 3)), 5000);
       var heroTotalV = hero.stack + (hero.bet || 0);
@@ -2530,9 +2534,14 @@
     var callersPre = countCallersAfterOpen();
     var callTiers = [priceTier];
     for (var ci = 0; ci < callersPre; ci++) callTiers.push(4);
+    var openLate = vIdx >= 0 && positionScore(table, vIdx) >= 0.75;
     var eq = callersPre > 0
       ? estimateEquityVsRanges(hero.hole, [], callTiers, 5000)
-      : rangeAwareEquityPreflop(hero.hole, priceTier);
+      : (!bigOpen && V && V.archetype)
+      ? estimateEquityVsOpenRange(hero.hole, V.archetype.openTier || 3,
+          V.archetype.openTierLate, V.archetype.limp, V.archetype.id, openLate)
+      : null;
+    if (eq == null) eq = rangeAwareEquityPreflop(hero.hole, priceTier);
     var effBB = effStackBB(vIdx);
     var stubborn = V && V.archetype ? (V.archetype.stubborn || 0.5) : 0.5;
     var credit = impliedCredit({
