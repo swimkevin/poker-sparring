@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.425';
+  var APP_VERSION = '1.8.426';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -2173,6 +2173,13 @@
     });
   }
 
+  function shortShovePushTier(V, reshove) {
+    if (!V || !V.archetype || V.stack > 0) return null;
+    if (V.archetype.id === 'nathan' || V.archetype.id === 'rohan') return null;
+    if (V.stack + (V.bet || 0) >= table.bb * 13) return null;
+    return reshove ? (V.archetype.callPushTier || 3) : (V.archetype.pushTier || 4);
+  }
+
   function coachShortStack(c) {
     if (gameMode !== 'tourney' || table.street !== 'preflop') return null;
     var effBB = table.bb > 0 ? c.hero.stack / table.bb : 99;
@@ -2216,7 +2223,10 @@
       var priceTierV = amoghShoveV ? 1 : spot === 'facing-open'
         ? (table.currentBet >= table.bb * 6 ? threeTierV : openTierV)
         : threeTierV;
-      var eqV = (!amoghShoveV && spot === 'facing-4bet+' && V && V.archetype)
+      var pushTierV = shortShovePushTier(V, spot !== 'facing-open');
+      var eqV = pushTierV != null
+        ? estimateEquityVsPushRange(hero.hole, pushTierV)
+        : (!amoghShoveV && spot === 'facing-4bet+' && V && V.archetype)
         ? estimateEquityVsFourBetRange(hero.hole, V.archetype.aggression, threeTierV, V.archetype.id)
         : (!amoghShoveV && spot === 'facing-3bet' && V && V.archetype)
         ? estimateEquityVsThreeBetRange(hero.hole, V.archetype.aggression, threeTierV, V.archetype.id)
@@ -2329,7 +2339,10 @@
       var amoghShove3 = V && V.archetype && V.archetype.id === 'amogh' &&
         V.stack <= 0 && table.currentBet >= table.bb * 20;
       var threeTier = amoghShove3 ? 1 : ((V && V.archetype && V.archetype.threeBetTier) || 3);
-      var eq3 = (!amoghShove3 && V && V.archetype)
+      var pushTier3 = shortShovePushTier(V, true);
+      var eq3 = pushTier3 != null
+        ? estimateEquityVsPushRange(hero.hole, pushTier3)
+        : (!amoghShove3 && V && V.archetype)
         ? estimateEquityVsThreeBetRange(hero.hole, V.archetype.aggression, threeTier, V.archetype.id)
         : null;
       if (eq3 == null) eq3 = estimateEquityVsRange(hero.hole, Math.min(6, Math.max(1, threeTier || 3)), 500);
@@ -2536,13 +2549,17 @@
     var nCalledPre = countLimpers();
     var blindRaise = nCalledPre > 0 && vIdx >= 0 && vIdx === table.bbIdx;
     var aliceOpen = !!(V && V.archetype && V.archetype.id === 'alice' && !blindRaise);
-    if ((nCalledPre > 0 || aliceOpen) && !blindRaise && !amoghShove && V && V.archetype)
+    var pushTierOpen = shortShovePushTier(V, false);
+    if (pushTierOpen != null) priceTier = pushTierOpen;
+    else if ((nCalledPre > 0 || aliceOpen) && !blindRaise && !amoghShove && V && V.archetype)
       priceTier = V.archetype.openTier || 3;
     var callTiers = [priceTier];
     for (var ci = 0; ci < callersPre; ci++) callTiers.push(4);
     var openLate = vIdx >= 0 && positionScore(table, vIdx) >= 0.75;
     var eq = callersPre > 0
       ? estimateEquityVsRanges(hero.hole, [], callTiers, 5000)
+      : pushTierOpen != null
+      ? estimateEquityVsPushRange(hero.hole, pushTierOpen)
       : blindRaise && V && V.archetype
       ? rangeAwareEquityPreflop(hero.hole, V.archetype.threeBetTier || 3)
       : (V && V.archetype && (!bigOpen || aliceOpen || (nCalledPre > 0 && !villainAllIn)))

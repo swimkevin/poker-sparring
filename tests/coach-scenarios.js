@@ -1866,8 +1866,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('546 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (546; was 542 at v1.8.424, moved by the Alice size spots in v1.8.425 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('551 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (551; was 546 at v1.8.425, moved by the short-shove spots in v1.8.426 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2589,6 +2589,16 @@ console.log('\n196. v1.8.425: Alice preflop size is random, not strength');
   ok(appSrc425.indexOf("var aliceOpen = !!(V && V.archetype && V.archetype.id === 'alice'") !== -1 &&
      appSrc425.indexOf('(!bigOpen || aliceOpen ||') !== -1,
     'Alice min, big and shove opens all price off her weighted open range at her seat (QQ vs her late shove ~66% call, vs her early shove ~32% fold); her big-blind raise over players who just called keeps the three-bet-tier price (v1.8.425)');
+}
+
+console.log('\n197. v1.8.426: a short-stack shove is a push range, not a 3-bet range');
+{
+  var eqSrc426 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
+  var appSrc426 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  ok(eqSrc426.indexOf('function estimateEquityVsPushRange') !== -1 &&
+     appSrc426.indexOf('function shortShovePushTier') !== -1 &&
+     appSrc426.indexOf('table.bb * 13') !== -1,
+    'an all-in under 13bb prices off pushTier first-in and callPushTier as a reshove (QQ vs Rock 10bb shove ~65% call; his deep shove still folds QQ); Nathan and Rohan never shove, so they keep the fallback (v1.8.426)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

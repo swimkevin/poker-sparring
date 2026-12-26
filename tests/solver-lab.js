@@ -175,6 +175,10 @@ function seededGrossEq(spot) {
   var pfRaises = (spot.timeline || []).filter(function (t) {
     return t.street === 'preflop' && (t.action === 'raise' || t.action === 'bet');
   }).length;
+  if (spot.grossWhich === 'push' && arch) {
+    var pushEq = EQ.estimateEquityVsPushRange(spot.hero, spot.pushTier);
+    if (pushEq != null) return pushEq;
+  }
   if (spot.grossWhich === 'open' && arch) {
     var openEq = EQ.estimateEquityVsOpenRange(spot.hero, arch.openTier, arch.openTierLate,
       arch.limp, arch.id, !!spot.openLate, spot.limpers || 0);
@@ -3579,6 +3583,33 @@ var SPOTS = [
     hero: [C(13, 0), C(13, 1)], board: [], street: 'preflop',
     potBefore: 15, bet: 2000, heroStack: 2000, villainStack: 0, nLive: 2, button: 0, openLate: false,
     expect: 'call', grossCheck: true, grossWhich: 'open',
+    timeline: [{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 2000, pot: 2015 }] },
+  { name: 'open-qq-rock-short-shove-call', kind: 'facing-preflop', villain: 'rock',
+    hero: [C(12, 0), C(12, 1)], board: [], street: 'preflop',
+    potBefore: 15, bet: 100, heroStack: 2000, villainStack: 0, nLive: 2, button: 0, pushTier: 3,
+    expect: 'call', grossCheck: true, grossWhich: 'push',
+    timeline: [{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 100, pot: 115 }] },
+  { name: 'open-tt-rock-short-shove-call', kind: 'facing-preflop', villain: 'rock',
+    hero: [C(10, 0), C(10, 1)], board: [], street: 'preflop',
+    potBefore: 15, bet: 100, heroStack: 2000, villainStack: 0, nLive: 2, button: 0, pushTier: 3,
+    expect: 'call', grossCheck: true, grossWhich: 'push',
+    timeline: [{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 100, pot: 115 }] },
+  { name: 'open-jj-maniac-short-shove-call', kind: 'facing-preflop', villain: 'maniac',
+    hero: [C(11, 0), C(11, 1)], board: [], street: 'preflop',
+    potBefore: 15, bet: 120, heroStack: 2000, villainStack: 0, nLive: 2, button: 0, pushTier: 6,
+    expect: 'call', grossCheck: true, grossWhich: 'push',
+    timeline: [{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 120, pot: 135 }] },
+  { name: 'reshove-tt-lag-short-call', kind: 'facing-preflop', villain: 'lag',
+    hero: [C(10, 0), C(10, 1)], board: [], street: 'preflop',
+    potBefore: 30, bet: 100, heroStack: 2000, villainStack: 0, nLive: 2, button: 0, pushTier: 3,
+    expect: 'call', grossCheck: true, grossWhich: 'push',
+    timeline: [
+      { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 30, pot: 45 },
+      { t: 'action', street: 'preflop', player: 2, action: 'raise', bet: 100, pot: 145 }] },
+  { name: 'open-aqo-rock-deep-shove-fold', kind: 'facing-preflop', villain: 'rock',
+    hero: [C(14, 0), C(12, 1)], board: [], street: 'preflop',
+    potBefore: 15, bet: 2000, heroStack: 2000, villainStack: 0, nLive: 2, button: 0,
+    expect: 'fold', grossCheck: true, grossWhich: 'threeBet',
     timeline: [{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 2000, pot: 2015 }] },
   { name: 'river-toppair-vs-maniac-bet-call-caller-first-call', kind: 'facing', villain: 'maniac',
     villainSeat: 2, callerBet: 200,

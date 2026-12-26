@@ -1113,6 +1113,9 @@ setTimeout(function () {
     var pfOpenQQaliceEarlyShove = preflopVerdict([{ r: 12, s: 0 }, { r: 12, s: 1 }], 'alice', 2000,
       [{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 2000, pot: 2015 }], 2, 2000, 0, 2000, 0, 0);
     ok(pfOpenQQaliceEarlyShove.advice === 'fold', 'QQ folds Alice early shove: tier-1 range, ~32% for QQ (v1.8.425) (got ' + pfOpenQQaliceEarlyShove.advice + ')');
+    var pfOpenQQrockShort = preflopVerdict([{ r: 12, s: 0 }, { r: 12, s: 1 }], 'rock', 100,
+      [{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 100, pot: 115 }], 2, 100, 0, 2000, 0, 0);
+    ok(pfOpenQQrockShort.advice === 'call', 'QQ calls Rock 10bb shove: short-stack push range is tier 3 (~65% for QQ), not his 3-bet tier 1 (v1.8.426) (got ' + pfOpenQQrockShort.advice + ')');
     var pf4betAKmaniac = preflopVerdict([{ r: 14, s: 0 }, { r: 13, s: 1 }], 'maniac', 270,
       [{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 30, pot: 45 },
        { t: 'action', street: 'preflop', player: 2, action: 'raise', bet: 90, pot: 135 },

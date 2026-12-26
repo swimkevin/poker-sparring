@@ -268,6 +268,12 @@ function estimateEquityVsOpenRange(hole, openTier, openTierLate, limp, villainId
   }, 423000 + tier * 17 + Math.round((limp || 0) * 100) + (late ? 1 : 0) +
     (limpers || 0) * 131 + (villainId ? villainId.length : 0));
 }
+function estimateEquityVsPushRange(hole, pushTier) {
+  if (!hole || typeof pushTier !== 'number') return null;
+  return weightedPreflopEq(hole, function (t) {
+    return t <= pushTier ? 1 : 0;
+  }, 426000 + pushTier * 17);
+}
 function estimateEquityVsBoardClass(hole, community, iters, wantMade) {
   iters = iters || 150;
   var seed = 987654321;
@@ -3934,6 +3940,7 @@ if (typeof module !== 'undefined' && module.exports) {
     estimateEquityVsFourBetRange: estimateEquityVsFourBetRange,
     estimateEquityVsThreeBetRange: estimateEquityVsThreeBetRange,
     estimateEquityVsOpenRange: estimateEquityVsOpenRange,
+    estimateEquityVsPushRange: estimateEquityVsPushRange,
     seededRnd: seededRnd, cardSeed: cardSeed, normCdf: normCdf,
     estimateEquityVsRangePostflop: estimateEquityVsRangePostflop,
     estimateEquityVsRangePostflopExact: estimateEquityVsRangePostflopExact,
