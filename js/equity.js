@@ -183,6 +183,75 @@ function estimateEquityVsFourBetRange(hole, aggression, threeBetTier, villainId)
   return score / iters;
 }
 
+function weightedPreflopEq(hole, probFn, seedExtra) {
+  var seed = 987654321;
+  hole.forEach(function (c) { seed = (seed * 31 + c.r * 7 + c.s) % 2147483647; });
+  seed = (seed * 31 + seedExtra) % 2147483647;
+  var rnd = seededRnd(seed);
+  var known = {};
+  hole.forEach(function (c) { known[_key(c)] = 1; });
+  var rest = [];
+  for (var s = 0; s < 4; s++)
+    for (var r = 2; r <= 14; r++)
+      if (!known[_key({ r: r, s: s })]) rest.push({ r: r, s: s });
+  var pool = [], weights = [], wTot = 0;
+  for (var i = 0; i < rest.length; i++)
+    for (var j = i + 1; j < rest.length; j++) {
+      var h = [rest[i], rest[j]];
+      var t = holeTier(h);
+      var isPair = h[0].r === h[1].r;
+      var p = probFn(t);
+      var pUp = probFn(Math.min(6, t + 1));
+      var pDown = probFn(Math.max(1, t - 1));
+      var w = (t > 2 && !isPair)
+        ? 0.86 * p + 0.08 * pUp + 0.06 * pDown
+        : 0.94 * p + 0.06 * pDown;
+      if (w > 0) { pool.push(h); weights.push(w); wTot += w; }
+    }
+  if (!pool.length || !(wTot > 0)) return null;
+  var score = 0, iters = 4000;
+  for (var k = 0; k < iters; k++) {
+    var pick = rnd() * wTot, idx = 0;
+    while (idx < weights.length - 1 && pick > weights[idx]) { pick -= weights[idx]; idx++; }
+    var vh = pool[idx];
+    var vknown = {};
+    vknown[_key(vh[0])] = 1; vknown[_key(vh[1])] = 1;
+    hole.forEach(function (c) { vknown[_key(c)] = 1; });
+    var deck = [];
+    for (var s2 = 0; s2 < 4; s2++)
+      for (var r2 = 2; r2 <= 14; r2++)
+        if (!vknown[_key({ r: r2, s: s2 })]) deck.push({ r: r2, s: s2 });
+    for (var d = 0; d < 5; d++) {
+      var jj = d + Math.floor(rnd() * (deck.length - d));
+      var tmp = deck[d]; deck[d] = deck[jj]; deck[jj] = tmp;
+    }
+    var board = deck.slice(0, 5);
+    var myScore = evaluate7Fast(hole.concat(board)).score;
+    var opScore = evaluate7Fast(vh.concat(board)).score;
+    if (myScore > opScore) score += 1;
+    else if (myScore === opScore) score += 0.5;
+  }
+  return score / iters;
+}
+function threeBetProb(tier, aggression, threeBetTier, villainId) {
+  if (villainId === 'nathan' || villainId === 'rohan') return 0;
+  if (villainId === 'amogh' && tier <= 1) return 0.45;
+  if (tier > threeBetTier) return 0;
+  var p = 0.15 + aggression * 0.35 + (tier <= 1 ? 0.35 : 0);
+  if (tier === 3) p *= 0.7;
+  else if (tier === 4) p *= 0.45;
+  else if (tier >= 5) p *= 0.25;
+  if (villainId === 'lag' && tier >= 3) p *= 0.2;
+  return p;
+}
+function estimateEquityVsThreeBetRange(hole, aggression, threeBetTier, villainId) {
+  if (!hole || typeof aggression !== 'number' || typeof threeBetTier !== 'number') return null;
+  if (villainId === 'nathan' || villainId === 'rohan') return null;
+  return weightedPreflopEq(hole, function (t) {
+    return threeBetProb(t, aggression, threeBetTier, villainId);
+  }, 422000 + Math.round(aggression * 1000) + threeBetTier * 17 +
+    (villainId ? villainId.length : 0));
+}
 function estimateEquityVsBoardClass(hole, community, iters, wantMade) {
   iters = iters || 150;
   var seed = 987654321;
@@ -3847,6 +3916,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     estimateEquity: estimateEquity, estimateEquityVsRange: estimateEquityVsRange,
     estimateEquityVsFourBetRange: estimateEquityVsFourBetRange,
+    estimateEquityVsThreeBetRange: estimateEquityVsThreeBetRange,
     seededRnd: seededRnd, cardSeed: cardSeed, normCdf: normCdf,
     estimateEquityVsRangePostflop: estimateEquityVsRangePostflop,
     estimateEquityVsRangePostflopExact: estimateEquityVsRangePostflopExact,

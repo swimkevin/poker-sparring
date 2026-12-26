@@ -1086,6 +1086,14 @@ setTimeout(function () {
        { t: 'action', street: 'preflop', player: 2, action: 'raise', bet: 90, pot: 135 },
        { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 270, pot: 405 }], 3, 270, 90);
     ok(pf4betQQrock.advice === 'raise', 'QQ vs Rock second re-raise shoves: weighted 4-bet range ~53% for QQ (v1.8.421) (got ' + pf4betQQrock.advice + ')');
+    var pf3betJJlag = preflopVerdict([{ r: 11, s: 0 }, { r: 11, s: 1 }], 'lag', 200,
+      [{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 30, pot: 45 },
+       { t: 'action', street: 'preflop', player: 2, action: 'raise', bet: 200, pot: 245 }], 2, 200, 0);
+    ok(pf3betJJlag.advice === 'fold', 'JJ vs swimkev 3-bet folds: weighted range ~46% for JJ, not the uniform tier-3 ~58% (v1.8.422) (got ' + pf3betJJlag.advice + ')');
+    var pf3betQQlagShove = preflopVerdict([{ r: 12, s: 0 }, { r: 12, s: 1 }], 'lag', 2000,
+      [{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 30, pot: 45 },
+       { t: 'action', street: 'preflop', player: 2, action: 'raise', bet: 2000, pot: 2045 }], 2, 2000, 0, 2000, 0);
+    ok(pf3betQQlagShove.advice === 'call', 'QQ vs swimkev 3-bet shove still calls at ~53% weighted (v1.8.422) (got ' + pf3betQQlagShove.advice + ')');
     var pf4betAKmaniac = preflopVerdict([{ r: 14, s: 0 }, { r: 13, s: 1 }], 'maniac', 270,
       [{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 30, pot: 45 },
        { t: 'action', street: 'preflop', player: 2, action: 'raise', bet: 90, pot: 135 },

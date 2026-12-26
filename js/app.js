@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.421';
+  var APP_VERSION = '1.8.422';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -2218,6 +2218,8 @@
         : threeTierV;
       var eqV = (!amoghShoveV && spot === 'facing-4bet+' && V && V.archetype)
         ? estimateEquityVsFourBetRange(hero.hole, V.archetype.aggression, threeTierV, V.archetype.id)
+        : (!amoghShoveV && spot === 'facing-3bet' && V && V.archetype)
+        ? estimateEquityVsThreeBetRange(hero.hole, V.archetype.aggression, threeTierV, V.archetype.id)
         : null;
       if (eqV == null) eqV = estimateEquityVsRange(hero.hole, Math.min(6, Math.max(1, priceTierV || 3)), 5000);
       var heroTotalV = hero.stack + (hero.bet || 0);
@@ -2322,7 +2324,10 @@
       var amoghShove3 = V && V.archetype && V.archetype.id === 'amogh' &&
         V.stack <= 0 && table.currentBet >= table.bb * 20;
       var threeTier = amoghShove3 ? 1 : ((V && V.archetype && V.archetype.threeBetTier) || 3);
-      var eq3 = estimateEquityVsRange(hero.hole, Math.min(6, Math.max(1, threeTier || 3)), 500);
+      var eq3 = (!amoghShove3 && V && V.archetype)
+        ? estimateEquityVsThreeBetRange(hero.hole, V.archetype.aggression, threeTier, V.archetype.id)
+        : null;
+      if (eq3 == null) eq3 = estimateEquityVsRange(hero.hole, Math.min(6, Math.max(1, threeTier || 3)), 500);
       var suited3 = isSuited(hero.hole);
       var stubborn3 = V && V.archetype ? (V.archetype.stubborn || 0.5) : 0.5;
       var tight3 = V ? villainTighty(V.archetype) : 0.4;

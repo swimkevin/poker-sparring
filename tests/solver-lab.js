@@ -172,6 +172,13 @@ function seededGrossEq(spot) {
     : null;
   if (spot.grossWhich === 'fourBet' && arch)
     return EQ.estimateEquityVsFourBetRange(spot.hero, arch.aggression, arch.threeBetTier, arch.id);
+  var pfRaises = (spot.timeline || []).filter(function (t) {
+    return t.street === 'preflop' && (t.action === 'raise' || t.action === 'bet');
+  }).length;
+  if (spot.grossWhich === 'threeBet' && arch && pfRaises >= 2) {
+    var threeEq = EQ.estimateEquityVsThreeBetRange(spot.hero, arch.aggression, arch.threeBetTier, arch.id);
+    if (threeEq != null) return threeEq;
+  }
   var tier = spot.grossWhich === 'amoghShove' ? 1 : ((arch && (spot.grossWhich === 'threeBet' ? arch.threeBetTier : arch.openTier)) || 3);
   var tiers = [];
   if (spot.kind === 'facing-preflop') {
@@ -3473,6 +3480,30 @@ var SPOTS = [
       { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
       { t: 'action', street: 'river', player: 2, action: 'raise', bet: 600, pot: 1200 },
       { t: 'action', street: 'river', player: 1, action: 'call', bet: 600, pot: 1800 }] },
+  { name: '3bet-jj-lag-weighted-fold', kind: 'facing-preflop', villain: 'lag',
+    hero: [C(11, 1), C(11, 0)], board: [], street: 'preflop',
+    potBefore: 30, bet: 200, heroStack: 2000, nLive: 2, expect: 'fold', grossCheck: true, grossWhich: 'threeBet',
+    timeline: [
+      { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 30, pot: 45 },
+      { t: 'action', street: 'preflop', player: 2, action: 'raise', bet: 200, pot: 245 }] },
+  { name: '3bet-jj-lag-shove-weighted-fold', kind: 'facing-preflop', villain: 'lag',
+    hero: [C(11, 1), C(11, 0)], board: [], street: 'preflop',
+    potBefore: 30, bet: 2000, heroStack: 2000, villainStack: 0, nLive: 2, expect: 'fold', grossCheck: true, grossWhich: 'threeBet',
+    timeline: [
+      { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 30, pot: 45 },
+      { t: 'action', street: 'preflop', player: 2, action: 'raise', bet: 2000, pot: 2045 }] },
+  { name: '3bet-qq-lag-shove-weighted-call', kind: 'facing-preflop', villain: 'lag',
+    hero: [C(12, 1), C(12, 0)], board: [], street: 'preflop',
+    potBefore: 30, bet: 2000, heroStack: 2000, villainStack: 0, nLive: 2, expect: 'call', grossCheck: true, grossWhich: 'threeBet',
+    timeline: [
+      { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 30, pot: 45 },
+      { t: 'action', street: 'preflop', player: 2, action: 'raise', bet: 2000, pot: 2045 }] },
+  { name: '3bet-jj-maniac-shove-weighted-call', kind: 'facing-preflop', villain: 'maniac',
+    hero: [C(11, 1), C(11, 0)], board: [], street: 'preflop',
+    potBefore: 30, bet: 2000, heroStack: 2000, villainStack: 0, nLive: 2, expect: 'call', grossCheck: true, grossWhich: 'threeBet',
+    timeline: [
+      { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 30, pot: 45 },
+      { t: 'action', street: 'preflop', player: 2, action: 'raise', bet: 2000, pot: 2045 }] },
   { name: 'river-toppair-vs-maniac-bet-call-caller-first-call', kind: 'facing', villain: 'maniac',
     villainSeat: 2, callerBet: 200,
     hero: [C(12, 1), C(14, 3)], board: Q7259,
