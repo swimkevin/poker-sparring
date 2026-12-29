@@ -398,6 +398,29 @@ function coldCallBigProb(tier, isPair, suited, aggression, callTier, threeBetTie
       need < 0.42 && pos >= 0.5) noCall *= 0.5;
   return (1 - Math.min(1, raiseP)) * (1 - noCall);
 }
+function limpProb(tier, openTier, callTier, limp, pos, nJustCalled, villainId) {
+  if (villainId === 'amogh' && tier <= 1) return 0;
+  var limpP2 = 0;
+  if (tier <= callTier + 1) {
+    if (tier === 6) {
+      limpP2 = 0.05 + 0.1 * (limp || 0) + (pos >= 0.75 ? 0.05 : 0);
+    } else {
+      limpP2 = 0.3 + 0.45 * (limp || 0) + (pos >= 0.75 ? 0.2 : 0) -
+        0.06 * (tier - openTier) + (nJustCalled > 0 ? 0.15 : 0);
+      limpP2 = Math.max(0.05, Math.min(0.9, limpP2));
+    }
+  }
+  var base;
+  if (tier <= openTier) {
+    var topP = 1;
+    if (tier === openTier && openTier >= 5) topP = openTier === 6 ? 0.3 : 0.55;
+    base = topP * (limp || 0) + (1 - topP) * limpP2;
+  } else {
+    base = limpP2;
+  }
+  if (villainId === 'lag' && tier <= 4 && nJustCalled > 0) base *= 0.15;
+  return base;
+}
 function preflopRangeProbFn(desc) {
   if (!desc || !desc.kind) return null;
   if (desc.kind === 'open') {
@@ -414,6 +437,16 @@ function preflopRangeProbFn(desc) {
     return function (t, isPair, suited) {
       return coldCallProb(t, isPair, suited, desc.aggression, desc.callTier,
         desc.threeBetTier, desc.villainId, desc.pos, desc.need, desc.openBB, desc.sd);
+    };
+  }
+  if (desc.kind === 'limpCall') {
+    if (typeof desc.aggression !== 'number' || typeof desc.callTier !== 'number' ||
+        typeof desc.threeBetTier !== 'number' || typeof desc.openTier !== 'number') return null;
+    return function (t, isPair, suited) {
+      return limpProb(t, desc.openTier, desc.callTier, desc.limp, desc.pos,
+        desc.nJustCalled || 0, desc.villainId) *
+        coldCallProb(t, isPair, suited, desc.aggression, desc.callTier,
+          desc.threeBetTier, desc.villainId, desc.pos, desc.need, desc.openBB, desc.sd);
     };
   }
   if (desc.kind === 'callBig') {
@@ -464,7 +497,12 @@ function estimateEquityVsOpenAndCallers(hole, opener, callers) {
         typeof ca.threeBetTier !== 'number') return null;
     seedExtra += (i + 1) * (ca.callTier * 131 + Math.round(ca.pos * 100) +
       (ca.villainId ? ca.villainId.length : 0));
-    descs.push({
+    descs.push(ca.kind === 'limpCall' ? {
+      kind: 'limpCall', aggression: ca.aggression, callTier: ca.callTier,
+      threeBetTier: ca.threeBetTier, openTier: ca.openTier, limp: ca.limp,
+      nJustCalled: ca.nJustCalled, villainId: ca.villainId, pos: ca.pos,
+      need: ca.need, openBB: ca.openBB, sd: ca.sd
+    } : {
       kind: 'call', aggression: ca.aggression, callTier: ca.callTier,
       threeBetTier: ca.threeBetTier, villainId: ca.villainId, pos: ca.pos,
       need: ca.need, openBB: ca.openBB, sd: ca.sd
@@ -4141,6 +4179,7 @@ if (typeof module !== 'undefined' && module.exports) {
     estimateEquityVsPushRange: estimateEquityVsPushRange,
     coldCallProb: coldCallProb,
     coldCallBigProb: coldCallBigProb,
+    limpProb: limpProb,
     estimateEquityVsOpenAndCallers: estimateEquityVsOpenAndCallers,
     estimateEquityVsPreflopRanges: estimateEquityVsPreflopRanges,
     seededRnd: seededRnd, cardSeed: cardSeed, normCdf: normCdf,

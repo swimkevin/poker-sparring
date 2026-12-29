@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.430';
+  var APP_VERSION = '1.8.431';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -1981,28 +1981,41 @@
 
   function preflopCallersInfo() {
     if (!handRec || !handRec.timeline || !table) return null;
-    var raised = false, justCalled = {}, prevBet = {}, info = [], seen = {};
+    var raised = false, justCalled = {}, justBefore = {}, nJust = 0;
+    var prevBet = {}, info = [], seen = {};
     var ok = true;
     handRec.timeline.forEach(function (t) {
       if (t.t !== 'action' || t.street !== 'preflop') return;
       if (t.action === 'raise' || t.action === 'bet') raised = true;
-      else if (t.action === 'call' && !raised) justCalled[t.player] = true;
-      else if (t.action === 'call' && raised && t.player !== 0 && !seen[t.player]) {
+      else if (t.action === 'call' && !raised) {
+        justCalled[t.player] = true;
+        justBefore[t.player] = nJust;
+        nJust++;
+      } else if (t.action === 'call' && raised && t.player !== 0 && !seen[t.player]) {
         seen[t.player] = true;
         var p = table.players[t.player];
         var callAmt = (t.bet || 0) - (prevBet[t.player] || 0);
-        if (!p || p.folded || !p.archetype || justCalled[t.player] ||
+        if (!p || p.folded || !p.archetype ||
             !(callAmt > 0) || !(t.pot > 0)) { ok = false; return; }
-        info.push({
+        var posC = positionScore(table, t.player);
+        var entry = {
           aggression: p.archetype.aggression,
           callTier: p.archetype.callTier,
           threeBetTier: p.archetype.threeBetTier,
           villainId: p.archetype.id,
-          pos: positionScore(table, t.player),
+          pos: posC,
           need: callAmt / t.pot,
           openBB: table.bb > 0 ? (t.bet || 0) / table.bb : 2.5,
           sd: stackDiscount(p, callAmt, p.archetype)
-        });
+        };
+        if (justCalled[t.player]) {
+          entry.kind = 'limpCall';
+          entry.openTier = posC >= 0.75 && typeof p.archetype.openTierLate === 'number'
+            ? p.archetype.openTierLate : (p.archetype.openTier || 3);
+          entry.limp = p.archetype.limp;
+          entry.nJustCalled = justBefore[t.player] || 0;
+        }
+        info.push(entry);
       }
       if (typeof t.bet === 'number') prevBet[t.player] = t.bet;
     });
@@ -2011,7 +2024,7 @@
 
   function preflopOthersInfo(vIdx) {
     if (!handRec || !handRec.timeline || !table) return null;
-    var raises = 0, openerIdx = -1, nJustCalled = 0, justCalled = {};
+    var raises = 0, openerIdx = -1, nJustCalled = 0, justCalled = {}, justBefore = {};
     var prevBet = {}, callers = [], callersBig = [], seen = {}, ok = true;
     handRec.timeline.forEach(function (t) {
       if (t.t !== 'action' || t.street !== 'preflop') return;
@@ -2020,8 +2033,11 @@
         if (raises === 1) openerIdx = t.player;
         if (seen[t.player]) ok = false;
       } else if (t.action === 'call') {
-        if (raises === 0) { justCalled[t.player] = true; nJustCalled++; }
-        else if (raises === 1 && t.player !== 0 && !seen[t.player]) {
+        if (raises === 0) {
+          justCalled[t.player] = true;
+          justBefore[t.player] = nJustCalled;
+          nJustCalled++;
+        } else if (raises === 1 && t.player !== 0 && !seen[t.player]) {
           seen[t.player] = true;
           callers.push({ idx: t.player, bet: t.bet || 0, pot: t.pot || 0,
             prev: prevBet[t.player] || 0 });
@@ -2064,11 +2080,26 @@
         continue;
       }
       var callAmt = ca.bet - ca.prev;
-      if (justCalled[ca.idx] || !(callAmt > 0) || !(ca.pot > 0)) return null;
+      if (!(callAmt > 0) || !(ca.pot > 0)) return null;
+      var posO = positionScore(table, ca.idx);
+      if (justCalled[ca.idx]) {
+        descs.push({
+          kind: 'limpCall', aggression: cp.archetype.aggression,
+          callTier: cp.archetype.callTier, threeBetTier: cp.archetype.threeBetTier,
+          openTier: posO >= 0.75 && typeof cp.archetype.openTierLate === 'number'
+            ? cp.archetype.openTierLate : (cp.archetype.openTier || 3),
+          limp: cp.archetype.limp, nJustCalled: justBefore[ca.idx] || 0,
+          villainId: cp.archetype.id, pos: posO,
+          need: callAmt / ca.pot,
+          openBB: table.bb > 0 ? ca.bet / table.bb : 2.5,
+          sd: stackDiscount(cp, callAmt, cp.archetype)
+        });
+        continue;
+      }
       descs.push({
         kind: 'call', aggression: cp.archetype.aggression,
         callTier: cp.archetype.callTier, threeBetTier: cp.archetype.threeBetTier,
-        villainId: cp.archetype.id, pos: positionScore(table, ca.idx),
+        villainId: cp.archetype.id, pos: posO,
         need: callAmt / ca.pot,
         openBB: table.bb > 0 ? ca.bet / table.bb : 2.5,
         sd: stackDiscount(cp, callAmt, cp.archetype)
