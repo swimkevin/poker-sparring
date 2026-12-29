@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.427';
+  var APP_VERSION = '1.8.428';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -1939,6 +1939,68 @@
     return ok && info.length ? info : null;
   }
 
+  function preflopOthersInfo(vIdx) {
+    if (!handRec || !handRec.timeline || !table) return null;
+    var raises = 0, openerIdx = -1, nJustCalled = 0, justCalled = {};
+    var prevBet = {}, callers = [], seen = {}, ok = true;
+    handRec.timeline.forEach(function (t) {
+      if (t.t !== 'action' || t.street !== 'preflop') return;
+      if (t.action === 'raise' || t.action === 'bet') {
+        raises++;
+        if (raises === 1) openerIdx = t.player;
+        if (seen[t.player]) ok = false;
+      } else if (t.action === 'call') {
+        if (raises === 0) { justCalled[t.player] = true; nJustCalled++; }
+        else if (raises === 1 && t.player !== 0 && !seen[t.player]) {
+          seen[t.player] = true;
+          callers.push({ idx: t.player, bet: t.bet || 0, pot: t.pot || 0,
+            prev: prevBet[t.player] || 0 });
+        } else if (raises >= 2 && t.player !== 0) {
+          var p2 = table.players[t.player];
+          if (p2 && !p2.folded) ok = false;
+        }
+      }
+      if (typeof t.bet === 'number') prevBet[t.player] = t.bet;
+    });
+    if (!ok) return null;
+    var descs = [];
+    function liveArch(idx) {
+      var p = table.players[idx];
+      return p && !p.folded && !p.sittingOut && p.archetype ? p : null;
+    }
+    if (openerIdx > 0 && openerIdx !== vIdx) {
+      var op = liveArch(openerIdx);
+      if (op) descs.push({
+        kind: 'open', openTier: op.archetype.openTier || 3,
+        openTierLate: op.archetype.openTierLate, limp: op.archetype.limp,
+        villainId: op.archetype.id,
+        late: positionScore(table, openerIdx) >= 0.75,
+        nJustCalled: nJustCalled
+      });
+      else if (table.players[openerIdx] && !table.players[openerIdx].folded) return null;
+    }
+    for (var i = 0; i < callers.length; i++) {
+      var ca = callers[i];
+      if (ca.idx === vIdx) return null;
+      var cp = liveArch(ca.idx);
+      if (!cp) {
+        if (table.players[ca.idx] && !table.players[ca.idx].folded) return null;
+        continue;
+      }
+      var callAmt = ca.bet - ca.prev;
+      if (justCalled[ca.idx] || !(callAmt > 0) || !(ca.pot > 0)) return null;
+      descs.push({
+        kind: 'call', aggression: cp.archetype.aggression,
+        callTier: cp.archetype.callTier, threeBetTier: cp.archetype.threeBetTier,
+        villainId: cp.archetype.id, pos: positionScore(table, ca.idx),
+        need: callAmt / ca.pot,
+        openBB: table.bb > 0 ? ca.bet / table.bb : 2.5,
+        sd: stackDiscount(cp, callAmt, cp.archetype)
+      });
+    }
+    return descs;
+  }
+
   function isNutFlushDraw(hole, community) {
     var suits = [0, 0, 0, 0];
     hole.concat(community).forEach(function (c) { suits[c.s]++; });
@@ -2375,6 +2437,17 @@
         : (!amoghShove3 && V && V.archetype)
         ? estimateEquityVsThreeBetRange(hero.hole, V.archetype.aggression, threeTier, V.archetype.id)
         : null;
+      if (pushTier3 == null && !amoghShove3 && V && V.archetype) {
+        var others3 = preflopOthersInfo(vIdx);
+        if (others3 && others3.length) {
+          var eq3Multi = estimateEquityVsPreflopRanges(hero.hole, [{
+            kind: 'threeBet', aggression: V.archetype.aggression,
+            threeBetTier: threeTier, villainId: V.archetype.id
+          }].concat(others3), 428000 + others3.length * 977 +
+            (V.archetype.id ? V.archetype.id.length : 0));
+          if (eq3Multi != null) eq3 = eq3Multi;
+        }
+      }
       if (eq3 == null) eq3 = estimateEquityVsRange(hero.hole, Math.min(6, Math.max(1, threeTier || 3)), 500);
       var suited3 = isSuited(hero.hole);
       var stubborn3 = V && V.archetype ? (V.archetype.stubborn || 0.5) : 0.5;

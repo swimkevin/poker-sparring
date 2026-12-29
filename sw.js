@@ -1,4 +1,4 @@
-var PS_VERSION = '1.8.427';
+var PS_VERSION = '1.8.428';
 var CACHE_NAME = 'poker-sparring-' + PS_VERSION;
 var V = '?v=' + PS_VERSION;
 var APP_SHELL = [

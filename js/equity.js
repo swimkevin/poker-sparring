@@ -384,12 +384,49 @@ function weightedPreflopEqMulti(hole, probFns, seedExtra) {
   }
   return used ? score / used : null;
 }
+function preflopRangeProbFn(desc) {
+  if (!desc || !desc.kind) return null;
+  if (desc.kind === 'open') {
+    if (typeof desc.openTier !== 'number') return null;
+    var tier = desc.late && typeof desc.openTierLate === 'number' ? desc.openTierLate : desc.openTier;
+    return function (t) {
+      if (desc.villainId === 'lag' && desc.nJustCalled > 0) return t <= 4 ? 0.85 : 0;
+      return openProb(t, tier, desc.limp, desc.villainId);
+    };
+  }
+  if (desc.kind === 'call') {
+    if (typeof desc.aggression !== 'number' || typeof desc.callTier !== 'number' ||
+        typeof desc.threeBetTier !== 'number') return null;
+    return function (t, isPair, suited) {
+      return coldCallProb(t, isPair, suited, desc.aggression, desc.callTier,
+        desc.threeBetTier, desc.villainId, desc.pos, desc.need, desc.openBB, desc.sd);
+    };
+  }
+  if (desc.kind === 'threeBet') {
+    if (typeof desc.aggression !== 'number' || typeof desc.threeBetTier !== 'number') return null;
+    return function (t) {
+      return threeBetProb(t, desc.aggression, desc.threeBetTier, desc.villainId);
+    };
+  }
+  return null;
+}
+function estimateEquityVsPreflopRanges(hole, descs, seedExtra) {
+  if (!hole || !descs || !descs.length) return null;
+  var probFns = [];
+  for (var i = 0; i < descs.length; i++) {
+    var fn = preflopRangeProbFn(descs[i]);
+    if (!fn) return null;
+    probFns.push(fn);
+  }
+  return weightedPreflopEqMulti(hole, probFns, seedExtra || 428000);
+}
 function estimateEquityVsOpenAndCallers(hole, opener, callers) {
   if (!hole || !opener || typeof opener.openTier !== 'number' || !callers || !callers.length) return null;
   var tier = opener.late && typeof opener.openTierLate === 'number' ? opener.openTierLate : opener.openTier;
-  var probFns = [function (t) {
-    if (opener.villainId === 'lag' && opener.nJustCalled > 0) return t <= 4 ? 0.85 : 0;
-    return openProb(t, tier, opener.limp, opener.villainId);
+  var descs = [{
+    kind: 'open', openTier: opener.openTier, openTierLate: opener.openTierLate,
+    limp: opener.limp, villainId: opener.villainId, late: opener.late,
+    nJustCalled: opener.nJustCalled
   }];
   var seedExtra = 427000 + tier * 17 + (opener.late ? 1 : 0);
   for (var i = 0; i < callers.length; i++) {
@@ -398,14 +435,13 @@ function estimateEquityVsOpenAndCallers(hole, opener, callers) {
         typeof ca.threeBetTier !== 'number') return null;
     seedExtra += (i + 1) * (ca.callTier * 131 + Math.round(ca.pos * 100) +
       (ca.villainId ? ca.villainId.length : 0));
-    probFns.push((function (c) {
-      return function (t, isPair, suited) {
-        return coldCallProb(t, isPair, suited, c.aggression, c.callTier,
-          c.threeBetTier, c.villainId, c.pos, c.need, c.openBB, c.sd);
-      };
-    })(ca));
+    descs.push({
+      kind: 'call', aggression: ca.aggression, callTier: ca.callTier,
+      threeBetTier: ca.threeBetTier, villainId: ca.villainId, pos: ca.pos,
+      need: ca.need, openBB: ca.openBB, sd: ca.sd
+    });
   }
-  return weightedPreflopEqMulti(hole, probFns, seedExtra);
+  return estimateEquityVsPreflopRanges(hole, descs, seedExtra);
 }
 function estimateEquityVsBoardClass(hole, community, iters, wantMade) {
   iters = iters || 150;
@@ -4076,6 +4112,7 @@ if (typeof module !== 'undefined' && module.exports) {
     estimateEquityVsPushRange: estimateEquityVsPushRange,
     coldCallProb: coldCallProb,
     estimateEquityVsOpenAndCallers: estimateEquityVsOpenAndCallers,
+    estimateEquityVsPreflopRanges: estimateEquityVsPreflopRanges,
     seededRnd: seededRnd, cardSeed: cardSeed, normCdf: normCdf,
     estimateEquityVsRangePostflop: estimateEquityVsRangePostflop,
     estimateEquityVsRangePostflopExact: estimateEquityVsRangePostflopExact,
