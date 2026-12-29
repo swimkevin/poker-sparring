@@ -1,13 +1,38 @@
-// Flagged-modes test: the feature-flagged modes (heads-up, push/fold trainer,
-// custom bots) are hidden from the default UI, so nothing exercises them day
-// to day. This boots the real app with all flags on and plays each mode end
-// to end, so a regression can't rot behind a flag unnoticed.
+// Flagged-modes test: heads-up and the push/fold trainer are hidden from
+// the default UI behind feature flags, so nothing exercises them day to
+// day. This boots the real app with all flags on and plays each mode end
+// to end, so a regression can't rot behind a flag unnoticed. The custom-bot
+// builder is enabled for everyone (v1.8.432), so a second default boot
+// pins it visible with no flags in the URL.
 'use strict';
 var path = require('path');
 var fs = require('fs');
 var jsdom = require('jsdom');
 var JSDOM = jsdom.JSDOM;
 var dir = path.join(__dirname, '..');
+var defaultFails = 0;
+(function () {
+  var ddom = new JSDOM(fs.readFileSync(path.join(dir, 'index.html'), 'utf8'),
+    { url: 'http://localhost/', pretendToBeVisual: true, runScripts: 'dangerously' });
+  var dw = ddom.window, dd = dw.document;
+  dw.scrollTo = function () {}; dw.confirm = function () { return true; };
+  dw.HTMLCanvasElement.prototype.getContext = function () {
+    return new Proxy({}, { get: function () { return function () {}; }, set: function () { return true; } });
+  };
+  ['cards', 'evaluator', 'equity', 'engine', 'bots', 'names', 'pushfold', 'stats', 'replay', 'room-server', 'netplay', 'ui', 'online', 'app']
+    .forEach(function (f) { var s = dd.createElement('script'); s.textContent = fs.readFileSync(path.join(dir, 'js', f + '.js'), 'utf8'); dd.head.appendChild(s); });
+  dd.dispatchEvent(new dw.Event('DOMContentLoaded', { bubbles: true }));
+  function dok(c, m) { console.log((c ? 'ok' : 'FAIL') + ': ' + m); if (!c) defaultFails++; }
+  dok(dw.PS_FLAGS && dw.PS_FLAGS.customBots === true,
+    'custom bots enabled by default, no URL flag needed (v1.8.432)');
+  var dcbs = dd.getElementById('custom-bot-section');
+  dok(dcbs && dcbs.style.display !== 'none',
+    'custom bot builder visible on a default boot (v1.8.432)');
+  dok(dd.body.textContent.indexOf('experimental') === -1 ||
+      dd.body.textContent.indexOf('?flags=customBots') === -1,
+    'no experimental/URL-only gating copy for the builder (v1.8.432)');
+  ddom.window.close();
+})();
 var dom = new JSDOM(fs.readFileSync(path.join(dir, 'index.html'), 'utf8'),
   { url: 'http://localhost/?flags=headsUpMode,pushFoldTrainer,customBots', pretendToBeVisual: true, runScripts: 'dangerously' });
 var w = dom.window, d = w.document;
@@ -108,6 +133,7 @@ var iv = setInterval(function () {
     if (ticks > 600) { ok(false, 'timed out in stage ' + stage); stage = 3; }
     if (stage === 3) {
       clearInterval(iv);
+      fails += defaultFails;
       console.log(fails === 0 ? 'FLAGGED MODES TEST PASSED' : 'FLAGGED MODES TEST: ' + fails + ' FAILURES');
       console.log('js errors: ' + (errors.length ? errors.slice(0, 5).join(' | ') : 'none'));
       process.exit(fails || errors.length ? 1 : 0);
