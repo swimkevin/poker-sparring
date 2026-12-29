@@ -1623,6 +1623,67 @@ var SPOTS = [
       { t: 'action', street: 'preflop', player: 0, action: 'call', bet: 25, pot: 65 },
       { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 100, pot: 165 }
     ] },
+  { name: 'kqo-shark-squeeze-station-coldcall-fold', kind: 'facing-preflop', villain: 'shark',
+    hero: [C(13, 0), C(12, 1)], board: [], street: 'preflop',
+    potBefore: 15, bet: 100, heroBet: 25, heroStack: 2000, villainStack: 3000, nLive: 3,
+    expect: 'fold', grossCheck: true, grossWhich: 'preflopRanges',
+    seatArchetypes: { 2: 'station' },
+    rangeDescs: [
+      { kind: 'threeBet', aggression: 0.7, threeBetTier: 2, villainId: 'shark' },
+      { kind: 'callBig', aggression: 0.2, callTier: 5, threeBetTier: 2, stubborn: 0.95,
+        villainId: 'station', pos: 0.8, need: 100 / 240, openBB: 10, sd: 0.35 }
+    ],
+    timeline: [
+      { t: 'action', street: 'preflop', player: 0, action: 'raise', bet: 25, pot: 40 },
+      { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 100, pot: 140 },
+      { t: 'action', street: 'preflop', player: 2, action: 'call', bet: 100, pot: 240 }
+    ] },
+  { name: 'aqo-shark-squeeze-station-coldcall-call', kind: 'facing-preflop', villain: 'shark',
+    hero: [C(14, 0), C(12, 1)], board: [], street: 'preflop',
+    potBefore: 15, bet: 100, heroBet: 25, heroStack: 2000, villainStack: 3000, nLive: 3,
+    expect: 'call', grossCheck: true, grossWhich: 'preflopRanges',
+    seatArchetypes: { 2: 'station' },
+    rangeDescs: [
+      { kind: 'threeBet', aggression: 0.7, threeBetTier: 2, villainId: 'shark' },
+      { kind: 'callBig', aggression: 0.2, callTier: 5, threeBetTier: 2, stubborn: 0.95,
+        villainId: 'station', pos: 0.8, need: 100 / 240, openBB: 10, sd: 0.35 }
+    ],
+    timeline: [
+      { t: 'action', street: 'preflop', player: 0, action: 'raise', bet: 25, pot: 40 },
+      { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 100, pot: 140 },
+      { t: 'action', street: 'preflop', player: 2, action: 'call', bet: 100, pot: 240 }
+    ] },
+  { name: '99-shark-squeeze-station-coldcall-call', kind: 'facing-preflop', villain: 'shark',
+    hero: [C(9, 0), C(9, 1)], board: [], street: 'preflop',
+    potBefore: 15, bet: 100, heroBet: 25, heroStack: 2000, villainStack: 900, nLive: 3,
+    expect: 'call', grossCheck: true, grossWhich: 'preflopRanges',
+    seatArchetypes: { 2: 'station' },
+    rangeDescs: [
+      { kind: 'threeBet', aggression: 0.7, threeBetTier: 2, villainId: 'shark' },
+      { kind: 'callBig', aggression: 0.2, callTier: 5, threeBetTier: 2, stubborn: 0.95,
+        villainId: 'station', pos: 0.8, need: 100 / 240, openBB: 10, sd: 0.35 }
+    ],
+    timeline: [
+      { t: 'action', street: 'preflop', player: 0, action: 'raise', bet: 25, pot: 40 },
+      { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 100, pot: 140 },
+      { t: 'action', street: 'preflop', player: 2, action: 'call', bet: 100, pot: 240 }
+    ] },
+  { name: 'aqo-shark-4bet-station-coldcall-call', kind: 'facing-preflop', villain: 'shark',
+    hero: [C(14, 0), C(12, 1)], board: [], street: 'preflop',
+    potBefore: 15, bet: 230, heroBet: 100, heroStack: 2000, villainStack: 3000, nLive: 3,
+    expect: 'call', grossCheck: true, grossWhich: 'preflopRanges',
+    seatArchetypes: { 2: 'station' },
+    rangeDescs: [
+      { kind: 'fourBet', aggression: 0.7, threeBetTier: 2, villainId: 'shark' },
+      { kind: 'callBig', aggression: 0.2, callTier: 5, threeBetTier: 2, stubborn: 0.95,
+        villainId: 'station', pos: 0.8, need: 100 / 240, openBB: 10, sd: 0.35 }
+    ],
+    timeline: [
+      { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 25, pot: 40 },
+      { t: 'action', street: 'preflop', player: 0, action: 'raise', bet: 100, pot: 140 },
+      { t: 'action', street: 'preflop', player: 2, action: 'call', bet: 100, pot: 240 },
+      { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 230, pot: 445 }
+    ] },
   { name: 'reshove-aj-rock-fold', kind: 'facing-preflop', villain: 'rock',
     hero: [C(14, 0), C(11, 1)], board: [], street: 'preflop',
     potBefore: 15, bet: 30, heroStack: 100, villainStack: 3000, nLive: 2, expect: 'fold',

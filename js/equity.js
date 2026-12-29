@@ -384,6 +384,20 @@ function weightedPreflopEqMulti(hole, probFns, seedExtra) {
   }
   return used ? score / used : null;
 }
+function coldCallBigProb(tier, isPair, suited, aggression, callTier, threeBetTier, stubborn, need, pos, sd) {
+  if (tier <= 2) {
+    var fourP = (tier <= 1 ? 0.45 : 0.25) + aggression * 0.4;
+    return 1 - Math.min(1, fourP);
+  }
+  var raiseP = tier <= Math.max(1, threeBetTier - 1) ? 0.3 + aggression * 0.4 : 0;
+  var noCall = 1;
+  if (tier <= callTier) noCall *= 1 - (need < 0.30 ? 1 : stubborn * 0.5);
+  if (tier <= 3 && need < 0.45) noCall *= 1 - (need < 0.35 ? 0.9 : 0.45);
+  if (isPair && need < 0.30) noCall = 0;
+  if ((isPair || suited) && callTier >= 4 && tier <= 4 && sd > 0.15 &&
+      need < 0.42 && pos >= 0.5) noCall *= 0.5;
+  return (1 - Math.min(1, raiseP)) * (1 - noCall);
+}
 function preflopRangeProbFn(desc) {
   if (!desc || !desc.kind) return null;
   if (desc.kind === 'open') {
@@ -400,6 +414,15 @@ function preflopRangeProbFn(desc) {
     return function (t, isPair, suited) {
       return coldCallProb(t, isPair, suited, desc.aggression, desc.callTier,
         desc.threeBetTier, desc.villainId, desc.pos, desc.need, desc.openBB, desc.sd);
+    };
+  }
+  if (desc.kind === 'callBig') {
+    if (typeof desc.aggression !== 'number' || typeof desc.callTier !== 'number' ||
+        typeof desc.threeBetTier !== 'number') return null;
+    return function (t, isPair, suited) {
+      return coldCallBigProb(t, isPair, suited, desc.aggression, desc.callTier,
+        desc.threeBetTier, typeof desc.stubborn === 'number' ? desc.stubborn : 0.5,
+        desc.need, desc.pos, desc.sd);
     };
   }
   if (desc.kind === 'threeBet') {
@@ -4117,6 +4140,7 @@ if (typeof module !== 'undefined' && module.exports) {
     estimateEquityVsOpenRange: estimateEquityVsOpenRange,
     estimateEquityVsPushRange: estimateEquityVsPushRange,
     coldCallProb: coldCallProb,
+    coldCallBigProb: coldCallBigProb,
     estimateEquityVsOpenAndCallers: estimateEquityVsOpenAndCallers,
     estimateEquityVsPreflopRanges: estimateEquityVsPreflopRanges,
     seededRnd: seededRnd, cardSeed: cardSeed, normCdf: normCdf,

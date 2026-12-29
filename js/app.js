@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.429';
+  var APP_VERSION = '1.8.430';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -2012,7 +2012,7 @@
   function preflopOthersInfo(vIdx) {
     if (!handRec || !handRec.timeline || !table) return null;
     var raises = 0, openerIdx = -1, nJustCalled = 0, justCalled = {};
-    var prevBet = {}, callers = [], seen = {}, ok = true;
+    var prevBet = {}, callers = [], callersBig = [], seen = {}, ok = true;
     handRec.timeline.forEach(function (t) {
       if (t.t !== 'action' || t.street !== 'preflop') return;
       if (t.action === 'raise' || t.action === 'bet') {
@@ -2025,9 +2025,15 @@
           seen[t.player] = true;
           callers.push({ idx: t.player, bet: t.bet || 0, pot: t.pot || 0,
             prev: prevBet[t.player] || 0 });
-        } else if (raises >= 2 && t.player !== 0) {
-          var p2 = table.players[t.player];
-          if (p2 && !p2.folded) ok = false;
+        } else if (raises >= 2 && t.player !== 0 && t.player !== openerIdx) {
+          if (!seen[t.player] && !justCalled[t.player]) {
+            seen[t.player] = true;
+            callersBig.push({ idx: t.player, bet: t.bet || 0, pot: t.pot || 0,
+              prev: prevBet[t.player] || 0 });
+          } else {
+            var p2 = table.players[t.player];
+            if (p2 && !p2.folded) ok = false;
+          }
         }
       }
       if (typeof t.bet === 'number') prevBet[t.player] = t.bet;
@@ -2066,6 +2072,26 @@
         need: callAmt / ca.pot,
         openBB: table.bb > 0 ? ca.bet / table.bb : 2.5,
         sd: stackDiscount(cp, callAmt, cp.archetype)
+      });
+    }
+    for (var j = 0; j < callersBig.length; j++) {
+      var cb = callersBig[j];
+      if (cb.idx === vIdx) return null;
+      var bp = liveArch(cb.idx);
+      if (!bp) {
+        if (table.players[cb.idx] && !table.players[cb.idx].folded) return null;
+        continue;
+      }
+      var callAmtB = cb.bet - cb.prev;
+      if (!(callAmtB > 0) || !(cb.pot > 0)) return null;
+      descs.push({
+        kind: 'callBig', aggression: bp.archetype.aggression,
+        callTier: bp.archetype.callTier, threeBetTier: bp.archetype.threeBetTier,
+        stubborn: bp.archetype.stubborn, villainId: bp.archetype.id,
+        pos: positionScore(table, cb.idx),
+        need: callAmtB / cb.pot,
+        openBB: table.bb > 0 ? cb.bet / table.bb : 10,
+        sd: stackDiscount(bp, callAmtB, bp.archetype)
       });
     }
     return descs;
@@ -2603,6 +2629,17 @@
         : (V && V.archetype
           ? estimateEquityVsFourBetRange(hero.hole, V.archetype.aggression, fourTier, V.archetype.id)
           : null);
+      if (!amoghShove4 && V && V.archetype) {
+        var others4 = preflopOthersInfo(vIdx);
+        if (others4 && others4.length) {
+          var eq4Multi = estimateEquityVsPreflopRanges(hero.hole, [{
+            kind: 'fourBet', aggression: V.archetype.aggression,
+            threeBetTier: fourTier, villainId: V.archetype.id
+          }].concat(others4), 430000 + others4.length * 977 +
+            (V.archetype.id ? V.archetype.id.length : 0));
+          if (eq4Multi != null) eq4 = eq4Multi;
+        }
+      }
       if (eq4 == null) eq4 = estimateEquityVsRange(hero.hole, Math.min(6, Math.max(1, fourTier || 3)), 500);
       var need4 = toCall / (pot + toCall);
       var math4 = ' Pay <b>' + fmt(toCall) + '</b> to win <b>' + fmt(pot) + '</b> — need <b>' + pct(need4) + '</b> to break even.';
