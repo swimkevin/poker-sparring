@@ -274,6 +274,139 @@ function estimateEquityVsPushRange(hole, pushTier) {
     return t <= pushTier ? 1 : 0;
   }, 426000 + pushTier * 17);
 }
+function coldCallProb(tier, isPair, suited, aggression, callTier, threeBetTier, villainId, pos, need, openBB, sd) {
+  if (villainId === 'amogh' && tier <= 1) return 0;
+  var pre = 0, rest = 1;
+  if (villainId === 'lag' && tier >= 3 && openBB < 7) { pre = 0.8; rest = 0.2; }
+  var p3 = 0;
+  if (villainId !== 'nathan' && villainId !== 'rohan' && tier <= threeBetTier) {
+    p3 = 0.15 + aggression * 0.35 + (tier <= 1 ? 0.35 : 0);
+    if (tier === 3) p3 *= 0.7;
+    else if (tier === 4) p3 *= 0.45;
+    else if (tier >= 5) p3 *= 0.25;
+  }
+  var alive = rest * (1 - p3);
+  if (tier <= 1 || isPair) return pre + alive;
+  var callLine = Math.max(1, callTier + (pos >= 0.75 ? 1 : 0) - (pos >= 0.3 && pos < 0.55 ? 1 : 0));
+  var called = pre;
+  if (tier === 3 && need < 0.45) {
+    var contP = Math.min(0.95, (callTier >= 3 ? 0.85 : 0.55) + (pos >= 0.75 ? 0.1 : 0));
+    called += alive * contP;
+    alive *= (1 - contP);
+  }
+  if (sd > 0.3 && suited && tier <= callLine + 1 && need < 0.42 && pos >= 0.3) {
+    called += alive * 0.6;
+    alive *= 0.4;
+  }
+  if (tier <= callLine) {
+    var pLine = (need < 0.33 || tier <= 2) ? 1 : callTier / 12;
+    called += alive * pLine;
+    alive *= (1 - pLine);
+  }
+  if (openBB <= 2.5 && tier <= callLine + 1 && need < 0.42) {
+    var pSmall = tier <= callLine ? 1 : 0.5;
+    called += alive * pSmall;
+    alive *= (1 - pSmall);
+  }
+  if (need < 0.12 && tier <= 5) called += alive;
+  return called;
+}
+function weightedPreflopEqMulti(hole, probFns, seedExtra) {
+  var seed = 987654321;
+  hole.forEach(function (c) { seed = (seed * 31 + c.r * 7 + c.s) % 2147483647; });
+  seed = (seed * 31 + seedExtra) % 2147483647;
+  var rnd = seededRnd(seed);
+  var known = {};
+  hole.forEach(function (c) { known[_key(c)] = 1; });
+  var rest = [];
+  for (var s = 0; s < 4; s++)
+    for (var r = 2; r <= 14; r++)
+      if (!known[_key({ r: r, s: s })]) rest.push({ r: r, s: s });
+  var pools = probFns.map(function (probFn) {
+    var pool = [], weights = [], wTot = 0;
+    for (var i = 0; i < rest.length; i++)
+      for (var j = i + 1; j < rest.length; j++) {
+        var h = [rest[i], rest[j]];
+        var t = holeTier(h);
+        var isPair = h[0].r === h[1].r;
+        var suited = h[0].s === h[1].s;
+        var p = probFn(t, isPair, suited);
+        var pUp = probFn(Math.min(6, t + 1), isPair, suited);
+        var pDown = probFn(Math.max(1, t - 1), isPair, suited);
+        var w = (t > 2 && !isPair)
+          ? 0.86 * p + 0.08 * pUp + 0.06 * pDown
+          : 0.86 * p + 0.14 * pDown;
+        if (w > 0) { pool.push(h); weights.push(w); wTot += w; }
+      }
+    return { pool: pool, weights: weights, wTot: wTot };
+  });
+  for (var q = 0; q < pools.length; q++)
+    if (!pools[q].pool.length || !(pools[q].wTot > 0)) return null;
+  var score = 0, used = 0, iters = 4000;
+  for (var k = 0; k < iters; k++) {
+    var picked = {}, hands = [], okHand = true;
+    for (var o = 0; o < pools.length; o++) {
+      var P = pools[o], vh = null;
+      for (var tr = 0; tr < 80 && !vh; tr++) {
+        var pick = rnd() * P.wTot, idx = 0;
+        while (idx < P.weights.length - 1 && pick > P.weights[idx]) { pick -= P.weights[idx]; idx++; }
+        var cand = P.pool[idx];
+        if (!picked[_key(cand[0])] && !picked[_key(cand[1])]) vh = cand;
+      }
+      if (!vh) { okHand = false; break; }
+      picked[_key(vh[0])] = 1;
+      picked[_key(vh[1])] = 1;
+      hands.push(vh);
+    }
+    if (!okHand) continue;
+    var vknown = {};
+    Object.keys(picked).forEach(function (kk) { vknown[kk] = 1; });
+    hole.forEach(function (c) { vknown[_key(c)] = 1; });
+    var deck = [];
+    for (var s2 = 0; s2 < 4; s2++)
+      for (var r2 = 2; r2 <= 14; r2++)
+        if (!vknown[_key({ r: r2, s: s2 })]) deck.push({ r: r2, s: s2 });
+    for (var d = 0; d < 5; d++) {
+      var jj = d + Math.floor(rnd() * (deck.length - d));
+      var tmp = deck[d]; deck[d] = deck[jj]; deck[jj] = tmp;
+    }
+    var board = deck.slice(0, 5);
+    var myScore = evaluate7Fast(hole.concat(board)).score;
+    var best = true, strict = true;
+    hands.forEach(function (hh) {
+      var os = evaluate7Fast(hh.concat(board)).score;
+      if (os > myScore) { best = false; strict = false; }
+      else if (os === myScore) strict = false;
+    });
+    if (strict) score += 1;
+    else if (best) score += 0.5;
+    used++;
+  }
+  return used ? score / used : null;
+}
+function estimateEquityVsOpenAndCallers(hole, opener, callers) {
+  if (!hole || !opener || typeof opener.openTier !== 'number' || !callers || !callers.length) return null;
+  var tier = opener.late && typeof opener.openTierLate === 'number' ? opener.openTierLate : opener.openTier;
+  var probFns = [function (t) {
+    if (opener.villainId === 'lag' && opener.nJustCalled > 0) return t <= 4 ? 0.85 : 0;
+    return openProb(t, tier, opener.limp, opener.villainId);
+  }];
+  var seedExtra = 427000 + tier * 17 + (opener.late ? 1 : 0);
+  for (var i = 0; i < callers.length; i++) {
+    var ca = callers[i];
+    if (typeof ca.aggression !== 'number' || typeof ca.callTier !== 'number' ||
+        typeof ca.threeBetTier !== 'number') return null;
+    seedExtra += (i + 1) * (ca.callTier * 131 + Math.round(ca.pos * 100) +
+      (ca.villainId ? ca.villainId.length : 0));
+    probFns.push((function (c) {
+      return function (t, isPair, suited) {
+        return coldCallProb(t, isPair, suited, c.aggression, c.callTier,
+          c.threeBetTier, c.villainId, c.pos, c.need, c.openBB, c.sd);
+      };
+    })(ca));
+  }
+  return weightedPreflopEqMulti(hole, probFns, seedExtra);
+}
 function estimateEquityVsBoardClass(hole, community, iters, wantMade) {
   iters = iters || 150;
   var seed = 987654321;
@@ -3941,6 +4074,8 @@ if (typeof module !== 'undefined' && module.exports) {
     estimateEquityVsThreeBetRange: estimateEquityVsThreeBetRange,
     estimateEquityVsOpenRange: estimateEquityVsOpenRange,
     estimateEquityVsPushRange: estimateEquityVsPushRange,
+    coldCallProb: coldCallProb,
+    estimateEquityVsOpenAndCallers: estimateEquityVsOpenAndCallers,
     seededRnd: seededRnd, cardSeed: cardSeed, normCdf: normCdf,
     estimateEquityVsRangePostflop: estimateEquityVsRangePostflop,
     estimateEquityVsRangePostflopExact: estimateEquityVsRangePostflopExact,

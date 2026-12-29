@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.426';
+  var APP_VERSION = '1.8.427';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -1909,6 +1909,36 @@
     return n;
   }
 
+  function preflopCallersInfo() {
+    if (!handRec || !handRec.timeline || !table) return null;
+    var raised = false, justCalled = {}, prevBet = {}, info = [], seen = {};
+    var ok = true;
+    handRec.timeline.forEach(function (t) {
+      if (t.t !== 'action' || t.street !== 'preflop') return;
+      if (t.action === 'raise' || t.action === 'bet') raised = true;
+      else if (t.action === 'call' && !raised) justCalled[t.player] = true;
+      else if (t.action === 'call' && raised && t.player !== 0 && !seen[t.player]) {
+        seen[t.player] = true;
+        var p = table.players[t.player];
+        var callAmt = (t.bet || 0) - (prevBet[t.player] || 0);
+        if (!p || p.folded || !p.archetype || justCalled[t.player] ||
+            !(callAmt > 0) || !(t.pot > 0)) { ok = false; return; }
+        info.push({
+          aggression: p.archetype.aggression,
+          callTier: p.archetype.callTier,
+          threeBetTier: p.archetype.threeBetTier,
+          villainId: p.archetype.id,
+          pos: positionScore(table, t.player),
+          need: callAmt / t.pot,
+          openBB: table.bb > 0 ? (t.bet || 0) / table.bb : 2.5,
+          sd: stackDiscount(p, callAmt, p.archetype)
+        });
+      }
+      if (typeof t.bet === 'number') prevBet[t.player] = t.bet;
+    });
+    return ok && info.length ? info : null;
+  }
+
   function isNutFlushDraw(hole, community) {
     var suits = [0, 0, 0, 0];
     hole.concat(community).forEach(function (c) { suits[c.s]++; });
@@ -2556,7 +2586,20 @@
     var callTiers = [priceTier];
     for (var ci = 0; ci < callersPre; ci++) callTiers.push(4);
     var openLate = vIdx >= 0 && positionScore(table, vIdx) >= 0.75;
-    var eq = callersPre > 0
+    var callersInfo = callersPre > 0 && !villainAllIn && !blindRaise && !amoghShove &&
+      pushTierOpen == null && open < table.bb * 7 && V && V.archetype
+      ? preflopCallersInfo() : null;
+    var eq = callersInfo
+      ? estimateEquityVsOpenAndCallers(hero.hole, {
+          openTier: V.archetype.openTier || 3,
+          openTierLate: V.archetype.openTierLate,
+          limp: V.archetype.limp,
+          villainId: V.archetype.id,
+          late: openLate,
+          nJustCalled: nCalledPre
+        }, callersInfo)
+      : null;
+    if (eq == null) eq = callersPre > 0
       ? estimateEquityVsRanges(hero.hole, [], callTiers, 5000)
       : pushTierOpen != null
       ? estimateEquityVsPushRange(hero.hole, pushTierOpen)
