@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.428';
+  var APP_VERSION = '1.8.429';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -941,6 +941,76 @@
           return base('loose-call', 'Calling too loose preflop',
             'Called ' + UI.fmt(legal.callAmount) + ' with ' + hole,
             'This hand only wins about 1 in 3 times against a raise. Calling once is no big deal, but doing it every time slowly drains your chips. Save your money for better hands.');
+        }
+        if (a === 'call' && V && V.archetype && tier >= 3 && legal.callAmount > 0 &&
+            !(gameMode === 'tourney' && hero.stack <= 12 * table.bb)) {
+          var vIdxL = table.players.indexOf(V);
+          var spotL = preflopSpot();
+          var pushTierL = shortShovePushTier(V, spotL !== 'facing-open');
+          var eqL = null;
+          if (pushTierL != null) {
+            eqL = estimateEquityVsPushRange(hero.hole, pushTierL);
+          } else if (spotL === 'facing-open') {
+            var callersL = table.currentBet < 7 * table.bb ? preflopCallersInfo() : null;
+            if (callersL) {
+              var nJustL = 0, raisedL = false;
+              if (handRec && handRec.timeline) handRec.timeline.forEach(function (t) {
+                if (t.t !== 'action' || t.street !== 'preflop') return;
+                if (t.action === 'raise' || t.action === 'bet') raisedL = true;
+                else if (t.action === 'call' && !raisedL) nJustL++;
+              });
+              eqL = estimateEquityVsOpenAndCallers(hero.hole, {
+                openTier: V.archetype.openTier || 3,
+                openTierLate: V.archetype.openTierLate, limp: V.archetype.limp,
+                villainId: V.archetype.id,
+                late: positionScore(table, vIdxL) >= 0.75,
+                nJustCalled: nJustL
+              }, callersL);
+            } else if (table.currentBet < 6 * table.bb || V.archetype.id === 'alice') {
+              eqL = estimateEquityVsOpenRange(hero.hole, V.archetype.openTier || 3,
+                V.archetype.openTierLate, V.archetype.limp, V.archetype.id,
+                positionScore(table, vIdxL) >= 0.75);
+            } else {
+              eqL = estimateEquityVsThreeBetRange(hero.hole, V.archetype.aggression,
+                V.archetype.threeBetTier || 3, V.archetype.id);
+            }
+          } else if (spotL === 'facing-3bet' || spotL === 'facing-4bet+') {
+            var kindL = spotL === 'facing-3bet' ? 'threeBet' : 'fourBet';
+            var othersL = preflopOthersInfo(vIdxL);
+            if (othersL && othersL.length) {
+              eqL = estimateEquityVsPreflopRanges(hero.hole, [{
+                kind: kindL, aggression: V.archetype.aggression,
+                threeBetTier: V.archetype.threeBetTier || 3, villainId: V.archetype.id
+              }].concat(othersL), 429000 + othersL.length * 977 +
+                (V.archetype.id ? V.archetype.id.length : 0));
+            } else if (spotL === 'facing-3bet') {
+              eqL = estimateEquityVsThreeBetRange(hero.hole, V.archetype.aggression,
+                V.archetype.threeBetTier || 3, V.archetype.id);
+            } else {
+              eqL = estimateEquityVsFourBetRange(hero.hole, V.archetype.aggression,
+                V.archetype.threeBetTier || 3, V.archetype.id);
+            }
+          }
+          var smallPairL = hero.hole[0].r === hero.hole[1].r && hero.hole[0].r <= 9 &&
+            legal.callAmount * 15 <= hero.stack + (hero.bet || 0);
+          if (eqL != null && !smallPairL) {
+            var suitedL = isSuited(hero.hole);
+            var creditL2 = impliedCredit({ draw: suitedL && tier <= 4, smallPair: false,
+              effStackBB: effStackBB(vIdxL),
+              villainStubborn: typeof V.archetype.stubborn === 'number' ? V.archetype.stubborn : 0.5,
+              inPosition: positionScore(table, 0) > 0.6 }) * 0.5;
+            var debitL2 = (tier === 3 && !suitedL && villainTighty(V.archetype) > 0.6) ? 0.05 : 0;
+            var needL = legal.callAmount / (pot + legal.callAmount);
+            if (eqL + creditL2 - debitL2 < needL - 0.08) {
+              return base('loose-call', 'Calling too loose preflop',
+                'Called ' + UI.fmt(legal.callAmount) + ' with ' + hole +
+                ' against ' + (V.name || 'a raise'),
+                hole + ' wins about ' + Math.round(eqL * 100) +
+                '% against the range that raise represents, but the call needs about ' +
+                Math.round(needL * 100) + '% to break even. That gap is the leak: ' +
+                'fold hands that are dominated by the raising range instead of paying to find out.');
+            }
+          }
         }
         return null;
       }

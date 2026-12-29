@@ -408,6 +408,12 @@ function preflopRangeProbFn(desc) {
       return threeBetProb(t, desc.aggression, desc.threeBetTier, desc.villainId);
     };
   }
+  if (desc.kind === 'fourBet') {
+    if (typeof desc.aggression !== 'number' || typeof desc.threeBetTier !== 'number') return null;
+    return function (t) {
+      return fourBetProb(t, desc.aggression, desc.threeBetTier, desc.villainId);
+    };
+  }
   return null;
 }
 function estimateEquityVsPreflopRanges(hole, descs, seedExtra) {

@@ -1902,6 +1902,57 @@ setTimeout(function () {
         [{ t: 'action', street: 'turn', player: 1, action: 'bet', bet: 150, pot: 350 }], 'call');
       ok(!leakBad,
         'J9 overcards calling Rock\'s big turn bet is NOT a bad chase (big-slice eq ~62% vs a 30% need — his big bets are draw-heavy and overcards are ahead of them; the lumped price read ~13% and flagged it, v1.8.405)');
+      function preflopLeak(hero, villainId, seatArch, pot, currentBet, bets, timeline) {
+        var s = d.createElement('script');
+        var arch = 'ARCHETYPES.filter(function (a) { return a.id === "' + villainId + '"; })[0]';
+        var lines = [
+          'window.__lkTable = new PokerTable({ players: [',
+          '  { name: "hero", isHero: true }, { name: "V", archetype: ' + arch + ' }, { name: "S" },',
+          '  { name: "B" }, { name: "E" }, { name: "F" }, { name: "G" }, { name: "H" }',
+          '], sb: 5, bb: 10, startingStack: 2000 });',
+          'var t = window.__lkTable;',
+          't.button = 0; t.street = "preflop"; t.currentBet = ' + currentBet + '; t.pot = ' + pot + '; t.community = [];',
+          't.players[0].hole = ' + JSON.stringify(hero) + ';',
+          't.players[0].stack = 2000; t.players[0].bet = ' + (bets[0] || 0) + ';'
+        ];
+        Object.keys(seatArch || {}).forEach(function (seat) {
+          lines.push('t.players[' + seat + '].archetype = ARCHETYPES.filter(function (a) { return a.id === "' + seatArch[seat] + '"; })[0];');
+        });
+        [1, 2].forEach(function (seat) {
+          lines.push('t.players[' + seat + '].stack = 2000; t.players[' + seat + '].bet = ' + (bets[seat] || 0) + '; t.players[' + seat + '].totalBet = ' + (bets[seat] || 0) + ';');
+        });
+        lines.push('for (var i = 3; i < 8; i++) t.players[i].folded = true;');
+        s.textContent = lines.join('\n');
+        d.head.appendChild(s);
+        H.setTable(w.__lkTable);
+        H.setHandRec({ timeline: timeline });
+        H.setDecisions([]);
+        return H.detectLeak('call');
+      }
+      var leakAToRock = preflopLeak([{ r: 14, s: 0 }, { r: 10, s: 1 }], 'rock', null, 15, 25,
+        { 1: 25 },
+        [{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 25, pot: 40 }]);
+      ok(leakAToRock && leakAToRock.type === 'loose-call',
+        'ATo calling Rock\'s early open flags loose-call (weighted open eq ~30% vs a 38% need; the tier-only tracker stayed silent on tier 3, v1.8.429)');
+      var leakKQoRockSqueeze = preflopLeak([{ r: 13, s: 0 }, { r: 12, s: 1 }], 'rock',
+        null, 15, 100, { 0: 25, 1: 100 },
+        [{ t: 'action', street: 'preflop', player: 0, action: 'raise', bet: 25, pot: 40 },
+         { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 100, pot: 140 }]);
+      ok(leakKQoRockSqueeze && leakKQoRockSqueeze.type === 'loose-call',
+        'KQo calling Rock\'s squeeze flags loose-call (weighted re-raise eq ~21% vs a 32% need; tier 3 was invisible to the tier-only tracker, v1.8.429)');
+      var leakKQoSharkStation = preflopLeak([{ r: 13, s: 0 }, { r: 12, s: 1 }], 'shark',
+        { 2: 'station' }, 15, 25, { 1: 25, 2: 25 },
+        [{ t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 25, pot: 40 },
+         { t: 'action', street: 'preflop', player: 2, action: 'call', bet: 25, pot: 65 }]);
+      ok(!leakKQoSharkStation,
+        'KQo calling Shark\'s open with Station in is NOT a loose call (open-and-callers eq ~37% vs a 28% need, v1.8.429)');
+      var leakAQoSqueeze = preflopLeak([{ r: 14, s: 0 }, { r: 12, s: 1 }], 'lag',
+        { 2: 'station' }, 15, 100, { 0: 25, 1: 100, 2: 25 },
+        [{ t: 'action', street: 'preflop', player: 0, action: 'raise', bet: 25, pot: 40 },
+         { t: 'action', street: 'preflop', player: 2, action: 'call', bet: 25, pot: 65 },
+         { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 100, pot: 165 }]);
+      ok(!leakAQoSqueeze,
+        'AQo calling swimkev\'s squeeze with Station in is NOT flagged (squeeze-multiway eq ~30% vs a 31% need — marginal, below the clear-mistake bar, v1.8.429)');
       // Air is priced vs the betting range on the turn too (v1.8.287):
       // ace-high vs the Maniac's medium turn bet is ~23% against a 25%
       // need — a marginal fold, not a clear chase, so the tracker stays
