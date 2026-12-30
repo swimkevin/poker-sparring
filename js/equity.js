@@ -2184,7 +2184,22 @@ function raiseProbMulti(holding, ms, eqN, community, aggression, bluff, margin, 
   var pBluff = bluff * 0.16 * Math.max(0, normCdf((eqN - 0.25) / 0.043) - normCdf((eqN - needV - m) / 0.043));
   return pValue + pBluff;
 }
-function estimateEquityVsRaiseRange(hole, community, aggression, bluff, stubborn, needV, station) {
+function checkProbGeneric(holding, ms, eq1, community, aggression, bluff, nOpp) {
+  if (ms > 0.74) return 0;
+  var river = community.length === 5;
+  var betLine = 0.62 - aggression * 0.22 + (river ? 0.04 : 0);
+  var bluffP = bluff * ((nOpp || 1) === 1 ? 0.22 + bluff * 0.25 : 0.10) * (river ? 1 : 0.55);
+  if (ms >= 0.55) return 1 - normCdf((eq1 - betLine) / 0.043);
+  var d = detectDraws(holding, community);
+  if (d.flushDraw || d.oesd) return 1 - (0.25 + aggression * 0.35);
+  if (d.gutshot) return 1 - (0.12 + aggression * 0.2);
+  if (ms >= 0.40) {
+    var ph = normCdf((eq1 - betLine) / 0.043);
+    return 1 - (ph * (0.45 + aggression * 0.25) + (1 - ph) * bluffP);
+  }
+  return 1 - bluffP;
+}
+function estimateEquityVsRaiseRange(hole, community, aggression, bluff, stubborn, needV, station, checkedFirst) {
   if (!hole || !community || community.length !== 5) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number' || typeof stubborn !== 'number' || typeof needV !== 'number') return null;
   var boardKnown = {};
@@ -2217,6 +2232,7 @@ function estimateEquityVsRaiseRange(hole, community, aggression, bluff, stubborn
     }
     var eq1 = tot ? sc / tot : 0;
     var p = raiseProb(pool[a], mss[a], eq1, community, aggression, bluff, margin, needV, station);
+    if (checkedFirst) p *= checkProbGeneric(pool[a], mss[a], eq1, community, aggression, bluff, 1);
     if (p <= 0) continue;
     wTot += p;
     if (myScore > scores[a]) wEq += p;
@@ -2359,13 +2375,13 @@ function estimateEquityVsRaiseRangeCustomPostflop(hole, community, villainId, ag
   if (!wTot) return null;
   return wEq / wTot;
 }
-function estimateEquityVsRaiseRangePostflop(hole, community, aggression, bluff, stubborn, needV, station) {
+function estimateEquityVsRaiseRangePostflop(hole, community, aggression, bluff, stubborn, needV, station, checkedFirst) {
   if (!hole || !community || (community.length !== 3 && community.length !== 4)) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number' || typeof stubborn !== 'number' || typeof needV !== 'number') return null;
   var boardNeed = 5 - community.length;
   var seed = 987654321;
   hole.concat(community).forEach(function (c) { seed = (seed * 31 + c.r * 7 + c.s) % 2147483647; });
-  seed = (seed * 31 + Math.round(aggression * 1000) + Math.round(bluff * 1000) + Math.round(stubborn * 1000) + Math.round(needV * 1000)) % 2147483647;
+  seed = (seed * 31 + Math.round(aggression * 1000) + Math.round(bluff * 1000) + Math.round(stubborn * 1000) + Math.round(needV * 1000) + (checkedFirst ? 433000 : 0)) % 2147483647;
   var rnd = seededRnd(seed);
   var boardKnown = {};
   community.forEach(function (c) { boardKnown[_key(c)] = 1; });
@@ -2401,7 +2417,9 @@ function estimateEquityVsRaiseRangePostflop(hole, community, aggression, bluff, 
         else if (hs === os) wins += 0.5;
       }
       var eq1 = wins / 100;
-      pRaise.push(raiseProb(h, ms, eq1, community, aggression, bluff, margin, needV, station));
+      var pR = raiseProb(h, ms, eq1, community, aggression, bluff, margin, needV, station);
+      if (checkedFirst) pR *= checkProbGeneric(h, ms, eq1, community, aggression, bluff, 1);
+      pRaise.push(pR);
     }
   }
   var deck = [];
@@ -4177,6 +4195,7 @@ if (typeof module !== 'undefined' && module.exports) {
     estimateEquityVsThreeBetRange: estimateEquityVsThreeBetRange,
     estimateEquityVsOpenRange: estimateEquityVsOpenRange,
     estimateEquityVsPushRange: estimateEquityVsPushRange,
+    checkProbGeneric: checkProbGeneric,
     coldCallProb: coldCallProb,
     coldCallBigProb: coldCallBigProb,
     limpProb: limpProb,

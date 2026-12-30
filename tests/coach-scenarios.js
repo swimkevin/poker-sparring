@@ -1280,8 +1280,8 @@ console.log('\n99. v1.8.305: the lab gross check prices the raise range for vill
 {
   ok(labSrc.indexOf('function raiseGrossEq(spot, msg)') !== -1 &&
      labSrc.indexOf("msg.indexOf('raises with on the ' + spot.street) === -1") !== -1 &&
-     labSrc.indexOf('estimateEquityVsRaiseRangePostflop(spot.hero, spot.board, aggr, bluff, stubborn, needV, station)') !== -1 &&
-     labSrc.indexOf('estimateEquityVsRaiseRange(spot.hero, spot.board, aggr, bluff, stubborn, needV, station)') !== -1,
+     labSrc.indexOf('estimateEquityVsRaiseRangePostflop(spot.hero, spot.board, aggr, bluff, stubborn, needV, station, checkedFirstG)') !== -1 &&
+     labSrc.indexOf('estimateEquityVsRaiseRange(spot.hero, spot.board, aggr, bluff, stubborn, needV, station, checkedFirstG)') !== -1,
     'the gross check recomputes equity with the raise-range model (heads-up seeded postflop, exact river) when the coach prices a villain raise that way, and falls back to the betting-range or tier model otherwise (v1.8.305)');
   ok(labSrc.indexOf('var toCallF = spot.bet - (spot.heroBet || 0);') !== -1,
     'the gross-check need counts only the extra chips to call a raise (bet minus hero\'s own bet) and the pot including hero\'s bet — the old facing formula overstated the need on raise spots (38% instead of 25% on the four villain-raise spots) (v1.8.305)');
@@ -1866,8 +1866,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('567 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (567; was 564 at v1.8.430, moved by the limp-call spots in v1.8.431 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('571 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (571; was 567 at v1.8.432, moved by the check-raise spots in v1.8.433 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2599,6 +2599,21 @@ console.log('\n197. v1.8.426: a short-stack shove is a push range, not a 3-bet r
      appSrc426.indexOf('function shortShovePushTier') !== -1 &&
      appSrc426.indexOf('table.bb * 13') !== -1,
     'an all-in under 13bb prices off pushTier first-in and callPushTier as a reshove (QQ vs Rock 10bb shove ~65% call; his deep shove still folds QQ); Nathan and Rohan never shove, so they keep the fallback (v1.8.426)');
+}
+
+
+console.log('\n198. v1.8.433: a check-raise is not a raise');
+{
+  var eqSrc433 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
+  var appSrc433 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  var labSrc433 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(eqSrc433.indexOf('function checkProbGeneric') !== -1 &&
+     eqSrc433.indexOf('if (checkedFirst) p *= checkProbGeneric') !== -1 &&
+     appSrc433.indexOf('checkedFirst: checkedFirst') !== -1 &&
+     appSrc433.indexOf('raiseInfo.checkedFirst') !== -1 &&
+     labSrc433.indexOf("name: 'river-toppair-vs-shark-checkraise-call'") !== -1 &&
+     labSrc433.indexOf("name: 'river-toppair-vs-shark-raise-nocheck-fold'") !== -1,
+    'a generic villain who checked first is priced off the check-censored raise range: his value hands bet first, so top pair vs Shark river check-raise is ~85% (call), not the ~33% an unconditioned raise prices (fold); the no-check control still folds (v1.8.433)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

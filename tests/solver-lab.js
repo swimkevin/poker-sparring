@@ -573,9 +573,16 @@ function raiseGrossEq(spot, msg) {
       : EQ.estimateEquityVsRaiseRangeCustomPostflop(spot.hero, spot.board, arch.id, aggr, bluff, stubborn, needV, spot.villainStack === 0);
   }
   var station = arch.id === 'station';
+  var vIdxG = spot.villainSeat || 1, checkAt = -1, facedAt = -1;
+  (spot.timeline || []).forEach(function (t, ti) {
+    if (t.t !== 'action' || t.street !== spot.street) return;
+    if (t.player === vIdxG && t.action === 'check' && checkAt < 0) checkAt = ti;
+    if (t.player !== vIdxG && (t.action === 'bet' || t.action === 'raise') && facedAt < 0) facedAt = ti;
+  });
+  var checkedFirstG = checkAt >= 0 && facedAt > checkAt;
   return spot.street === 'river'
-    ? EQ.estimateEquityVsRaiseRange(spot.hero, spot.board, aggr, bluff, stubborn, needV, station)
-    : EQ.estimateEquityVsRaiseRangePostflop(spot.hero, spot.board, aggr, bluff, stubborn, needV, station);
+    ? EQ.estimateEquityVsRaiseRange(spot.hero, spot.board, aggr, bluff, stubborn, needV, station, checkedFirstG)
+    : EQ.estimateEquityVsRaiseRangePostflop(spot.hero, spot.board, aggr, bluff, stubborn, needV, station, checkedFirstG);
 }
 
 var C = function (r, s) { return { r: r, s: s }; };
@@ -3851,7 +3858,38 @@ var SPOTS = [
     heroStack: 2000, nLive: 3, expect: 'call', expectWord: 'small bets',
     timeline: [
       { t: 'action', street: 'river', player: 2, action: 'bet', bet: 200, pot: 600 },
-      { t: 'action', street: 'river', player: 1, action: 'call', bet: 200, pot: 800 }] }
+      { t: 'action', street: 'river', player: 1, action: 'call', bet: 200, pot: 800 }] },
+  { name: 'river-toppair-vs-shark-checkraise-call', kind: 'facing', villain: 'shark',
+    hero: [C(14, 0), C(12, 1)], board: [C(12, 2), C(8, 1), C(4, 0), C(2, 3), C(9, 2)],
+    street: 'river', potBefore: 600, bet: 1500, heroBet: 300, heroStack: 3000, nLive: 2, expect: 'call',
+    grossCheck: true, expectWord: 'after checking first',
+    timeline: [
+      { t: 'action', street: 'river', player: 1, action: 'check', bet: 0, pot: 600 },
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 300, pot: 900 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 1500, pot: 2400 }] },
+  { name: 'river-toppair-vs-shark-raise-nocheck-fold', kind: 'facing', villain: 'shark',
+    hero: [C(14, 0), C(12, 1)], board: [C(12, 2), C(8, 1), C(4, 0), C(2, 3), C(9, 2)],
+    street: 'river', potBefore: 600, bet: 1500, heroBet: 300, heroStack: 3000, nLive: 2, expect: 'fold',
+    grossCheck: true, expectWord: 'raises with on the river',
+    timeline: [
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 300, pot: 900 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 1500, pot: 2400 }] },
+  { name: 'river-tt-vs-shark-checkraise-call', kind: 'facing', villain: 'shark',
+    hero: [C(10, 0), C(10, 1)], board: [C(9, 2), C(7, 1), C(4, 0), C(2, 3), C(13, 2)],
+    street: 'river', potBefore: 600, bet: 1500, heroBet: 300, heroStack: 3000, nLive: 2, expect: 'call',
+    grossCheck: true, expectWord: 'after checking first',
+    timeline: [
+      { t: 'action', street: 'river', player: 1, action: 'check', bet: 0, pot: 600 },
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 300, pot: 900 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 1500, pot: 2400 }] },
+  { name: 'turn-toppair-vs-shark-checkraise-call', kind: 'facing', villain: 'shark',
+    hero: [C(14, 0), C(12, 1)], board: [C(12, 2), C(8, 1), C(4, 0), C(2, 3)],
+    street: 'turn', potBefore: 600, bet: 1500, heroBet: 300, heroStack: 3000, nLive: 2, expect: 'call',
+    grossCheck: true, expectWord: 'after checking first',
+    timeline: [
+      { t: 'action', street: 'turn', player: 1, action: 'check', bet: 0, pot: 600 },
+      { t: 'action', street: 'turn', player: 0, action: 'bet', bet: 300, pot: 900 },
+      { t: 'action', street: 'turn', player: 1, action: 'raise', bet: 1500, pot: 2400 }] }
 ];
 
 setTimeout(function () {
