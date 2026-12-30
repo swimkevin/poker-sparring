@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.435';
+  var APP_VERSION = '1.8.436';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -2054,7 +2054,7 @@
   function preflopOthersInfo(vIdx) {
     if (!handRec || !handRec.timeline || !table) return null;
     var raises = 0, openerIdx = -1, nJustCalled = 0, justCalled = {}, justBefore = {};
-    var prevBet = {}, callers = [], callersBig = [], seen = {}, ok = true;
+    var prevBet = {}, callers = [], callersBig = [], limpBig = [], seen = {}, ok = true;
     handRec.timeline.forEach(function (t) {
       if (t.t !== 'action' || t.street !== 'preflop') return;
       if (t.action === 'raise' || t.action === 'bet') {
@@ -2076,8 +2076,20 @@
             callersBig.push({ idx: t.player, bet: t.bet || 0, pot: t.pot || 0,
               prev: prevBet[t.player] || 0 });
           } else {
-            var p2 = table.players[t.player];
-            if (p2 && !p2.folded) ok = false;
+            var rec2 = null, list2 = callers.concat(callersBig, limpBig);
+            for (var r2 = 0; r2 < list2.length; r2++)
+              if (list2[r2].idx === t.player) rec2 = list2[r2];
+            if (rec2 && !rec2.second) {
+              rec2.second = { bet: t.bet || 0, pot: t.pot || 0,
+                prev: prevBet[t.player] || 0 };
+            } else if (!rec2 && justCalled[t.player]) {
+              seen[t.player] = true;
+              limpBig.push({ idx: t.player, bet: t.bet || 0, pot: t.pot || 0,
+                prev: prevBet[t.player] || 0 });
+            } else {
+              var p2 = table.players[t.player];
+              if (p2 && !p2.folded) ok = false;
+            }
           }
         }
       }
@@ -2111,6 +2123,30 @@
       var callAmt = ca.bet - ca.prev;
       if (!(callAmt > 0) || !(ca.pot > 0)) return null;
       var posO = positionScore(table, ca.idx);
+      if (ca.second) {
+        var callAmt2 = ca.second.bet - ca.second.prev;
+        if (!(callAmt2 > 0) || !(ca.second.pot > 0)) return null;
+        descs.push({
+          kind: 'callCall', aggression: cp.archetype.aggression,
+          callTier: cp.archetype.callTier, threeBetTier: cp.archetype.threeBetTier,
+          stubborn: cp.archetype.stubborn, villainId: cp.archetype.id, pos: posO,
+          limpStage: justCalled[ca.idx] ? {
+            openTier: posO >= 0.75 && typeof cp.archetype.openTierLate === 'number'
+              ? cp.archetype.openTierLate : (cp.archetype.openTier || 3),
+            limp: cp.archetype.limp, nJustCalled: justBefore[ca.idx] || 0
+          } : null,
+          callStage: {
+            need: callAmt / ca.pot,
+            openBB: table.bb > 0 ? ca.bet / table.bb : 2.5,
+            sd: stackDiscount(cp, callAmt, cp.archetype)
+          },
+          bigStages: [{
+            need: callAmt2 / ca.second.pot,
+            sd: stackDiscount(cp, callAmt2, cp.archetype)
+          }]
+        });
+        continue;
+      }
       if (justCalled[ca.idx]) {
         descs.push({
           kind: 'limpCall', aggression: cp.archetype.aggression,
@@ -2144,6 +2180,21 @@
       }
       var callAmtB = cb.bet - cb.prev;
       if (!(callAmtB > 0) || !(cb.pot > 0)) return null;
+      if (cb.second) {
+        var callAmtB2 = cb.second.bet - cb.second.prev;
+        if (!(callAmtB2 > 0) || !(cb.second.pot > 0)) return null;
+        descs.push({
+          kind: 'callCall', aggression: bp.archetype.aggression,
+          callTier: bp.archetype.callTier, threeBetTier: bp.archetype.threeBetTier,
+          stubborn: bp.archetype.stubborn, villainId: bp.archetype.id,
+          pos: positionScore(table, cb.idx),
+          bigStages: [
+            { need: callAmtB / cb.pot, sd: stackDiscount(bp, callAmtB, bp.archetype) },
+            { need: callAmtB2 / cb.second.pot, sd: stackDiscount(bp, callAmtB2, bp.archetype) }
+          ]
+        });
+        continue;
+      }
       descs.push({
         kind: 'callBig', aggression: bp.archetype.aggression,
         callTier: bp.archetype.callTier, threeBetTier: bp.archetype.threeBetTier,
@@ -2152,6 +2203,36 @@
         need: callAmtB / cb.pot,
         openBB: table.bb > 0 ? cb.bet / table.bb : 10,
         sd: stackDiscount(bp, callAmtB, bp.archetype)
+      });
+    }
+    for (var m = 0; m < limpBig.length; m++) {
+      var lb = limpBig[m];
+      if (lb.idx === vIdx) return null;
+      var lp = liveArch(lb.idx);
+      if (!lp) {
+        if (table.players[lb.idx] && !table.players[lb.idx].folded) return null;
+        continue;
+      }
+      var callAmtL = lb.bet - lb.prev;
+      if (!(callAmtL > 0) || !(lb.pot > 0)) return null;
+      var posL = positionScore(table, lb.idx);
+      var bigL = [{ need: callAmtL / lb.pot, sd: stackDiscount(lp, callAmtL, lp.archetype) }];
+      if (lb.second) {
+        var callAmtL2 = lb.second.bet - lb.second.prev;
+        if (!(callAmtL2 > 0) || !(lb.second.pot > 0)) return null;
+        bigL.push({ need: callAmtL2 / lb.second.pot,
+          sd: stackDiscount(lp, callAmtL2, lp.archetype) });
+      }
+      descs.push({
+        kind: 'callCall', aggression: lp.archetype.aggression,
+        callTier: lp.archetype.callTier, threeBetTier: lp.archetype.threeBetTier,
+        stubborn: lp.archetype.stubborn, villainId: lp.archetype.id, pos: posL,
+        limpStage: {
+          openTier: posL >= 0.75 && typeof lp.archetype.openTierLate === 'number'
+            ? lp.archetype.openTierLate : (lp.archetype.openTier || 3),
+          limp: lp.archetype.limp, nJustCalled: justBefore[lb.idx] || 0
+        },
+        bigStages: bigL
       });
     }
     return descs;

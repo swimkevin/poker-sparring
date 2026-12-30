@@ -458,6 +458,24 @@ function preflopRangeProbFn(desc) {
         desc.need, desc.pos, desc.sd);
     };
   }
+  if (desc.kind === 'callCall') {
+    if (typeof desc.aggression !== 'number' || typeof desc.callTier !== 'number' ||
+        typeof desc.threeBetTier !== 'number') return null;
+    return function (t, isPair, suited) {
+      var p = 1;
+      if (desc.limpStage) p *= limpProb(t, desc.limpStage.openTier, desc.callTier,
+        desc.limpStage.limp, desc.pos, desc.limpStage.nJustCalled || 0, desc.villainId);
+      if (desc.callStage) p *= coldCallProb(t, isPair, suited, desc.aggression,
+        desc.callTier, desc.threeBetTier, desc.villainId, desc.pos,
+        desc.callStage.need, desc.callStage.openBB, desc.callStage.sd);
+      (desc.bigStages || []).forEach(function (bs) {
+        p *= coldCallBigProb(t, isPair, suited, desc.aggression, desc.callTier,
+          desc.threeBetTier, typeof desc.stubborn === 'number' ? desc.stubborn : 0.5,
+          bs.need, desc.pos, bs.sd);
+      });
+      return p;
+    };
+  }
   if (desc.kind === 'threeBet') {
     if (typeof desc.aggression !== 'number' || typeof desc.threeBetTier !== 'number') return null;
     return function (t) {

@@ -3954,7 +3954,64 @@ var SPOTS = [
     timeline: [
       { t: 'action', street: 'river', player: 1, action: 'check', bet: 0, pot: 400 },
       { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
-      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }] }
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }] },
+  { name: 'jj-shark-squeeze-station-callcall-oop-call', kind: 'facing-preflop', villain: 'shark',
+    hero: [C(11, 0), C(11, 1)], board: [], street: 'preflop',
+    potBefore: 15, bet: 100, heroBet: 10, heroStack: 2000, villainStack: 3000, nLive: 3,
+    button: 6, expect: 'call', grossCheck: true, grossWhich: 'preflopRanges',
+    seatArchetypes: { 2: 'station' },
+    rangeDescs: [
+      { kind: 'threeBet', aggression: 0.7, threeBetTier: 2, villainId: 'shark' },
+      { kind: 'callCall', aggression: 0.2, callTier: 5, threeBetTier: 2, stubborn: 0.95,
+        villainId: 'station', pos: 0.8,
+        callStage: { need: 25 / 65, openBB: 2.5, sd: 0.65 },
+        bigStages: [{ need: 75 / 240, sd: 0.5 }] }
+    ],
+    timeline: [
+      { t: 'action', street: 'preflop', player: 3, action: 'raise', bet: 25, pot: 40 },
+      { t: 'action', street: 'preflop', player: 2, action: 'call', bet: 25, pot: 65 },
+      { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 100, pot: 165 },
+      { t: 'action', street: 'preflop', player: 3, action: 'fold', bet: 25, pot: 165 },
+      { t: 'action', street: 'preflop', player: 2, action: 'call', bet: 100, pot: 240 }
+    ] },
+  { name: 'ajo-shark-squeeze-station-callcall-ip-fold', kind: 'facing-preflop', villain: 'shark',
+    hero: [C(14, 0), C(11, 1)], board: [], street: 'preflop',
+    potBefore: 15, bet: 100, heroBet: 10, heroStack: 2000, villainStack: 3000, nLive: 3,
+    button: 0, expect: 'fold', grossCheck: true, grossWhich: 'preflopRanges',
+    seatArchetypes: { 2: 'station' },
+    rangeDescs: [
+      { kind: 'threeBet', aggression: 0.7, threeBetTier: 2, villainId: 'shark' },
+      { kind: 'callCall', aggression: 0.2, callTier: 5, threeBetTier: 2, stubborn: 0.95,
+        villainId: 'station', pos: 0.8,
+        callStage: { need: 25 / 65, openBB: 2.5, sd: 0.65 },
+        bigStages: [{ need: 75 / 240, sd: 0.5 }] }
+    ],
+    timeline: [
+      { t: 'action', street: 'preflop', player: 3, action: 'raise', bet: 25, pot: 40 },
+      { t: 'action', street: 'preflop', player: 2, action: 'call', bet: 25, pot: 65 },
+      { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 100, pot: 165 },
+      { t: 'action', street: 'preflop', player: 3, action: 'fold', bet: 25, pot: 165 },
+      { t: 'action', street: 'preflop', player: 2, action: 'call', bet: 100, pot: 240 }
+    ] },
+  { name: 'qq-shark-squeeze-station-callcall-raise', kind: 'facing-preflop', villain: 'shark',
+    hero: [C(12, 0), C(12, 1)], board: [], street: 'preflop',
+    potBefore: 15, bet: 100, heroBet: 10, heroStack: 2000, villainStack: 3000, nLive: 3,
+    button: 6, expect: 'raise', grossCheck: true, grossWhich: 'preflopRanges',
+    seatArchetypes: { 2: 'station' },
+    rangeDescs: [
+      { kind: 'threeBet', aggression: 0.7, threeBetTier: 2, villainId: 'shark' },
+      { kind: 'callCall', aggression: 0.2, callTier: 5, threeBetTier: 2, stubborn: 0.95,
+        villainId: 'station', pos: 0.8,
+        callStage: { need: 25 / 65, openBB: 2.5, sd: 0.65 },
+        bigStages: [{ need: 75 / 240, sd: 0.5 }] }
+    ],
+    timeline: [
+      { t: 'action', street: 'preflop', player: 3, action: 'raise', bet: 25, pot: 40 },
+      { t: 'action', street: 'preflop', player: 2, action: 'call', bet: 25, pot: 65 },
+      { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 100, pot: 165 },
+      { t: 'action', street: 'preflop', player: 3, action: 'fold', bet: 25, pot: 165 },
+      { t: 'action', street: 'preflop', player: 2, action: 'call', bet: 100, pot: 240 }
+    ] }
 ];
 
 setTimeout(function () {
