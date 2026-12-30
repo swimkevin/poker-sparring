@@ -2580,14 +2580,18 @@ function raiseMultiMargin(community, stubborn, stackFrac, friendly) {
   return (0.5 - stubborn) * 0.12 + (community.length === 5 ? 0.03 : 0) -
     Math.min(0.12, raiseStackDiscount(stackFrac, friendly) * 0.25);
 }
-function estimateEquityVsRaiseRangeMulti(hole, community, aggression, bluff, stubborn, needV, station, extraTiers, stackFrac, friendly) {
+function estimateEquityVsRaiseRangeMulti(hole, community, aggression, bluff, stubborn, needV, station, extraTiers, stackFrac, friendly, checkedFirst) {
   if (!hole || !community || (community.length !== 3 && community.length !== 4 && community.length !== 5)) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number' || typeof stubborn !== 'number' || typeof needV !== 'number') return null;
   var margin = raiseMultiMargin(community, stubborn, stackFrac, friendly);
+  var nOpp = Math.min(3, (extraTiers || []).length + 1);
   return raiseMultiCore(hole, community, extraTiers,
-    raiseMultiSeed(hole, community, aggression, bluff, stubborn, needV, extraTiers, null),
+    raiseMultiSeed(hole, community, aggression, bluff, stubborn, needV, extraTiers, null) +
+      (checkedFirst ? 434000 : 0),
     function (h, ms, eqN) {
-      return raiseProbMulti(h, ms, eqN, community, aggression, bluff, margin, needV, station);
+      var p = raiseProbMulti(h, ms, eqN, community, aggression, bluff, margin, needV, station);
+      if (checkedFirst) p *= checkProbGeneric(h, ms, eqN, community, aggression, bluff, nOpp);
+      return p;
     });
 }
 function customRaiseProbMulti(villainId, holding, ms, eqN, community, aggression, bluff, margin, needV, shove) {
@@ -2666,31 +2670,36 @@ function estimateEquityVsRaiseShoveShortCustom(hole, community, villainId, aggre
       return customRaiseProbShoveShort(villainId, h, ms, eq1, community, aggression, bluff, margin, needV, shoveRatio);
     });
 }
-function estimateEquityVsRaiseShoveShort(hole, community, aggression, bluff, stubborn, needV, station, stackFrac, friendly, shoveRatio) {
+function estimateEquityVsRaiseShoveShort(hole, community, aggression, bluff, stubborn, needV, station, stackFrac, friendly, shoveRatio, checkedFirst) {
   if (!hole || !community || (community.length !== 3 && community.length !== 4 && community.length !== 5)) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number' || typeof stubborn !== 'number' ||
       typeof needV !== 'number' || typeof shoveRatio !== 'number' || !(shoveRatio > 0)) return null;
   var margin = raiseMultiMargin(community, stubborn, stackFrac, friendly);
   var seed = raiseMultiSeed(hole, community, aggression, bluff, stubborn, needV, [], null) +
-    Math.round(shoveRatio * 1000);
+    Math.round(shoveRatio * 1000) + (checkedFirst ? 434000 : 0);
   return raiseMultiCore(hole, community, [], seed,
     function (h, ms, eq1) {
-      return raiseProbShoveShort(h, ms, eq1, community, aggression, bluff, margin, needV, station, shoveRatio);
+      var p = raiseProbShoveShort(h, ms, eq1, community, aggression, bluff, margin, needV, station, shoveRatio);
+      if (checkedFirst) p *= checkProbGeneric(h, ms, eq1, community, aggression, bluff, 1);
+      return p;
     });
 }
-function estimateEquityVsRaiseShoveShortMulti(hole, community, aggression, bluff, stubborn, needV, station, extraTiers, stackFrac, friendly, shoveRatio) {
+function estimateEquityVsRaiseShoveShortMulti(hole, community, aggression, bluff, stubborn, needV, station, extraTiers, stackFrac, friendly, shoveRatio, checkedFirst) {
   if (!hole || !community || (community.length !== 3 && community.length !== 4 && community.length !== 5)) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number' || typeof stubborn !== 'number' ||
       typeof needV !== 'number' || typeof shoveRatio !== 'number' || !(shoveRatio > 0)) return null;
   var margin = raiseMultiMargin(community, stubborn, stackFrac, friendly);
   var seed = raiseMultiSeed(hole, community, aggression, bluff, stubborn, needV, extraTiers, null) +
-    Math.round(shoveRatio * 1000);
+    Math.round(shoveRatio * 1000) + (checkedFirst ? 434000 : 0);
+  var nOppS = Math.min(3, (extraTiers || []).length + 1);
   return raiseMultiCore(hole, community, extraTiers, seed,
     function (h, ms, eqN) {
       var m = margin + (ms < 0.45 && !station ? 0.08 : 0);
       var parts = raiseProbShoveShortParts(h, ms, eqN, community, aggression, bluff, m, needV, station, shoveRatio);
       if (!parts) return 0;
-      return parts.pSpr + (1 - parts.pSpr) * (parts.pValue + parts.pBluff);
+      var p = parts.pSpr + (1 - parts.pSpr) * (parts.pValue + parts.pBluff);
+      if (checkedFirst) p *= checkProbGeneric(h, ms, eqN, community, aggression, bluff, nOppS);
+      return p;
     });
 }
 function estimateEquityVsRaiseShoveShortCustomMulti(hole, community, villainId, aggression, bluff, stubborn, needV, extraTiers, stackFrac, friendly, shoveRatio) {

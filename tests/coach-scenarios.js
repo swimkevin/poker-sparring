@@ -982,8 +982,9 @@ console.log('\n81. v1.8.264: a big river bet folds one pair or less from any vil
   ok(src.indexOf("if ((tightBigBet || riverBigValue) && !loneRiverPriced && !pricedEscape && !alicePricedCall && !lagPricedCall && !amoghPricedCall && !donaldPricedCall && !bullyPricedCall && !gamblerPricedCall)") !== -1,
     'the river fold joins the tight-player guard in one return, but stands down for a lone river bet priced against the betting range, and for any betting-range-priced spot whose equity clears need by 10 points (v1.8.288 equity escape), and for Alice when her priced equity clears the call line (v1.8.330: her sizing is random — a size-truth probe puts her big-bet equity at 43.8% vs 44.1% for her average bet — so her big bet carries no size tell and the 44% price vs a 35% need is a call, not a guard fold), and for the LAG when his priced equity clears need by 10 points (v1.8.340: his friendly 1.25x multiplier makes big his default size, so his big-bet range is not the value-heavy slice the guard assumes — the size-adjusted truth clears need on every measured cell), and for Amogh when his priced equity clears the call line (v1.8.341: he never bets small — his overbet rule makes every river bet big, so his big-bet range IS his betting range and the size discount is exactly zero), and for Donald when his priced equity clears need by 10 points (v1.8.341: his small bets are the monsters — second pair wins 4% vs his small-bet range and 49% vs his big-bet range — so his big bet is a weaker slice, not a stronger one), and for the Bully and the Gambler when their priced equity clears need by 10 points (v1.8.342: tourney mode, same friendly-sizing mechanism — the Bully\'s wet-board top pairs clear need by only 0.5-0.6 points on the size-adjusted truth, the thinnest flips in this arc, confirmed at 100 reps): heads-up the Maniac bets every top pair, so a 0.75x bet is not value-only (v1.8.270 corrects the v1.8.264 veto, whose ~18% came from a 22-holding sample that omitted the worse-pair mass)');
   ok(src.indexOf("var pricedEscape = (riverBetPriced || betRangePriced || multiBetPriced) &&") !== -1 &&
-     src.indexOf("(overEq != null ? overEq > need2 + 0.03 : overMultiEq != null ? overMultiEq > need2 + 0.03 : tell && tell.size !== 'overbet' &&") !== -1 &&
-     src.indexOf("(bigEq != null ? bigEq > need2 + 0.03 : bigMultiEq != null ? bigMultiEq > need2 + 0.03 : smallMultiEq != null ? smallMultiEq > need2 + 0.03 : smallEq != null ? smallEq > need2 + 0.03 : multiRaisePriced ? adjEq > need2 + 0.03 : adjEq > need2 + 0.10));") !== -1,
+     src.indexOf("((multiRaisePriced || raisePriced) ? adjEq > need2 + 0.03") !== -1 &&
+     src.indexOf(": overEq != null ? overEq > need2 + 0.03 : overMultiEq != null ? overMultiEq > need2 + 0.03 : tell && tell.size !== 'overbet' &&") !== -1 &&
+     src.indexOf("(bigEq != null ? bigEq > need2 + 0.03 : bigMultiEq != null ? bigMultiEq > need2 + 0.03 : smallMultiEq != null ? smallMultiEq > need2 + 0.03 : smallEq != null ? smallEq > need2 + 0.03 : adjEq > need2 + 0.10));") !== -1,
     'the escape fires on a betting-range price, and on an overbet only when an over-slice price exists: a >1.2x bet is outside every bot\'s normal sizing (Rock bets 0.55x), so a 2x shove keeps the guard — the bypass-overbet spot still folds (v1.8.288; the multiway betting-range price joins the escape in v1.8.301, same rule, still never on an overbet). The size guard is unchanged in v1.8.346; only the price it reads changes — the big-slice price with a 0.03 margin on the river, falling back to the all-bet price with the old 0.10 margin off-river or when the big slice is null. In v1.8.356 the river-only condition drops: the big-slice price with the 0.03 margin now applies on the flop and turn too (the postflop estimator prices those streets), falling back to the all-bet price with the 0.10 margin only when the big slice is null. In v1.8.360 the small-slice price joins the chain at the same 0.03 margin: big, then small, then the all-bet price at 0.10 (the guard it stands down cannot fire on a small bet, since riverBigValue/tightBigBet require big bets). In v1.8.370 the over price joins the chain at the head: Donald pre-river overbets consult the over estimator at the same 0.03 margin, so top pair at 82% escapes the guard and calls; an overbet with no over price (generics, river) still never escapes. In v1.8.372 the big-multi price joins the chain between the big slice and the small slice at the same 0.03 margin: a multiway large bet reads the big-slice multiway price, so Rock top pair at 77% escapes the guard and calls. In v1.8.373 the small-multi price joins the chain between the big-multi slice and the small slice at the same 0.03 margin: a multiway small bet reads the small-slice multiway price, so LAG top pair at 59% escapes the guard and calls');
   ok(src.indexOf('even loose players rarely bluff the river with air') !== -1,
     'the river fold message says why it applies to loose players too, not just tight ones (v1.8.264)');
@@ -1738,8 +1739,9 @@ console.log('\n133. v1.8.356: the postflop big slice prices flop and turn big be
   ok(appSrc.indexOf('else if (betRangePriced && bigPriced) eqSource') !== -1 &&
      appSrc.indexOf('against the big bets \' + vName + \' makes on the \' + table.street + \', weighted by how often he makes them') !== -1,
     'the math line names the big-slice source on the right street (v1.8.356 — without this branch the turn math line said "against every hand he bets" while decEq was the big-slice price)');
-  ok(appSrc.indexOf("(bigEq != null ? bigEq > need2 + 0.03 : bigMultiEq != null ? bigMultiEq > need2 + 0.03 : smallMultiEq != null ? smallMultiEq > need2 + 0.03 : smallEq != null ? smallEq > need2 + 0.03 : multiRaisePriced ? adjEq > need2 + 0.03 : adjEq > need2 + 0.10));") !== -1,
-    'the priced escape reads the big-slice price on every street now, not only the river (v1.8.356 — the river-only condition in v1.8.346 was the last river-only piece of the guard escape; v1.8.360 adds the small-slice price at the same 0.03 margin, between the big slice and the all-bet fallback; v1.8.370 adds the over-slice price at the head of the chain at the same 0.03 margin; v1.8.372 adds the big-multi price at the same 0.03 margin, between the big slice and the small slice; v1.8.373 adds the small-multi price at the same 0.03 margin, between the big-multi slice and the small slice)');
+  ok(appSrc.indexOf("((multiRaisePriced || raisePriced) ? adjEq > need2 + 0.03") !== -1 &&
+     appSrc.indexOf("(bigEq != null ? bigEq > need2 + 0.03 : bigMultiEq != null ? bigMultiEq > need2 + 0.03 : smallMultiEq != null ? smallMultiEq > need2 + 0.03 : smallEq != null ? smallEq > need2 + 0.03 : adjEq > need2 + 0.10));") !== -1,
+    'the priced escape reads the big-slice price on every street now, not only the river (v1.8.356 — the river-only condition in v1.8.346 was the last river-only piece of the guard escape; v1.8.360 adds the small-slice price at the same 0.03 margin, between the big slice and the all-bet fallback; v1.8.370 adds the over-slice price at the head of the chain at the same 0.03 margin; v1.8.372 adds the big-multi price at the same 0.03 margin, between the big slice and the small slice; v1.8.373 adds the small-multi price at the same 0.03 margin, between the big-multi slice and the small slice; v1.8.434 puts the raise price at the head of the chain, since a raise-priced spot reading the lead-overbet price folded a 48% check-shove call)');
 }
 
 console.log('\n134. v1.8.357: the lab prices turn big bets off the big slice too');
@@ -1866,8 +1868,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('571 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (571; was 567 at v1.8.432, moved by the check-raise spots in v1.8.433 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('574 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (574; was 571 at v1.8.433, moved by the multiway/shove check-raise spots in v1.8.434 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2446,7 +2448,7 @@ console.log('\n183. v1.8.412: a generic raise multiway prices off the raise pool
   var eqSrc412 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
   var appSrc412 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
   var labSrc412 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
-  ok(eqSrc412.indexOf('function estimateEquityVsRaiseRangeMulti(hole, community, aggression, bluff, stubborn, needV, station, extraTiers, stackFrac, friendly)') !== -1 &&
+  ok(eqSrc412.indexOf('function estimateEquityVsRaiseRangeMulti(hole, community, aggression, bluff, stubborn, needV, station, extraTiers, stackFrac, friendly, checkedFirst)') !== -1 &&
      (appSrc412.match(/estimateEquityVsRaiseRangeMulti\(hero\.hole/g) || []).length === 2 &&
      labSrc412.indexOf("name: 'river-toppair-vs-maniac-raise-multi-fold'") !== -1,
     'a generic raise with a third player live prices off the multiway raise pool (value gate on multiway equity, stack-discount margin), not the lead-bet multi price: top pair truth Maniac 11.8% / LAG 7.3% vs lead-multi ~45% / ~40%, model 11.6% / 7.7%; coach and leak tracker both route deep multiway raises to it (v1.8.412)');
@@ -2470,7 +2472,7 @@ console.log('\n185. v1.8.414: a short-SPR shove-raise prices off the shove pool'
   var eqSrc414 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
   var appSrc414 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
   var labSrc414 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
-  ok(eqSrc414.indexOf('function estimateEquityVsRaiseShoveShort(hole, community, aggression, bluff, stubborn, needV, station, stackFrac, friendly, shoveRatio)') !== -1 &&
+  ok(eqSrc414.indexOf('function estimateEquityVsRaiseShoveShort(hole, community, aggression, bluff, stubborn, needV, station, stackFrac, friendly, shoveRatio, checkedFirst)') !== -1 &&
      (appSrc414.match(/estimateEquityVsRaiseShoveShort\(hero\.hole/g) || []).length === 5 &&
      labSrc414.indexOf("name: 'river-toppair-vs-maniac-shove-raise-short-call'") !== -1,
     'a generic all-in raise at SPR < 2.5 prices off the shove pool (the SPR shove branch at eq > 0.70 plus normal value/bluff raises clamped to the stack), not the deep raise pool or lead bet: top pair truth Maniac 56.9% vs deep-raise 32.2%, model 57.0%; coach, bad-chase and weak-fold leak paths all route short generic shove-raises to it (v1.8.414)');
@@ -2494,7 +2496,7 @@ console.log('\n187. v1.8.416: a multiway short-SPR shove-raise prices off the sh
   var eqSrc416 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
   var appSrc416 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
   var labSrc416 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
-  ok(eqSrc416.indexOf('function estimateEquityVsRaiseShoveShortMulti(hole, community, aggression, bluff, stubborn, needV, station, extraTiers, stackFrac, friendly, shoveRatio)') !== -1 &&
+  ok(eqSrc416.indexOf('function estimateEquityVsRaiseShoveShortMulti(hole, community, aggression, bluff, stubborn, needV, station, extraTiers, stackFrac, friendly, shoveRatio, checkedFirst)') !== -1 &&
      eqSrc416.indexOf('function estimateEquityVsRaiseShoveShortCustomMulti(hole, community, villainId, aggression, bluff, stubborn, needV, extraTiers, stackFrac, friendly, shoveRatio)') !== -1 &&
      (appSrc416.match(/estimateEquityVsRaiseShoveShort(Multi|CustomMulti)\(hero\.hole/g) || []).length === 5 &&
      labSrc416.indexOf("name: 'river-toppair-vs-maniac-shove-raise-short-multi-fold'") !== -1,
@@ -2614,6 +2616,19 @@ console.log('\n198. v1.8.433: a check-raise is not a raise');
      labSrc433.indexOf("name: 'river-toppair-vs-shark-checkraise-call'") !== -1 &&
      labSrc433.indexOf("name: 'river-toppair-vs-shark-raise-nocheck-fold'") !== -1,
     'a generic villain who checked first is priced off the check-censored raise range: his value hands bet first, so top pair vs Shark river check-raise is ~85% (call), not the ~33% an unconditioned raise prices (fold); the no-check control still folds (v1.8.433)');
+}
+
+
+console.log('\n199. v1.8.434: multiway and short-shove check-raises are censored too');
+{
+  var eqSrc434 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
+  var appSrc434 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  var labSrc434 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(eqSrc434.indexOf('checkedFirst ? 434000 : 0') !== -1 &&
+     appSrc434.indexOf('raiseInfoMulti.checkedFirst') !== -1 &&
+     labSrc434.indexOf("name: 'river-toppair-vs-maniac-checkraise-multi-call'") !== -1 &&
+     labSrc434.indexOf("name: 'river-toppair-vs-maniac-checkraise-shove-short-multi-call'") !== -1,
+    'the check censor applies multiway and to short-SPR shove-raises: top pair vs Maniac river check-raise three-way is ~42% (call), not ~8%; his check-shove heads-up is ~89%, three-way ~48%, and the river guard escapes on the raise price (v1.8.434)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

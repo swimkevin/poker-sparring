@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.433';
+  var APP_VERSION = '1.8.434';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -1072,7 +1072,8 @@
               vAggrM, villainBluffy(V.archetype),
               (typeof V.archetype.stubborn === 'number') ? V.archetype.stubborn : 0.5,
               raiseInfoM.needV, V.archetype.id === 'station', tiersL.slice(1),
-              raiseInfoM.stackFrac, !!(V.archetype && V.archetype.friendly))
+              raiseInfoM.stackFrac, !!(V.archetype && V.archetype.friendly),
+              raiseInfoM.checkedFirst)
             : raiseInfoM && !raiseInfoM.deep && V.stack === 0 && V.archetype.id === 'rohan'
             ? estimateEquityVsRaiseShoveShortCustomMulti(hero.hole, table.community,
               V.archetype.id, vAggrM, villainBluffy(V.archetype),
@@ -1086,7 +1087,8 @@
               (typeof V.archetype.stubborn === 'number') ? V.archetype.stubborn : 0.5,
               raiseInfoM.needV, V.archetype.id === 'station', tiersL.slice(1),
               raiseInfoM.stackFrac, !!(V.archetype && V.archetype.friendly),
-              raiseInfoM.raiseTo / (raiseInfoM.heroPot + raiseInfoM.heroBet))
+              raiseInfoM.raiseTo / (raiseInfoM.heroPot + raiseInfoM.heroBet),
+              raiseInfoM.checkedFirst)
             : tellM && tellM.unit === 'pot' && tellM.ratio > 1.0
             ? estimateEquityVsBettingRangeOverMulti(hero.hole, table.community,
               vAggrM, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiersL.slice(1), vGate)
@@ -1179,7 +1181,8 @@
                 betEqL = estimateEquityVsRaiseShoveShort(hero.hole, table.community,
                   vAggrL, villainBluffy(V.archetype), vStubbornL, raiseInfoL.needV, vStationL,
                   raiseInfoL.stackFrac, !!(V.archetype && V.archetype.friendly),
-                  raiseInfoL.raiseTo / (raiseInfoL.heroPot + raiseInfoL.heroBet));
+                  raiseInfoL.raiseTo / (raiseInfoL.heroPot + raiseInfoL.heroBet),
+                  raiseInfoL.checkedFirst);
               } else if (customL && !raiseInfoL) {
                 var tellL = villainSizingTell(table.players.indexOf(V));
                 var leadShoveL = V.stack === 0 && tellL && tellL.unit === 'pot' &&
@@ -1354,7 +1357,8 @@
           betEqF = estimateEquityVsRaiseShoveShort(hero.hole, table.community,
             vAggrF, villainBluffy(V.archetype), vStubbornF, raiseInfoF.needV, V.archetype.id === 'station',
             raiseInfoF.stackFrac, !!(V.archetype && V.archetype.friendly),
-            raiseInfoF.raiseTo / (raiseInfoF.heroPot + raiseInfoF.heroBet));
+            raiseInfoF.raiseTo / (raiseInfoF.heroPot + raiseInfoF.heroBet),
+            raiseInfoF.checkedFirst);
         else if (genericF && tellF && tellF.unit === 'pot' && tellF.ratio < 0.7)
           betEqF = estimateEquityVsBettingRangeSmall(hero.hole, table.community,
             vAggrF, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate);
@@ -1393,7 +1397,8 @@
           betEqF2 = estimateEquityVsRaiseShoveShort(hero.hole, table.community,
             vAggrF2, villainBluffy(V.archetype), vStubbornF2, raiseInfoF.needV, V.archetype.id === 'station',
             raiseInfoF.stackFrac, !!(V.archetype && V.archetype.friendly),
-            raiseInfoF.raiseTo / (raiseInfoF.heroPot + raiseInfoF.heroBet));
+            raiseInfoF.raiseTo / (raiseInfoF.heroPot + raiseInfoF.heroBet),
+            raiseInfoF.checkedFirst);
         else if (genericF && tellF2 && tellF2.unit === 'pot' && tellF2.ratio < 0.7)
           betEqF2 = estimateEquityVsBettingRangeSmallPostflop(hero.hole, table.community,
             vAggrF2, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate);
@@ -3221,6 +3226,7 @@
     var multiDrawNet = anyDraw ? (hc === 'draw-weak' ? credit * 0.5 : credit) : 0;
     var adjEq = Math.max(0, Math.min(1, eq2 + (anyDraw ? huDrawNet : credit - debit)));
     var diluted = false;
+    var checkedFirstRaise = false;
     var multiBetPriced = false;
     var multiBetCustom = false;
     var multiRaisePriced = false;
@@ -3247,8 +3253,9 @@
           : estimateEquityVsRaiseRangeMulti(hero.hole, table.community,
             vAggrMR, villainBluffy(V.archetype), vStubbornMR,
             raiseInfoMulti.needV, V.archetype.id === 'station', tiers.slice(1),
-            raiseInfoMulti.stackFrac, !!(V.archetype && V.archetype.friendly));
-        if (multiEq != null) multiRaisePriced = true;
+            raiseInfoMulti.stackFrac, !!(V.archetype && V.archetype.friendly),
+            raiseInfoMulti.checkedFirst);
+        if (multiEq != null) { multiRaisePriced = true; checkedFirstRaise = !!raiseInfoMulti.checkedFirst; }
       } else if (raiseInfoMulti && !raiseInfoMulti.deep && V.stack === 0) {
         var vAggrMS = (typeof V.archetype.aggression === 'number') ? V.archetype.aggression : 0.5;
         var vStubbornMS = (typeof V.archetype.stubborn === 'number') ? V.archetype.stubborn : 0.5;
@@ -3262,8 +3269,9 @@
             vAggrMS, villainBluffy(V.archetype), vStubbornMS,
             raiseInfoMulti.needV, V.archetype.id === 'station', tiers.slice(1),
             raiseInfoMulti.stackFrac, !!(V.archetype && V.archetype.friendly),
-            raiseInfoMulti.raiseTo / (raiseInfoMulti.heroPot + raiseInfoMulti.heroBet));
-        if (multiEq != null) multiRaisePriced = true;
+            raiseInfoMulti.raiseTo / (raiseInfoMulti.heroPot + raiseInfoMulti.heroBet),
+            raiseInfoMulti.checkedFirst);
+        if (multiEq != null) { multiRaisePriced = true; checkedFirstRaise = !!raiseInfoMulti.checkedFirst; }
       }
       if (multiEq == null && !narrowedByCall && genericBettor) {
         var vAggrM = (typeof V.archetype.aggression === 'number') ? V.archetype.aggression : 0.5;
@@ -3286,7 +3294,6 @@
     var riverBetPriced = false;
     var betRangePriced = false;
     var raisePriced = false;
-    var checkedFirstRaise = false;
     if ((hc === 'air' || hc === 'weakpair' || hc === 'secondpair' || hc === 'toppair' || hc === 'overpair' || hc === 'trips' || hc === 'twopair' || hc === 'madehand' || hc === 'nut' || hc === 'draw' || hc === 'draw-weak' || hc === 'draw-strong') && !diluted && !narrowedByCall) {
       var eqMade = null;
       var raiseInfo = villainRaiseInfo(vIdx);
@@ -3314,8 +3321,9 @@
           eqMade = estimateEquityVsRaiseShoveShort(hero.hole, table.community,
             vAggr, villainBluffy(V.archetype), vStubborn, raiseInfo.needV, vStation,
             raiseInfo.stackFrac, !!(V.archetype && V.archetype.friendly),
-            raiseInfo.raiseTo / (raiseInfo.heroPot + raiseInfo.heroBet));
-          if (eqMade != null) raisePriced = true;
+            raiseInfo.raiseTo / (raiseInfo.heroPot + raiseInfo.heroBet),
+            raiseInfo.checkedFirst);
+          if (eqMade != null) { raisePriced = true; checkedFirstRaise = !!raiseInfo.checkedFirst; }
         } else if (genericBettor) {
           eqMade = estimateEquityVsBettingRange(hero.hole, table.community,
             vAggr, villainBluffy(V.archetype), 1, vGate);
@@ -3350,8 +3358,9 @@
           eqMade = estimateEquityVsRaiseShoveShort(hero.hole, table.community,
             vAggr2, villainBluffy(V.archetype), vStubborn, raiseInfo.needV, vStation,
             raiseInfo.stackFrac, !!(V.archetype && V.archetype.friendly),
-            raiseInfo.raiseTo / (raiseInfo.heroPot + raiseInfo.heroBet));
-          if (eqMade != null) raisePriced = true;
+            raiseInfo.raiseTo / (raiseInfo.heroPot + raiseInfo.heroBet),
+            raiseInfo.checkedFirst);
+          if (eqMade != null) { raisePriced = true; checkedFirstRaise = !!raiseInfo.checkedFirst; }
         } else if (genericBettor) {
           eqMade = estimateEquityVsBettingRangePostflop(hero.hole, table.community,
             vAggr2, villainBluffy(V.archetype), vGate);
@@ -3497,8 +3506,9 @@
     var loneRiverPriced = riverBetPriced && table.street === 'river' &&
       villainFirstRiverAggro(vIdx) && (bigPriced ? bigEq > need2 : adjEq > need2);
     var pricedEscape = (riverBetPriced || betRangePriced || multiBetPriced) &&
-      (overEq != null ? overEq > need2 + 0.03 : overMultiEq != null ? overMultiEq > need2 + 0.03 : tell && tell.size !== 'overbet' &&
-      (bigEq != null ? bigEq > need2 + 0.03 : bigMultiEq != null ? bigMultiEq > need2 + 0.03 : smallMultiEq != null ? smallMultiEq > need2 + 0.03 : smallEq != null ? smallEq > need2 + 0.03 : multiRaisePriced ? adjEq > need2 + 0.03 : adjEq > need2 + 0.10));
+      ((multiRaisePriced || raisePriced) ? adjEq > need2 + 0.03
+      : overEq != null ? overEq > need2 + 0.03 : overMultiEq != null ? overMultiEq > need2 + 0.03 : tell && tell.size !== 'overbet' &&
+      (bigEq != null ? bigEq > need2 + 0.03 : bigMultiEq != null ? bigMultiEq > need2 + 0.03 : smallMultiEq != null ? smallMultiEq > need2 + 0.03 : smallEq != null ? smallEq > need2 + 0.03 : adjEq > need2 + 0.10));
     var alicePricedCall = table.street === 'river' && riverBigValue && V && V.archetype && V.archetype.id === 'alice' && riverBetPriced && adjEq > need2 + 0.03 + tourneyRiskPremium(effBB);
     var lagPricedCall = table.street === 'river' && riverBigValue && V && V.archetype && V.archetype.id === 'lag' && riverBetPriced && adjEq > need2 + 0.10 + tourneyRiskPremium(effBB);
     var amoghPricedCall = table.street === 'river' && riverBigValue && V && V.archetype && V.archetype.id === 'amogh' && riverBetPriced && adjEq > need2 + 0.03 + tourneyRiskPremium(effBB);
@@ -3647,7 +3657,7 @@
     else if (riverBetPriced && smallPriced) eqSource = 'against the small bets ' + vName + ' makes on the river, weighted by how often he makes them';
     else if (riverBetPriced) eqSource = 'against every hand ' + vName + ' bets on the river, weighted by how often he bets it';
     else if (betRangePriced) eqSource = 'against every hand ' + vName + ' bets on the ' + table.street + ', weighted by how often he bets it';
-    else if (multiRaisePriced) eqSource = 'against every hand ' + vName + ' raises with on the ' + table.street + ', weighted by how often he raises it, beating everyone still in';
+    else if (multiRaisePriced) eqSource = 'against every hand ' + vName + ' raises with on the ' + table.street + (checkedFirstRaise ? ' after checking first — his best hands would have bet instead of checking' : '') + ', weighted by how often he raises it, beating everyone still in';
     else if (multiBetPriced && overMultiPriced) eqSource = 'against the overbets ' + vName + ' makes on the ' + table.street + ', weighted by how often he makes them, beating everyone still in';
     else if (multiBetPriced && bigMultiPriced) eqSource = 'against the big bets ' + vName + ' makes on the ' + table.street + ', weighted by how often he makes them, beating everyone still in';
     else if (multiBetPriced && smallMultiPriced) eqSource = 'against the small bets ' + vName + ' makes on the ' + table.street + ', weighted by how often he makes them, beating everyone still in';

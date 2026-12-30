@@ -159,6 +159,15 @@ function countCallersAheadSpot(spot) {
   });
   return n;
 }
+function checkedFirstSpot(spot) {
+  var vIdx = spot.villainSeat || 1, checkAt = -1, facedAt = -1;
+  (spot.timeline || []).forEach(function (t, ti) {
+    if (t.t !== 'action' || t.street !== spot.street) return;
+    if (t.player === vIdx && t.action === 'check' && checkAt < 0) checkAt = ti;
+    if (t.player !== vIdx && (t.action === 'bet' || t.action === 'raise') && facedAt < 0) facedAt = ti;
+  });
+  return checkAt >= 0 && facedAt > checkAt;
+}
 function callAheadTotal(spot) {
   var total = 0, sawAggro = false;
   (spot.timeline || []).forEach(function (te) {
@@ -276,7 +285,7 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
       : EQ.estimateEquityVsRaiseShoveShortMulti(spot.hero, spot.board,
         archSSM.aggression, archSSM.bluff, archSSM.stubborn, needVSSM, archSSM.id === 'station', tiersSSM,
         vTotalSSM > 0 ? heroBetSSM / vTotalSSM : 0, !!archSSM.friendly,
-        (spot.bet || 0) / (heroPotSSM + heroBetSSM));
+        (spot.bet || 0) / (heroPotSSM + heroBetSSM), checkedFirstSpot(spot));
     if (shoveEqSSM == null) return 'raise-shove-short-multi model empty';
     shoveEqSSM = Math.max(0, shoveEqSSM - EQ.drawRealizationDiscount(w.__coachTestHooks.handClass(spot.hero, spot.board)));
     if (v.advice === 'call' && shoveEqSSM < needF - 0.10)
@@ -299,7 +308,7 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
       : EQ.estimateEquityVsRaiseShoveShort(spot.hero, spot.board,
         archSS.aggression, archSS.bluff, archSS.stubborn, needVSS, archSS.id === 'station',
         vTotalSS > 0 ? heroBetSS / vTotalSS : 0, !!archSS.friendly,
-        (spot.bet || 0) / (heroPotSS + heroBetSS));
+        (spot.bet || 0) / (heroPotSS + heroBetSS), checkedFirstSpot(spot));
     if (shoveEqSS == null) return 'raise-shove-short model empty';
     shoveEqSS = Math.max(0, shoveEqSS - EQ.drawRealizationDiscount(w.__coachTestHooks.handClass(spot.hero, spot.board)));
     if (v.advice === 'call' && shoveEqSS < needF - 0.10)
@@ -334,7 +343,7 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
         vTotalRM > 0 ? heroBetRM / vTotalRM : 0, !!archRM.friendly)
       : EQ.estimateEquityVsRaiseRangeMulti(spot.hero, spot.board, aggrRM, bluffRM,
         stubbornRM, needVRM, archRM.id === 'station', tiersRM,
-        vTotalRM > 0 ? heroBetRM / vTotalRM : 0, !!archRM.friendly);
+        vTotalRM > 0 ? heroBetRM / vTotalRM : 0, !!archRM.friendly, checkedFirstSpot(spot));
     if (raiseMultiEq == null) return 'raise-multi-range model empty';
     raiseMultiEq = Math.max(0, raiseMultiEq - EQ.drawRealizationDiscount(w.__coachTestHooks.handClass(spot.hero, spot.board)));
     if (v.advice === 'call' && raiseMultiEq < needF - 0.10)
@@ -3889,7 +3898,31 @@ var SPOTS = [
     timeline: [
       { t: 'action', street: 'turn', player: 1, action: 'check', bet: 0, pot: 600 },
       { t: 'action', street: 'turn', player: 0, action: 'bet', bet: 300, pot: 900 },
-      { t: 'action', street: 'turn', player: 1, action: 'raise', bet: 1500, pot: 2400 }] }
+      { t: 'action', street: 'turn', player: 1, action: 'raise', bet: 1500, pot: 2400 }] },
+  { name: 'river-toppair-vs-maniac-checkraise-multi-call', kind: 'facing', villain: 'maniac',
+    hero: [C(12, 1), C(14, 3)], board: Q7259,
+    street: 'river', potBefore: 400, bet: 600, heroBet: 200, heroStack: 2000, nLive: 3, expect: 'call',
+    grossRaiseMulti: true, expectWord: 'after checking first',
+    timeline: [
+      { t: 'action', street: 'river', player: 1, action: 'check', bet: 0, pot: 400 },
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }] },
+  { name: 'river-toppair-vs-maniac-checkraise-shove-short-call', kind: 'facing', villain: 'maniac',
+    hero: [C(12, 1), C(14, 3)], board: Q7259,
+    street: 'river', potBefore: 400, bet: 800, heroBet: 200, heroStack: 2000, villainStack: 0, nLive: 2, expect: 'call',
+    grossRaiseShoveShort: true, expectWord: 'after checking first',
+    timeline: [
+      { t: 'action', street: 'river', player: 1, action: 'check', bet: 0, pot: 400 },
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 800, pot: 1400 }] },
+  { name: 'river-toppair-vs-maniac-checkraise-shove-short-multi-call', kind: 'facing', villain: 'maniac',
+    hero: [C(12, 1), C(14, 3)], board: Q7259,
+    street: 'river', potBefore: 400, bet: 800, heroBet: 200, heroStack: 2000, villainStack: 0, nLive: 3, expect: 'call',
+    grossRaiseShoveShortMulti: true, expectWord: 'after checking first',
+    timeline: [
+      { t: 'action', street: 'river', player: 1, action: 'check', bet: 0, pot: 400 },
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 800, pot: 1400 }] }
 ];
 
 setTimeout(function () {
