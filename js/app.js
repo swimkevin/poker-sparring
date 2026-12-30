@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.434';
+  var APP_VERSION = '1.8.435';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -1066,7 +1066,8 @@
               V.archetype.id, vAggrM, villainBluffy(V.archetype),
               (typeof V.archetype.stubborn === 'number') ? V.archetype.stubborn : 0.5,
               raiseInfoM.needV, V.stack === 0, tiersL.slice(1),
-              raiseInfoM.stackFrac, !!(V.archetype && V.archetype.friendly))
+              raiseInfoM.stackFrac, !!(V.archetype && V.archetype.friendly),
+              raiseInfoM.checkedFirst)
             : raiseInfoM && raiseInfoM.deep
             ? estimateEquityVsRaiseRangeMulti(hero.hole, table.community,
               vAggrM, villainBluffy(V.archetype),
@@ -1080,7 +1081,8 @@
               (typeof V.archetype.stubborn === 'number') ? V.archetype.stubborn : 0.5,
               raiseInfoM.needV, tiersL.slice(1), raiseInfoM.stackFrac,
               !!(V.archetype && V.archetype.friendly),
-              raiseInfoM.raiseTo / (raiseInfoM.heroPot + raiseInfoM.heroBet))
+              raiseInfoM.raiseTo / (raiseInfoM.heroPot + raiseInfoM.heroBet),
+              raiseInfoM.checkedFirst)
             : raiseInfoM && !raiseInfoM.deep && V.stack === 0
             ? estimateEquityVsRaiseShoveShortMulti(hero.hole, table.community,
               vAggrM, villainBluffy(V.archetype),
@@ -1112,14 +1114,16 @@
               V.archetype.id, vAggrMC, villainBluffy(V.archetype),
               (typeof V.archetype.stubborn === 'number') ? V.archetype.stubborn : 0.5,
               raiseInfoMC.needV, V.stack === 0, tiersL.slice(1),
-              raiseInfoMC.stackFrac, !!(V.archetype && V.archetype.friendly))
+              raiseInfoMC.stackFrac, !!(V.archetype && V.archetype.friendly),
+              raiseInfoMC.checkedFirst)
             : raiseInfoMC && !raiseInfoMC.deep && V.stack === 0
             ? estimateEquityVsRaiseShoveShortCustomMulti(hero.hole, table.community,
               V.archetype.id, vAggrMC, villainBluffy(V.archetype),
               (typeof V.archetype.stubborn === 'number') ? V.archetype.stubborn : 0.5,
               raiseInfoMC.needV, tiersL.slice(1), raiseInfoMC.stackFrac,
               !!(V.archetype && V.archetype.friendly),
-              raiseInfoMC.raiseTo / (raiseInfoMC.heroPot + raiseInfoMC.heroBet))
+              raiseInfoMC.raiseTo / (raiseInfoMC.heroPot + raiseInfoMC.heroBet),
+              raiseInfoMC.checkedFirst)
             : tellMC && tellMC.unit === 'pot' && tellMC.ratio > 1.0
             ? estimateEquityVsBettingRangeCustomOverMulti(hero.hole, table.community,
               V.archetype.id, vAggrMC, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiersL.slice(1))
@@ -1168,15 +1172,18 @@
                   raiseInfoL.checkedFirst);
               } else if ((customL || V.archetype.id === 'rohan') && raiseL && table.street === 'river') {
                 betEqL = estimateEquityVsRaiseRangeCustom(hero.hole, table.community,
-                  V.archetype.id, vAggrL, villainBluffy(V.archetype), vStubbornL, raiseInfoL.needV, V.stack === 0);
+                  V.archetype.id, vAggrL, villainBluffy(V.archetype), vStubbornL, raiseInfoL.needV, V.stack === 0,
+                  raiseInfoL.checkedFirst);
               } else if ((customL || V.archetype.id === 'rohan') && raiseL) {
                 betEqL = estimateEquityVsRaiseRangeCustomPostflop(hero.hole, table.community,
-                  V.archetype.id, vAggrL, villainBluffy(V.archetype), vStubbornL, raiseInfoL.needV, V.stack === 0);
+                  V.archetype.id, vAggrL, villainBluffy(V.archetype), vStubbornL, raiseInfoL.needV, V.stack === 0,
+                  raiseInfoL.checkedFirst);
               } else if ((customL || V.archetype.id === 'rohan') && raiseInfoL && !raiseInfoL.deep && V.stack === 0) {
                 betEqL = estimateEquityVsRaiseShoveShortCustom(hero.hole, table.community,
                   V.archetype.id, vAggrL, villainBluffy(V.archetype), vStubbornL, raiseInfoL.needV,
                   raiseInfoL.stackFrac, !!(V.archetype && V.archetype.friendly),
-                  raiseInfoL.raiseTo / (raiseInfoL.heroPot + raiseInfoL.heroBet));
+                  raiseInfoL.raiseTo / (raiseInfoL.heroPot + raiseInfoL.heroBet),
+                  raiseInfoL.checkedFirst);
               } else if (genericL && V.archetype.id !== 'rohan' && raiseInfoL && !raiseInfoL.deep && V.stack === 0) {
                 betEqL = estimateEquityVsRaiseShoveShort(hero.hole, table.community,
                   vAggrL, villainBluffy(V.archetype), vStubbornL, raiseInfoL.needV, vStationL,
@@ -1343,7 +1350,8 @@
         var tellF = V ? villainSizingTell(table.players.indexOf(V)) : null;
         if (genericF && V.archetype.id === 'rohan' && raiseF)
           betEqF = estimateEquityVsRaiseRangeCustom(hero.hole, table.community,
-            V.archetype.id, vAggrF, villainBluffy(V.archetype), vStubbornF, raiseInfoF.needV, V.stack === 0);
+            V.archetype.id, vAggrF, villainBluffy(V.archetype), vStubbornF, raiseInfoF.needV, V.stack === 0,
+            raiseInfoF.checkedFirst);
         else if (genericF && raiseF)
           betEqF = estimateEquityVsRaiseRange(hero.hole, table.community,
             vAggrF, villainBluffy(V.archetype), vStubbornF, raiseInfoF.needV, V.archetype.id === 'station',
@@ -1352,7 +1360,8 @@
           betEqF = estimateEquityVsRaiseShoveShortCustom(hero.hole, table.community,
             V.archetype.id, vAggrF, villainBluffy(V.archetype), vStubbornF, raiseInfoF.needV,
             raiseInfoF.stackFrac, !!(V.archetype && V.archetype.friendly),
-            raiseInfoF.raiseTo / (raiseInfoF.heroPot + raiseInfoF.heroBet));
+            raiseInfoF.raiseTo / (raiseInfoF.heroPot + raiseInfoF.heroBet),
+            raiseInfoF.checkedFirst);
         else if (genericF && V.archetype.id !== 'rohan' && raiseInfoF && !raiseInfoF.deep && V.stack === 0)
           betEqF = estimateEquityVsRaiseShoveShort(hero.hole, table.community,
             vAggrF, villainBluffy(V.archetype), vStubbornF, raiseInfoF.needV, V.archetype.id === 'station',
@@ -1383,7 +1392,8 @@
         var tellF2 = V ? villainSizingTell(table.players.indexOf(V)) : null;
         if (genericF && V.archetype.id === 'rohan' && raiseF)
           betEqF2 = estimateEquityVsRaiseRangeCustomPostflop(hero.hole, table.community,
-            V.archetype.id, vAggrF2, villainBluffy(V.archetype), vStubbornF2, raiseInfoF.needV, V.stack === 0);
+            V.archetype.id, vAggrF2, villainBluffy(V.archetype), vStubbornF2, raiseInfoF.needV, V.stack === 0,
+            raiseInfoF.checkedFirst);
         else if (genericF && raiseF)
           betEqF2 = estimateEquityVsRaiseRangePostflop(hero.hole, table.community,
             vAggrF2, villainBluffy(V.archetype), vStubbornF2, raiseInfoF.needV, V.archetype.id === 'station',
@@ -1392,7 +1402,8 @@
           betEqF2 = estimateEquityVsRaiseShoveShortCustom(hero.hole, table.community,
             V.archetype.id, vAggrF2, villainBluffy(V.archetype), vStubbornF2, raiseInfoF.needV,
             raiseInfoF.stackFrac, !!(V.archetype && V.archetype.friendly),
-            raiseInfoF.raiseTo / (raiseInfoF.heroPot + raiseInfoF.heroBet));
+            raiseInfoF.raiseTo / (raiseInfoF.heroPot + raiseInfoF.heroBet),
+            raiseInfoF.checkedFirst);
         else if (genericF && V.archetype.id !== 'rohan' && raiseInfoF && !raiseInfoF.deep && V.stack === 0)
           betEqF2 = estimateEquityVsRaiseShoveShort(hero.hole, table.community,
             vAggrF2, villainBluffy(V.archetype), vStubbornF2, raiseInfoF.needV, V.archetype.id === 'station',
@@ -3249,7 +3260,8 @@
           ? estimateEquityVsRaiseRangeCustomMulti(hero.hole, table.community,
             V.archetype.id, vAggrMR, villainBluffy(V.archetype), vStubbornMR,
             raiseInfoMulti.needV, V.stack === 0, tiers.slice(1),
-            raiseInfoMulti.stackFrac, !!(V.archetype && V.archetype.friendly))
+            raiseInfoMulti.stackFrac, !!(V.archetype && V.archetype.friendly),
+            raiseInfoMulti.checkedFirst)
           : estimateEquityVsRaiseRangeMulti(hero.hole, table.community,
             vAggrMR, villainBluffy(V.archetype), vStubbornMR,
             raiseInfoMulti.needV, V.archetype.id === 'station', tiers.slice(1),
@@ -3264,7 +3276,8 @@
             V.archetype.id, vAggrMS, villainBluffy(V.archetype), vStubbornMS,
             raiseInfoMulti.needV, tiers.slice(1), raiseInfoMulti.stackFrac,
             !!(V.archetype && V.archetype.friendly),
-            raiseInfoMulti.raiseTo / (raiseInfoMulti.heroPot + raiseInfoMulti.heroBet))
+            raiseInfoMulti.raiseTo / (raiseInfoMulti.heroPot + raiseInfoMulti.heroBet),
+            raiseInfoMulti.checkedFirst)
           : estimateEquityVsRaiseShoveShortMulti(hero.hole, table.community,
             vAggrMS, villainBluffy(V.archetype), vStubbornMS,
             raiseInfoMulti.needV, V.archetype.id === 'station', tiers.slice(1),
@@ -3309,14 +3322,16 @@
           if (eqMade != null) { raisePriced = true; checkedFirstRaise = !!raiseInfo.checkedFirst; }
         } else if ((customBettor || V.archetype.id === 'rohan') && raiseInfo && raiseInfo.deep) {
           eqMade = estimateEquityVsRaiseRangeCustom(hero.hole, table.community,
-            V.archetype.id, vAggr, villainBluffy(V.archetype), vStubborn, raiseInfo.needV, V.stack === 0);
-          if (eqMade != null) raisePriced = true;
+            V.archetype.id, vAggr, villainBluffy(V.archetype), vStubborn, raiseInfo.needV, V.stack === 0,
+            raiseInfo.checkedFirst);
+          if (eqMade != null) { raisePriced = true; checkedFirstRaise = !!raiseInfo.checkedFirst; }
         } else if ((customBettor || V.archetype.id === 'rohan') && raiseInfo && !raiseInfo.deep && V.stack === 0) {
           eqMade = estimateEquityVsRaiseShoveShortCustom(hero.hole, table.community,
             V.archetype.id, vAggr, villainBluffy(V.archetype), vStubborn, raiseInfo.needV,
             raiseInfo.stackFrac, !!(V.archetype && V.archetype.friendly),
-            raiseInfo.raiseTo / (raiseInfo.heroPot + raiseInfo.heroBet));
-          if (eqMade != null) raisePriced = true;
+            raiseInfo.raiseTo / (raiseInfo.heroPot + raiseInfo.heroBet),
+            raiseInfo.checkedFirst);
+          if (eqMade != null) { raisePriced = true; checkedFirstRaise = !!raiseInfo.checkedFirst; }
         } else if (genericBettor && V.archetype.id !== 'rohan' && raiseInfo && !raiseInfo.deep && V.stack === 0) {
           eqMade = estimateEquityVsRaiseShoveShort(hero.hole, table.community,
             vAggr, villainBluffy(V.archetype), vStubborn, raiseInfo.needV, vStation,
@@ -3346,14 +3361,16 @@
           if (eqMade != null) { raisePriced = true; checkedFirstRaise = !!raiseInfo.checkedFirst; }
         } else if ((customBettor || V.archetype.id === 'rohan') && raiseInfo && raiseInfo.deep) {
           eqMade = estimateEquityVsRaiseRangeCustomPostflop(hero.hole, table.community,
-            V.archetype.id, vAggr2, villainBluffy(V.archetype), vStubborn, raiseInfo.needV, V.stack === 0);
-          if (eqMade != null) raisePriced = true;
+            V.archetype.id, vAggr2, villainBluffy(V.archetype), vStubborn, raiseInfo.needV, V.stack === 0,
+            raiseInfo.checkedFirst);
+          if (eqMade != null) { raisePriced = true; checkedFirstRaise = !!raiseInfo.checkedFirst; }
         } else if ((customBettor || V.archetype.id === 'rohan') && raiseInfo && !raiseInfo.deep && V.stack === 0) {
           eqMade = estimateEquityVsRaiseShoveShortCustom(hero.hole, table.community,
             V.archetype.id, vAggr2, villainBluffy(V.archetype), vStubborn, raiseInfo.needV,
             raiseInfo.stackFrac, !!(V.archetype && V.archetype.friendly),
-            raiseInfo.raiseTo / (raiseInfo.heroPot + raiseInfo.heroBet));
-          if (eqMade != null) raisePriced = true;
+            raiseInfo.raiseTo / (raiseInfo.heroPot + raiseInfo.heroBet),
+            raiseInfo.checkedFirst);
+          if (eqMade != null) { raisePriced = true; checkedFirstRaise = !!raiseInfo.checkedFirst; }
         } else if (genericBettor && V.archetype.id !== 'rohan' && raiseInfo && !raiseInfo.deep && V.stack === 0) {
           eqMade = estimateEquityVsRaiseShoveShort(hero.hole, table.community,
             vAggr2, villainBluffy(V.archetype), vStubborn, raiseInfo.needV, vStation,
@@ -3645,8 +3662,8 @@
       : 'simulated 500× vs random hands — only a rough guide, since we have no read on his range yet' +
         (rangeAdjust < -0.005 ? ', raised for their looseness' : '');
     if (diluted) eqSource = eqSource + ', beating everyone still in';
-    if (riverBetPriced && raisePriced) eqSource = 'against every hand ' + vName + ' raises with on the river' + (checkedFirstRaise ? ' after checking first — his best hands would have bet instead of checking' : '') + ', weighted by how often he raises it';
-    else if (betRangePriced && raisePriced) eqSource = 'against every hand ' + vName + ' raises with on the ' + table.street + (checkedFirstRaise ? ' after checking first — his best hands would have bet instead of checking' : '') + ', weighted by how often he raises it';
+    if (riverBetPriced && raisePriced) eqSource = 'against every hand ' + vName + ' raises with on the river' + (checkedFirstRaise && V.archetype.id !== 'rohan' ? ' after checking first — his best hands would have bet instead of checking' : '') + ', weighted by how often he raises it';
+    else if (betRangePriced && raisePriced) eqSource = 'against every hand ' + vName + ' raises with on the ' + table.street + (checkedFirstRaise && V.archetype.id !== 'rohan' ? ' after checking first — his best hands would have bet instead of checking' : '') + ', weighted by how often he raises it';
     else if (riverBetPriced && overPriced) eqSource = leadShove
       ? 'against the all-in bets ' + vName + ' makes on the river, weighted by how often he makes them'
       : 'against the overbets ' + vName + ' makes on the river, weighted by how often he makes them';
@@ -3657,7 +3674,7 @@
     else if (riverBetPriced && smallPriced) eqSource = 'against the small bets ' + vName + ' makes on the river, weighted by how often he makes them';
     else if (riverBetPriced) eqSource = 'against every hand ' + vName + ' bets on the river, weighted by how often he bets it';
     else if (betRangePriced) eqSource = 'against every hand ' + vName + ' bets on the ' + table.street + ', weighted by how often he bets it';
-    else if (multiRaisePriced) eqSource = 'against every hand ' + vName + ' raises with on the ' + table.street + (checkedFirstRaise ? ' after checking first — his best hands would have bet instead of checking' : '') + ', weighted by how often he raises it, beating everyone still in';
+    else if (multiRaisePriced) eqSource = 'against every hand ' + vName + ' raises with on the ' + table.street + (checkedFirstRaise && V.archetype.id !== 'rohan' ? ' after checking first — his best hands would have bet instead of checking' : '') + ', weighted by how often he raises it, beating everyone still in';
     else if (multiBetPriced && overMultiPriced) eqSource = 'against the overbets ' + vName + ' makes on the ' + table.street + ', weighted by how often he makes them, beating everyone still in';
     else if (multiBetPriced && bigMultiPriced) eqSource = 'against the big bets ' + vName + ' makes on the ' + table.street + ', weighted by how often he makes them, beating everyone still in';
     else if (multiBetPriced && smallMultiPriced) eqSource = 'against the small bets ' + vName + ' makes on the ' + table.street + ', weighted by how often he makes them, beating everyone still in';

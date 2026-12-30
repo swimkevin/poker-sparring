@@ -1868,8 +1868,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('574 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (574; was 571 at v1.8.433, moved by the multiway/shove check-raise spots in v1.8.434 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('578 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (578; was 574 at v1.8.434, moved by the custom check-raise spots in v1.8.435 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2460,7 +2460,7 @@ console.log('\n184. v1.8.413: a custom raise multiway prices off the custom rais
   var eqSrc413 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
   var appSrc413 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
   var labSrc413 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
-  ok(eqSrc413.indexOf('function estimateEquityVsRaiseRangeCustomMulti(hole, community, villainId, aggression, bluff, stubborn, needV, shove, extraTiers, stackFrac, friendly)') !== -1 &&
+  ok(eqSrc413.indexOf('function estimateEquityVsRaiseRangeCustomMulti(hole, community, villainId, aggression, bluff, stubborn, needV, shove, extraTiers, stackFrac, friendly, checkedFirst)') !== -1 &&
      (appSrc413.match(/estimateEquityVsRaiseRangeCustomMulti\(hero\.hole/g) || []).length === 3 &&
      labSrc413.indexOf("name: 'river-toppair-vs-amogh-raise-multi-fold'") !== -1,
     'custom and Rohan raises multiway price off their own raise pools (Alice monster-only, Amogh monster-shove removed from non-shove raises, Donald generic-multi, Rohan gated value): top pair truth Amogh 6.0% / Donald 7.3% / Rohan 0% vs lead-multi ~44% / ~39%, model 7.3% / 7.9% / 0%; coach and leak tracker both route deep custom multiway raises to it (v1.8.413)');
@@ -2484,7 +2484,7 @@ console.log('\n186. v1.8.415: a custom short-SPR shove-raise prices off its own 
   var eqSrc415 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
   var appSrc415 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
   var labSrc415 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
-  ok(eqSrc415.indexOf('function estimateEquityVsRaiseShoveShortCustom(hole, community, villainId, aggression, bluff, stubborn, needV, stackFrac, friendly, shoveRatio)') !== -1 &&
+  ok(eqSrc415.indexOf('function estimateEquityVsRaiseShoveShortCustom(hole, community, villainId, aggression, bluff, stubborn, needV, stackFrac, friendly, shoveRatio, checkedFirst)') !== -1 &&
      (appSrc415.match(/estimateEquityVsRaiseShoveShortCustom\(hero\.hole/g) || []).length === 5 &&
      labSrc415.indexOf("name: 'river-toppair-vs-amogh-shove-raise-short-call'") !== -1,
     'custom and Rohan all-in raises at SPR < 2.5 price off their own shove pools (Alice monster-only, Amogh monster shove plus generic short pool, Donald generic short pool, Rohan gated SPR/value with no bluff mass): top pair truth Donald 56.3% / Amogh 57.0% / Rohan 0%, model 57.8% / 57.1% / 0%; coach and both leak paths route short custom shove-raises to it (v1.8.415)');
@@ -2497,7 +2497,7 @@ console.log('\n187. v1.8.416: a multiway short-SPR shove-raise prices off the sh
   var appSrc416 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
   var labSrc416 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
   ok(eqSrc416.indexOf('function estimateEquityVsRaiseShoveShortMulti(hole, community, aggression, bluff, stubborn, needV, station, extraTiers, stackFrac, friendly, shoveRatio, checkedFirst)') !== -1 &&
-     eqSrc416.indexOf('function estimateEquityVsRaiseShoveShortCustomMulti(hole, community, villainId, aggression, bluff, stubborn, needV, extraTiers, stackFrac, friendly, shoveRatio)') !== -1 &&
+     eqSrc416.indexOf('function estimateEquityVsRaiseShoveShortCustomMulti(hole, community, villainId, aggression, bluff, stubborn, needV, extraTiers, stackFrac, friendly, shoveRatio, checkedFirst)') !== -1 &&
      (appSrc416.match(/estimateEquityVsRaiseShoveShort(Multi|CustomMulti)\(hero\.hole/g) || []).length === 5 &&
      labSrc416.indexOf("name: 'river-toppair-vs-maniac-shove-raise-short-multi-fold'") !== -1,
     'a multiway all-in raise at SPR < 2.5 prices off the multiway shove pool (SPR branch on multiway equity plus clamped normal raises, beating everyone still in): top pair truth Maniac 20.6% / Amogh 20.7% vs lead-multi ~45%, model 21.0% / 21.8%; coach and leak tracker route short multiway shove-raises to it (v1.8.416)');
@@ -2629,6 +2629,21 @@ console.log('\n199. v1.8.434: multiway and short-shove check-raises are censored
      labSrc434.indexOf("name: 'river-toppair-vs-maniac-checkraise-multi-call'") !== -1 &&
      labSrc434.indexOf("name: 'river-toppair-vs-maniac-checkraise-shove-short-multi-call'") !== -1,
     'the check censor applies multiway and to short-SPR shove-raises: top pair vs Maniac river check-raise three-way is ~42% (call), not ~8%; his check-shove heads-up is ~89%, three-way ~48%, and the river guard escapes on the raise price (v1.8.434)');
+}
+
+
+console.log('\n200. v1.8.435: custom check-raises are censored by their own bet-first rules');
+{
+  var eqSrc435 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
+  var appSrc435 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  var labSrc435 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(eqSrc435.indexOf('function checkProbCustom') !== -1 &&
+     eqSrc435.indexOf('if (checkedFirst) p *= checkProbCustom') !== -1 &&
+     eqSrc435.indexOf('checkedFirst ? 435000 : 0') !== -1 &&
+     appSrc435.indexOf('raiseInfoMC.checkedFirst') !== -1 &&
+     labSrc435.indexOf("name: 'river-toppair-vs-amogh-checkraise-call'") !== -1 &&
+     labSrc435.indexOf("name: 'river-toppair-vs-rohan-checkraise-fold'") !== -1,
+    'Amogh and Donald check-raise off a range their bet-first rules already capped (top pair ~100%/~83% vs ~32% unconditioned, call), Rohan\'s check-raise is still monsters only because his gate lets 70% of them bet first and the rest still raise (top pair ~0%, fold), and Alice/Nathan check-raises are unreachable so they keep the conservative unconditioned price (v1.8.435)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

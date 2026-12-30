@@ -281,7 +281,7 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
       ? EQ.estimateEquityVsRaiseShoveShortCustomMulti(spot.hero, spot.board, archSSM.id,
         archSSM.aggression, archSSM.bluff, archSSM.stubborn, needVSSM, tiersSSM,
         vTotalSSM > 0 ? heroBetSSM / vTotalSSM : 0, !!archSSM.friendly,
-        (spot.bet || 0) / (heroPotSSM + heroBetSSM))
+        (spot.bet || 0) / (heroPotSSM + heroBetSSM), checkedFirstSpot(spot))
       : EQ.estimateEquityVsRaiseShoveShortMulti(spot.hero, spot.board,
         archSSM.aggression, archSSM.bluff, archSSM.stubborn, needVSSM, archSSM.id === 'station', tiersSSM,
         vTotalSSM > 0 ? heroBetSSM / vTotalSSM : 0, !!archSSM.friendly,
@@ -304,7 +304,7 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
       ? EQ.estimateEquityVsRaiseShoveShortCustom(spot.hero, spot.board, archSS.id,
         archSS.aggression, archSS.bluff, archSS.stubborn, needVSS,
         vTotalSS > 0 ? heroBetSS / vTotalSS : 0, !!archSS.friendly,
-        (spot.bet || 0) / (heroPotSS + heroBetSS))
+        (spot.bet || 0) / (heroPotSS + heroBetSS), checkedFirstSpot(spot))
       : EQ.estimateEquityVsRaiseShoveShort(spot.hero, spot.board,
         archSS.aggression, archSS.bluff, archSS.stubborn, needVSS, archSS.id === 'station',
         vTotalSS > 0 ? heroBetSS / vTotalSS : 0, !!archSS.friendly,
@@ -340,7 +340,7 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
     var raiseMultiEq = ['alice', 'amogh', 'donald', 'nathan', 'rohan'].indexOf(archRM.id) !== -1
       ? EQ.estimateEquityVsRaiseRangeCustomMulti(spot.hero, spot.board, archRM.id, aggrRM, bluffRM,
         stubbornRM, needVRM, spot.villainStack === 0, tiersRM,
-        vTotalRM > 0 ? heroBetRM / vTotalRM : 0, !!archRM.friendly)
+        vTotalRM > 0 ? heroBetRM / vTotalRM : 0, !!archRM.friendly, checkedFirstSpot(spot))
       : EQ.estimateEquityVsRaiseRangeMulti(spot.hero, spot.board, aggrRM, bluffRM,
         stubbornRM, needVRM, archRM.id === 'station', tiersRM,
         vTotalRM > 0 ? heroBetRM / vTotalRM : 0, !!archRM.friendly, checkedFirstSpot(spot));
@@ -578,8 +578,8 @@ function raiseGrossEq(spot, msg) {
   var needV = heroBet / (heroPot + heroBet);
   if (['alice', 'amogh', 'donald', 'nathan', 'rohan'].indexOf(arch.id) !== -1) {
     return spot.street === 'river'
-      ? EQ.estimateEquityVsRaiseRangeCustom(spot.hero, spot.board, arch.id, aggr, bluff, stubborn, needV, spot.villainStack === 0)
-      : EQ.estimateEquityVsRaiseRangeCustomPostflop(spot.hero, spot.board, arch.id, aggr, bluff, stubborn, needV, spot.villainStack === 0);
+      ? EQ.estimateEquityVsRaiseRangeCustom(spot.hero, spot.board, arch.id, aggr, bluff, stubborn, needV, spot.villainStack === 0, checkedFirstSpot(spot))
+      : EQ.estimateEquityVsRaiseRangeCustomPostflop(spot.hero, spot.board, arch.id, aggr, bluff, stubborn, needV, spot.villainStack === 0, checkedFirstSpot(spot));
   }
   var station = arch.id === 'station';
   var vIdxG = spot.villainSeat || 1, checkAt = -1, facedAt = -1;
@@ -3922,7 +3922,39 @@ var SPOTS = [
     timeline: [
       { t: 'action', street: 'river', player: 1, action: 'check', bet: 0, pot: 400 },
       { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
-      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 800, pot: 1400 }] }
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 800, pot: 1400 }] },
+  { name: 'river-toppair-vs-amogh-checkraise-call', kind: 'facing', villain: 'amogh',
+    hero: [C(14, 0), C(12, 1)], board: [C(12, 2), C(8, 1), C(4, 0), C(2, 3), C(9, 2)],
+    street: 'river', potBefore: 600, bet: 1500, heroBet: 300, heroStack: 3000, nLive: 2, expect: 'call',
+    grossCheck: true, expectWord: 'after checking first',
+    timeline: [
+      { t: 'action', street: 'river', player: 1, action: 'check', bet: 0, pot: 600 },
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 300, pot: 900 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 1500, pot: 2400 }] },
+  { name: 'river-toppair-vs-donald-checkraise-call', kind: 'facing', villain: 'donald',
+    hero: [C(14, 0), C(12, 1)], board: [C(12, 2), C(8, 1), C(4, 0), C(2, 3), C(9, 2)],
+    street: 'river', potBefore: 600, bet: 1500, heroBet: 300, heroStack: 3000, nLive: 2, expect: 'call',
+    grossCheck: true, expectWord: 'after checking first',
+    timeline: [
+      { t: 'action', street: 'river', player: 1, action: 'check', bet: 0, pot: 600 },
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 300, pot: 900 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 1500, pot: 2400 }] },
+  { name: 'river-toppair-vs-rohan-checkraise-fold', kind: 'facing', villain: 'rohan',
+    hero: [C(14, 0), C(12, 1)], board: [C(12, 2), C(8, 1), C(4, 0), C(2, 3), C(9, 2)],
+    street: 'river', potBefore: 600, bet: 1500, heroBet: 300, heroStack: 3000, nLive: 2, expect: 'fold',
+    grossCheck: true, expectWord: 'raises with on the river',
+    timeline: [
+      { t: 'action', street: 'river', player: 1, action: 'check', bet: 0, pot: 600 },
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 300, pot: 900 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 1500, pot: 2400 }] },
+  { name: 'river-toppair-vs-amogh-checkraise-multi-call', kind: 'facing', villain: 'amogh',
+    hero: [C(12, 1), C(14, 3)], board: Q7259,
+    street: 'river', potBefore: 400, bet: 600, heroBet: 200, heroStack: 2000, nLive: 3, expect: 'call',
+    grossRaiseMulti: true, expectWord: 'after checking first',
+    timeline: [
+      { t: 'action', street: 'river', player: 1, action: 'check', bet: 0, pot: 400 },
+      { t: 'action', street: 'river', player: 0, action: 'bet', bet: 200, pot: 600 },
+      { t: 'action', street: 'river', player: 1, action: 'raise', bet: 600, pot: 1200 }] }
 ];
 
 setTimeout(function () {
