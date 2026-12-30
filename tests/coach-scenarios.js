@@ -1868,8 +1868,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('581 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (581; was 578 at v1.8.435, moved by the call-call spots in v1.8.436 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('585 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (585; was 581 at v1.8.436, moved by the reshove-EV spots in v1.8.437 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2657,6 +2657,19 @@ console.log('\n201. v1.8.436: a call-call range is priced, not ignored');
      labSrc436.indexOf("name: 'ajo-shark-squeeze-station-callcall-ip-fold'") !== -1 &&
      labSrc436.indexOf("name: 'qq-shark-squeeze-station-callcall-raise'") !== -1,
     'a player who called the open and then calls the squeeze is priced as the product of both call decisions instead of bailing to heads-up vs the squeezer: AJo vs Shark squeeze with Station call-calling is ~25% three-way (fold at 27%), not ~33% heads-up; JJ out of position still calls at ~35%, QQ raises; limp-then-call and cold-call-then-call take the same staged product (v1.8.436)');
+}
+
+
+console.log('\n202. v1.8.437: a reshove over a caller is priced by EV, not equity vs the opener');
+{
+  var eqSrc437 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
+  var appSrc437 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  var labSrc437 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(eqSrc437.indexOf('function estimateReshoveEV') !== -1 &&
+     appSrc437.indexOf('estimateReshoveEV(hero.hole') !== -1 &&
+     labSrc437.indexOf("name: 'reshove-ajo-pro-bully-caller-raise'") !== -1 &&
+     labSrc437.indexOf("name: 'reshove-aqo-nit-bully-caller-fold'") !== -1,
+    'a short-stack reshove over an open plus a caller prices the branch mixture (both fold / one continues / both continue / opener 4-bets) with mirrored continue rates: AJo over Pro+Bully is about +9 chips (shove), KQo over Shark+Station about +31, AQo over Nit+Bully about break-even (fold), where equity-vs-opener alone folded all three; the heads-up break-even also stops double-counting the hero\'s posted blind (v1.8.437)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

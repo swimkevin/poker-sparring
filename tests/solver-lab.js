@@ -4011,6 +4011,42 @@ var SPOTS = [
       { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 100, pot: 165 },
       { t: 'action', street: 'preflop', player: 3, action: 'fold', bet: 25, pot: 165 },
       { t: 'action', street: 'preflop', player: 2, action: 'call', bet: 100, pot: 240 }
+    ] },
+  { name: 'reshove-ajo-pro-bully-caller-raise', kind: 'facing-preflop', villain: 'pro',
+    hero: [C(14, 0), C(11, 1)], board: [], street: 'preflop',
+    potBefore: 15, bet: 25, heroBet: 10, heroStack: 90, villainStack: 3000, nLive: 3,
+    button: 6, mode: 'tourney', expect: 'raise',
+    seatArchetypes: { 2: 'bully' },
+    timeline: [
+      { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 25, pot: 40 },
+      { t: 'action', street: 'preflop', player: 2, action: 'call', bet: 25, pot: 65 }
+    ] },
+  { name: 'reshove-kqo-shark-station-caller-raise', kind: 'facing-preflop', villain: 'shark',
+    hero: [C(13, 0), C(12, 1)], board: [], street: 'preflop',
+    potBefore: 15, bet: 25, heroBet: 10, heroStack: 90, villainStack: 3000, nLive: 3,
+    button: 6, mode: 'tourney', expect: 'raise',
+    seatArchetypes: { 2: 'station' },
+    timeline: [
+      { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 25, pot: 40 },
+      { t: 'action', street: 'preflop', player: 2, action: 'call', bet: 25, pot: 65 }
+    ] },
+  { name: 'reshove-aqo-nit-bully-caller-fold', kind: 'facing-preflop', villain: 'nit',
+    hero: [C(14, 0), C(12, 1)], board: [], street: 'preflop',
+    potBefore: 15, bet: 25, heroBet: 10, heroStack: 90, villainStack: 3000, nLive: 3,
+    button: 6, mode: 'tourney', expect: 'fold',
+    seatArchetypes: { 2: 'bully' },
+    timeline: [
+      { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 25, pot: 40 },
+      { t: 'action', street: 'preflop', player: 2, action: 'call', bet: 25, pot: 65 }
+    ] },
+  { name: 'reshove-aqo-pro-bully-caller-raise', kind: 'facing-preflop', villain: 'pro',
+    hero: [C(14, 0), C(12, 1)], board: [], street: 'preflop',
+    potBefore: 15, bet: 25, heroBet: 10, heroStack: 90, villainStack: 3000, nLive: 3,
+    button: 6, mode: 'tourney', expect: 'raise',
+    seatArchetypes: { 2: 'bully' },
+    timeline: [
+      { t: 'action', street: 'preflop', player: 1, action: 'raise', bet: 25, pot: 40 },
+      { t: 'action', street: 'preflop', player: 2, action: 'call', bet: 25, pot: 65 }
     ] }
 ];
 

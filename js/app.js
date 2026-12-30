@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.436';
+  var APP_VERSION = '1.8.437';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -2567,9 +2567,74 @@
         : null;
       if (eqV == null) eqV = estimateEquityVsRange(hero.hole, Math.min(6, Math.max(1, priceTierV || 3)), 5000);
       var heroTotalV = hero.stack + (hero.bet || 0);
+      if (spot === 'facing-open' && V && V.archetype && heroTotalV > table.currentBet) {
+        var callerP = null, callerIdx = -1;
+        table.players.forEach(function (p, pi) {
+          if (pi !== 0 && pi !== c.vIdx && !p.folded && !p.sittingOut &&
+              p.archetype && (p.bet || 0) === table.currentBet && p.stack > 0) {
+            callerP = p; callerIdx = pi;
+          }
+        });
+        if (callerP) {
+          function seatPos(pi) {
+            var n = table.players.length;
+            var dist = (pi - table.button + n) % n;
+            if (dist === 0) return 1;
+            if (dist === n - 1) return 0.8;
+            if (dist === 1) return 0.1;
+            if (dist === 2) return 0.2;
+            return 0.35 + 0.45 * (dist / n);
+          }
+          function reshoveDesc(p, pi, rangeDesc) {
+            var A = p.archetype;
+            return {
+              aggression: A.aggression, callTier: A.callTier,
+              threeBetTier: A.threeBetTier, stubborn: A.stubborn,
+              villainId: A.id, pos: seatPos(pi),
+              callPushTier: A.callPushTier,
+              shortStack: table.bb > 0 && (p.stack + (p.bet || 0)) / table.bb < 13,
+              rangeDesc: rangeDesc
+            };
+          }
+          var evR = estimateReshoveEV(hero.hole,
+            reshoveDesc(V, c.vIdx, {
+              kind: 'open', openTier: openTierV,
+              openTierLate: V.archetype.openTierLate, limp: V.archetype.limp,
+              villainId: V.archetype.id,
+              late: c.vIdx >= 0 && seatPos(c.vIdx) >= 0.75,
+              nJustCalled: 0
+            }),
+            reshoveDesc(callerP, callerIdx, {
+              kind: 'call', aggression: callerP.archetype.aggression,
+              callTier: callerP.archetype.callTier,
+              threeBetTier: callerP.archetype.threeBetTier,
+              villainId: callerP.archetype.id,
+              pos: seatPos(callerIdx),
+              need: table.currentBet / Math.max(1, pot),
+              openBB: table.bb > 0 ? table.currentBet / table.bb : 2.5,
+              sd: stackDiscount(callerP, table.currentBet, callerP.archetype)
+            }),
+            { heroTotal: heroTotalV, heroBet: hero.bet || 0, potNow: pot,
+              openBet: table.currentBet, callerBet: callerP.bet || table.currentBet,
+              sdOpener: stackDiscount(V, heroTotalV - table.currentBet, V.archetype),
+              sdCaller: stackDiscount(callerP, heroTotalV - table.currentBet, callerP.archetype) });
+          if (evR) {
+            if (evR.ev > 5)
+              return shoveVerdict(c.nmHtml + ' reshove wins about <b>' +
+                fmt(Math.round(evR.ev)) + '</b> chips on average: both fold about ' +
+                pct(evR.pBothFold) + ' of the time, and the chips already in the pot pay you when only one continues.',
+                'A reshove over an open and a call is priced by fold equity plus the chips already in the pot, not by equity against the opener alone.');
+            return mkVerdict('fold', 'strong',
+              '<b>Fold</b> — the reshove loses about <b>' + fmt(Math.round(-evR.ev)) +
+              '</b> chips on average against ' + c.vName + ' and the caller: they both fold only about ' +
+              pct(evR.pBothFold) + ' of the time. Wait for a better spot.',
+              'Fold equity has to be real: against ranges that continue, a short reshove needs showdown equity too.');
+          }
+        }
+      }
       var villainCallV = Math.max(0, Math.min(V ? V.stack : 0, heroTotalV - table.currentBet));
       var shovePotV = pot + (heroTotalV - (hero.bet || 0)) + villainCallV;
-      var breakEvenV = heroTotalV / Math.max(1, shovePotV);
+      var breakEvenV = (heroTotalV - (hero.bet || 0)) / Math.max(1, shovePotV);
       if (eqV > breakEvenV + 0.03)
         return shoveVerdict(c.nmHtml + ' is strong enough to reshove ' + Math.round(effBB) + 'bb.',
           'When short, go all-in with strong hands instead of just calling — you win extra when they fold.');

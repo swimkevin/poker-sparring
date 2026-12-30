@@ -500,6 +500,139 @@ function estimateEquityVsPreflopRanges(hole, descs, seedExtra) {
   }
   return weightedPreflopEqMulti(hole, probFns, seedExtra || 428000);
 }
+function reshoveContinueParts(desc, tier, isPair, suited, need, sd) {
+  if (desc.shortStack) {
+    var contShort = tier <= (desc.callPushTier || 3) ? 1 :
+      (need < 0.16 && tier <= 5 ? 1 : 0);
+    return { pRaise: tier <= (desc.callPushTier || 3) ? 1 : 0,
+      pCall: contShort - (tier <= (desc.callPushTier || 3) ? 1 : 0) };
+  }
+  if (desc.villainId === 'amogh' && tier <= 1) return { pRaise: 0.85, pCall: 0.15 };
+  var pRaise = tier <= 2
+    ? Math.min(1, (tier <= 1 ? 0.45 : 0.25) + desc.aggression * 0.4)
+    : tier <= Math.max(1, desc.threeBetTier - 1)
+    ? Math.min(1, 0.3 + desc.aggression * 0.4) : 0;
+  var pCall = coldCallBigProb(tier, isPair, suited, desc.aggression, desc.callTier,
+    desc.threeBetTier, typeof desc.stubborn === 'number' ? desc.stubborn : 0.5,
+    need, desc.pos, sd);
+  return { pRaise: pRaise, pCall: Math.max(0, Math.min(1 - pRaise, pCall)) };
+}
+function estimateReshoveEV(hole, opener, caller, opts) {
+  if (!hole || !opener || !opts) return null;
+  var heroTotal = opts.heroTotal, heroBet = opts.heroBet || 0;
+  var potNow = opts.potNow, openBet = opts.openBet;
+  if (!(heroTotal > openBet) || !(potNow > 0)) return null;
+  var heroAdd = heroTotal - heroBet;
+  var callerBet = caller ? (opts.callerBet || openBet) : 0;
+  var toCallO = heroTotal - openBet;
+  var toCallC = heroTotal - callerBet;
+  var dead = potNow - openBet - callerBet - heroBet;
+  var fourBetTo = heroTotal * 2.3;
+  var needO = toCallO / (potNow + heroAdd + toCallO);
+  var needCfold = toCallC / (potNow + heroAdd + toCallC);
+  var needCcall = toCallC / (potNow + heroAdd + toCallO + toCallC);
+  var needC4 = (fourBetTo - callerBet) /
+    (potNow + heroAdd + (fourBetTo - openBet) + (fourBetTo - callerBet));
+  var seed = 437000 + Math.round(heroTotal) + Math.round(potNow);
+  hole.forEach(function (c) { seed = (seed * 31 + c.r * 7 + c.s) % 2147483647; });
+  var rnd = seededRnd(seed);
+  var known = {};
+  hole.forEach(function (c) { known[_key(c)] = 1; });
+  var rest = [];
+  for (var s = 0; s < 4; s++)
+    for (var r = 2; r <= 14; r++)
+      if (!known[_key({ r: r, s: s })]) rest.push({ r: r, s: s });
+  function poolFor(desc) {
+    var fn = preflopRangeProbFn(desc.rangeDesc);
+    if (!fn) return null;
+    var pool = [], weights = [], wTot = 0;
+    for (var i = 0; i < rest.length; i++)
+      for (var j = i + 1; j < rest.length; j++) {
+        var h = [rest[i], rest[j]];
+        var t = holeTier(h);
+        var isPair = h[0].r === h[1].r;
+        var suited = h[0].s === h[1].s;
+        var p = fn(t, isPair, suited);
+        var pUp = fn(Math.min(6, t + 1), isPair, suited);
+        var pDown = fn(Math.max(1, t - 1), isPair, suited);
+        var w = (t > 2 && !isPair)
+          ? 0.86 * p + 0.08 * pUp + 0.06 * pDown
+          : 0.86 * p + 0.14 * pDown;
+        if (w > 0) { pool.push(h); weights.push(w); wTot += w; }
+      }
+    return pool.length && wTot > 0 ? { pool: pool, weights: weights, wTot: wTot } : null;
+  }
+  var poolO = poolFor(opener);
+  var poolC = caller ? poolFor(caller) : null;
+  if (!poolO || (caller && !poolC)) return null;
+  function pick(P, used) {
+    for (var tr = 0; tr < 80; tr++) {
+      var pickW = rnd() * P.wTot, idx = 0;
+      while (idx < P.weights.length - 1 && pickW > P.weights[idx]) {
+        pickW -= P.weights[idx]; idx++;
+      }
+      var cand = P.pool[idx];
+      if (!used[_key(cand[0])] && !used[_key(cand[1])]) return cand;
+    }
+    return null;
+  }
+  var ev = 0, pBothFold = 0, usedN = 0, iters = 4000;
+  for (var k = 0; k < iters; k++) {
+    var used = {};
+    hole.forEach(function (c) { used[_key(c)] = 1; });
+    var hO = pick(poolO, used);
+    if (!hO) continue;
+    hO.forEach(function (c) { used[_key(c)] = 1; });
+    var hC = caller ? pick(poolC, used) : null;
+    if (caller && !hC) continue;
+    if (hC) hC.forEach(function (c) { used[_key(c)] = 1; });
+    var deck = rest.filter(function (c) { return !used[_key(c)]; });
+    for (var d = 0; d < 5; d++) {
+      var jj = d + Math.floor(rnd() * (deck.length - d));
+      var tmp = deck[d]; deck[d] = deck[jj]; deck[jj] = tmp;
+    }
+    var board = deck.slice(0, 5);
+    var my = evaluate7Fast(hole.concat(board)).score;
+    var sO = evaluate7Fast(hO.concat(board)).score;
+    var shareO = my > sO ? 1 : my === sO ? 0.5 : 0;
+    var partsO = reshoveContinueParts(opener, holeTier(hO),
+      hO[0].r === hO[1].r, hO[0].s === hO[1].s, needO, opts.sdOpener || 0);
+    var pfO = Math.max(0, 1 - partsO.pRaise - partsO.pCall);
+    var sample = 0, foldShare = pfO;
+    if (!caller) {
+      sample += pfO * potNow;
+      sample += partsO.pCall * (-heroAdd + shareO * (potNow + heroAdd + toCallO));
+      sample += partsO.pRaise * (-heroAdd + shareO * (dead + 2 * heroTotal));
+    } else {
+      var sC = evaluate7Fast(hC.concat(board)).score;
+      var shareC = my > sC ? 1 : my === sC ? 0.5 : 0;
+      var share3 = (my > sO && my > sC) ? 1 : (my >= sO && my >= sC) ? 0.5 : 0;
+      var tC = holeTier(hC), pairC = hC[0].r === hC[1].r, suitC = hC[0].s === hC[1].s;
+      var pcCfold = reshoveContinueParts(caller, tC, pairC, suitC, needCfold, opts.sdCaller || 0);
+      var pcCcall = reshoveContinueParts(caller, tC, pairC, suitC, needCcall, opts.sdCaller || 0);
+      var pcC4 = reshoveContinueParts(caller, tC, pairC, suitC, needC4, opts.sdCaller || 0);
+      var contCfold = pcCfold.pRaise + pcCfold.pCall;
+      var contCcall = pcCcall.pRaise + pcCcall.pCall;
+      var contC4 = pcC4.pRaise + pcC4.pCall;
+      sample += pfO * (1 - contCfold) * potNow;
+      sample += pfO * contCfold * (-heroAdd + shareC * (potNow + heroAdd + toCallC));
+      sample += partsO.pCall * (1 - contCcall) *
+        (-heroAdd + shareO * (potNow + heroAdd + toCallO));
+      sample += partsO.pCall * contCcall *
+        (-heroAdd + share3 * (potNow + heroAdd + toCallO + toCallC));
+      sample += partsO.pRaise * (1 - contC4) *
+        (-heroAdd + shareO * (dead + 2 * heroTotal));
+      sample += partsO.pRaise * contC4 *
+        (-heroAdd + share3 * (dead + 3 * heroTotal));
+      foldShare = pfO * (1 - contCfold);
+    }
+    ev += sample;
+    pBothFold += foldShare;
+    usedN++;
+  }
+  if (!usedN) return null;
+  return { ev: ev / usedN, pBothFold: pBothFold / usedN };
+}
 function estimateEquityVsOpenAndCallers(hole, opener, callers) {
   if (!hole || !opener || typeof opener.openTier !== 'number' || !callers || !callers.length) return null;
   var tier = opener.late && typeof opener.openTierLate === 'number' ? opener.openTierLate : opener.openTier;
@@ -4260,6 +4393,7 @@ if (typeof module !== 'undefined' && module.exports) {
     limpProb: limpProb,
     estimateEquityVsOpenAndCallers: estimateEquityVsOpenAndCallers,
     estimateEquityVsPreflopRanges: estimateEquityVsPreflopRanges,
+    estimateReshoveEV: estimateReshoveEV,
     seededRnd: seededRnd, cardSeed: cardSeed, normCdf: normCdf,
     estimateEquityVsRangePostflop: estimateEquityVsRangePostflop,
     estimateEquityVsRangePostflopExact: estimateEquityVsRangePostflopExact,
