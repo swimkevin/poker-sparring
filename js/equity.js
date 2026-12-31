@@ -3484,10 +3484,10 @@ function estimateEquityVsBettingRangeCustomOver(hole, community, villainId, aggr
   if (!wTot) return null;
   return wEq / wTot;
 }
-function estimateEquityVsBettingRangeCustomOverMulti(hole, community, villainId, aggression, bluff, friendly, extraTiers) {
+function estimateEquityVsBettingRangeCustomOverMulti(hole, community, villainId, aggression, bluff, friendly, extraTiers, priorBets) {
   if (!hole || !community || (community.length !== 3 && community.length !== 4 && community.length !== 5)) return null;
   if (!(villainId === 'donald' && community.length === 5))
-    return customMultiSlice(hole, community, villainId, aggression, bluff, friendly, extraTiers, 2);
+    return customMultiSlice(hole, community, villainId, aggression, bluff, friendly, extraTiers, 2, priorBets);
   var seed = 987654321;
   hole.concat(community).forEach(function (c) { seed = (seed * 31 + c.r * 7 + c.s) % 2147483647; });
   seed = (seed * 31 + villainId.length) % 2147483647;
@@ -3525,6 +3525,8 @@ function estimateEquityVsBettingRangeCustomOverMulti(hole, community, villainId,
   while (acc < 6000 && att < 180000) {
     att++;
     var vh = pool[Math.floor(rnd() * pool.length)];
+    if (rnd() > priorLeadBetFactorCustom(vh, community, priorBets, villainId, aggression, bluff,
+        Math.min(3, (extraTiers || []).length + 1))) continue;
     var picked = {};
     picked[_key(vh[0])] = 1; picked[_key(vh[1])] = 1;
     var hands = [vh];
@@ -3785,7 +3787,7 @@ function estimateEquityVsBettingRangeCustomOverPostflop(hole, community, villain
   if (!wTot) return null;
   return wEq / wTot;
 }
-function customMultiSlice(hole, community, villainId, aggression, bluff, friendly, extraTiers, sliceIdx) {
+function customMultiSlice(hole, community, villainId, aggression, bluff, friendly, extraTiers, sliceIdx, priorBets) {
   if (!hole || !community || (community.length !== 3 && community.length !== 4 && community.length !== 5)) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
   var boardNeed = 5 - community.length;
@@ -3835,7 +3837,8 @@ function customMultiSlice(hole, community, villainId, aggression, bluff, friendl
         if (win) wins += tie ? 0.5 : 1;
       }
       var eq1 = wins / 100;
-      pBet.push(sliceIdx == null ? customBetProb(villainId, h, ms, eq1, community, aggression, bluff, community.length === 5, nOpp > 1) : customSizeSplit(villainId, h, ms, eq1, community, aggression, bluff, friendly, community.length === 5, nOpp > 1)[sliceIdx]);
+      pBet.push((sliceIdx == null ? customBetProb(villainId, h, ms, eq1, community, aggression, bluff, community.length === 5, nOpp > 1) : customSizeSplit(villainId, h, ms, eq1, community, aggression, bluff, friendly, community.length === 5, nOpp > 1)[sliceIdx]) *
+        priorLeadBetFactorCustom(h, community, priorBets, villainId, aggression, bluff, nOpp));
     }
   }
   var extraPools = (extraTiers || []).map(function (tier) {
@@ -3906,14 +3909,14 @@ function customMultiSlice(hole, community, villainId, aggression, bluff, friendl
   if (!wTot) return null;
   return wEq / wTot;
 }
-function estimateEquityVsBettingRangeCustomMulti(hole, community, villainId, aggression, bluff, extraTiers) {
-  return customMultiSlice(hole, community, villainId, aggression, bluff, false, extraTiers, null);
+function estimateEquityVsBettingRangeCustomMulti(hole, community, villainId, aggression, bluff, extraTiers, priorBets) {
+  return customMultiSlice(hole, community, villainId, aggression, bluff, false, extraTiers, null, priorBets);
 }
-function estimateEquityVsBettingRangeCustomSmallMulti(hole, community, villainId, aggression, bluff, friendly, extraTiers) {
-  return customMultiSlice(hole, community, villainId, aggression, bluff, friendly, extraTiers, 0);
+function estimateEquityVsBettingRangeCustomSmallMulti(hole, community, villainId, aggression, bluff, friendly, extraTiers, priorBets) {
+  return customMultiSlice(hole, community, villainId, aggression, bluff, friendly, extraTiers, 0, priorBets);
 }
-function estimateEquityVsBettingRangeCustomBigMulti(hole, community, villainId, aggression, bluff, friendly, extraTiers) {
-  return customMultiSlice(hole, community, villainId, aggression, bluff, friendly, extraTiers, 1);
+function estimateEquityVsBettingRangeCustomBigMulti(hole, community, villainId, aggression, bluff, friendly, extraTiers, priorBets) {
+  return customMultiSlice(hole, community, villainId, aggression, bluff, friendly, extraTiers, 1, priorBets);
 }
 function estimateEquityVsRangePostflop(hole, community, maxTier, iters) {
   iters = iters || 150;

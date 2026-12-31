@@ -1266,7 +1266,7 @@ console.log('\n97. v1.8.302: the lab gross check prices the betting range, not t
 
 console.log('\n98. v1.8.304: the lab gross check prices custom betting ranges too');
 {
-  ok(labSrc.indexOf('estimateEquityVsBettingRangeCustomMulti(spot.hero, spot.board, arch.id, aggr, bluff, extraC)') !== -1 &&
+  ok(labSrc.indexOf('estimateEquityVsBettingRangeCustomMulti(spot.hero, spot.board, arch.id, aggr, bluff, extraC, priorLeadBetsSpot(spot))') !== -1 &&
      labSrc.indexOf('estimateEquityVsBettingRangeCustomPostflop(spot.hero, spot.board, arch.id, aggr, bluff, priorLeadBetsSpot(spot))') !== -1 &&
      labSrc.indexOf('estimateEquityVsBettingRangeCustom(spot.hero, spot.board, arch.id, aggr, bluff, priorLeadBetsSpot(spot))') !== -1,
     'the gross check recomputes equity with the custom betting-range model (heads-up custom postflop/river, multiway custom shared-runout) for Alice, Amogh, Donald, and Nathan, and falls back to the tier model when the custom estimator returns null (empty range, river multiway) (v1.8.304)');
@@ -1868,8 +1868,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('597 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (597; was 594 at v1.8.440, moved by the custom-barrel spots in v1.8.441 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('600 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (600; was 597 at v1.8.441, moved by the custom-multiway-barrel spots in v1.8.442 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2381,7 +2381,7 @@ console.log('\n177. v1.8.406: Donald\'s river multiway overbet is the nuts');
   var eqSrc406 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
   var appSrc406 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
   var labSrc406 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
-  ok(eqSrc406.indexOf('function estimateEquityVsBettingRangeCustomOverMulti(hole, community, villainId, aggression, bluff, friendly, extraTiers)') !== -1 &&
+  ok(eqSrc406.indexOf('function estimateEquityVsBettingRangeCustomOverMulti(hole, community, villainId, aggression, bluff, friendly, extraTiers, priorBets)') !== -1 &&
      (appSrc406.match(/estimateEquityVsBettingRangeCustomOverMulti\(hero\.hole/g) || []).length === 2 &&
      labSrc406.indexOf("name: 'river-twopair-vs-donald-overpot-multi-fold'") !== -1,
     'Donald overbets the river multiway only with madeStrength above 0.74: two pair truth 0.0% and queens-full 95.7% against it, where the lumped custom-multi price read 41.1% / 99.5% and called two pair at a 34% need; the new estimator dilutes the over pool over the extra live players and reads 0.0% / 95.0%, wired into coach and leak tracker (v1.8.406)');
@@ -2403,7 +2403,7 @@ console.log('\n179. v1.8.408: a custom small bet multiway is a stronger slice');
   var appSrc408 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
   var labSrc408 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
   ok(eqSrc408.indexOf('function customSizeSplit(villainId, holding, ms, eq1, community, aggression, bluff, friendly, isRiver, isMulti)') !== -1 &&
-     eqSrc408.indexOf('function estimateEquityVsBettingRangeCustomSmallMulti(hole, community, villainId, aggression, bluff, friendly, extraTiers)') !== -1 &&
+     eqSrc408.indexOf('function estimateEquityVsBettingRangeCustomSmallMulti(hole, community, villainId, aggression, bluff, friendly, extraTiers, priorBets)') !== -1 &&
      (appSrc408.match(/estimateEquityVsBettingRangeCustomSmallMulti\(hero\.hole/g) || []).length === 2 &&
      labSrc408.indexOf("name: 'river-secondpair-vs-donald-small-multi-fold'") !== -1,
     'custom multiway small bets price off the size split (Donald generic-small, Alice coin-flip small, Nathan river monster small, Amogh never small so null): Donald river multiway second pair truth 1.0% vs lumped 9.6%, model 0.8% vs 10.3%; coach and leak tracker gate on ratio < 0.7 with lumped fallback (v1.8.408)');
@@ -2414,7 +2414,7 @@ console.log('\n180. v1.8.409: a custom big bet multiway is a stronger slice');
   var eqSrc409 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
   var appSrc409 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
   var labSrc409 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
-  ok(eqSrc409.indexOf('function estimateEquityVsBettingRangeCustomBigMulti(hole, community, villainId, aggression, bluff, friendly, extraTiers)') !== -1 &&
+  ok(eqSrc409.indexOf('function estimateEquityVsBettingRangeCustomBigMulti(hole, community, villainId, aggression, bluff, friendly, extraTiers, priorBets)') !== -1 &&
      (appSrc409.match(/estimateEquityVsBettingRangeCustomBigMulti\(hero\.hole/g) || []).length === 2 &&
      labSrc409.indexOf("name: 'river-toppair-vs-donald-big-multi-fold'") !== -1,
     'custom multiway big bets price off the size split (Alice/Amogh/Nathan never bet big, so null with lumped fallback): Donald river multiway top pair truth 31.6% vs lumped 33.8%, model 31.1% vs 33.4% — a pot-sized bet folds at a 33% need where the lumped price called; coach and leak tracker gate on 0.7-1.0 pot (v1.8.409)');
@@ -2425,7 +2425,7 @@ console.log('\n181. v1.8.410: a custom overbet multiway is a stronger slice');
   var eqSrc410 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
   var appSrc410 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
   var labSrc410 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
-  ok(eqSrc410.indexOf('return customMultiSlice(hole, community, villainId, aggression, bluff, friendly, extraTiers, 2);') !== -1 &&
+  ok(eqSrc410.indexOf('return customMultiSlice(hole, community, villainId, aggression, bluff, friendly, extraTiers, 2, priorBets);') !== -1 &&
      (appSrc410.match(/estimateEquityVsBettingRangeCustomOverMulti\(hero\.hole/g) || []).length === 2 &&
      labSrc410.indexOf("name: 'turn-toppair-vs-donald-overpot-multi-fold'") !== -1,
     'custom multiway overbets price off the size split on every street (Donald river keeps the madeStrength > 0.74 pool): Donald wet-turn multiway second pair truth 21.1% vs lumped 33.0%, model 22.9% vs 32.5%; coach and leak tracker gate on ratio > 1.0 for every custom villain, lumped fallback when the slice is empty (v1.8.410)');
@@ -2717,6 +2717,17 @@ console.log('\n206. v1.8.441: a custom barrel is priced by every street too');
      labSrc441.indexOf("name: 'river-toppair-vs-donald-triplebarrel-big-fold'") !== -1 &&
      labSrc441.indexOf("name: 'river-toppair-vs-alice-triplebarrel-over-fold'") !== -1,
     'custom heads-up lead bets multiply by the prior-street custom lead-bet probability: top pair vs Donald triple-barrel is ~33% all-bet and ~16% big (botDecide truth ~32%/~15%), against ~65%/~66% lone-river; Alice ~31% against ~49% (truth ~31%) (v1.8.441)');
+}
+
+console.log('\n207. v1.8.442: a custom multiway barrel is priced by every street too');
+{
+  var eqSrc442 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
+  var labSrc442 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(eqSrc442.indexOf('function estimateEquityVsBettingRangeCustomMulti(hole, community, villainId, aggression, bluff, extraTiers, priorBets)') !== -1 &&
+     eqSrc442.indexOf('function customMultiSlice(hole, community, villainId, aggression, bluff, friendly, extraTiers, sliceIdx, priorBets)') !== -1 &&
+     labSrc442.indexOf("name: 'river-toppair-vs-donald-triplebarrel-multi-big-fold'") !== -1 &&
+     labSrc442.indexOf("name: 'river-toppair-vs-amogh-triplebarrel-multi-over-fold'") !== -1,
+    'custom multiway lead bets multiply by the prior-street custom lead-bet probability at the multiway opponent count: top pair three-way vs Donald triple-barrel is ~22% all-bet and ~9% big, against ~39%/~35% lone-river (v1.8.442)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

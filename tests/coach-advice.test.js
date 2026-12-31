@@ -2889,6 +2889,16 @@ setTimeout(function () {
         'a custom triple-barrel is priced by every street: top pair vs Donald is ~33% after flop+turn bets (botDecide truth ~32%), not ~65% lone-river, his big triple-barrel is ~16% (truth ~15%), and vs Alice ~31% (truth ~31%) (v1.8.441)');
     })();
 
+    (function () {
+      var cmHero = [{ r: 14, s: 0 }, { r: 12, s: 1 }];
+      var cmBoard = [{ r: 12, s: 2 }, { r: 7, s: 3 }, { r: 2, s: 0 }, { r: 5, s: 1 }, { r: 9, s: 2 }];
+      var cmTriple = w.estimateEquityVsBettingRangeCustomMulti(cmHero, cmBoard, 'donald', 0.45, 0.5, [0], [3, 4]);
+      var cmLone = w.estimateEquityVsBettingRangeCustomMulti(cmHero, cmBoard, 'donald', 0.45, 0.5, [0]);
+      var cmBigTriple = w.estimateEquityVsBettingRangeCustomBigMulti(cmHero, cmBoard, 'donald', 0.45, 0.5, true, [0], [3, 4]);
+      ok(cmTriple > 0.16 && cmTriple < 0.28 && cmLone > 0.33 && cmBigTriple < 0.15,
+        'a custom multiway triple-barrel is priced by every street: top pair three-way vs Donald is ~22% after flop+turn bets, not ~39% lone-river, and his big triple-barrel multiway is ~9% (v1.8.442)');
+    })();
+
     var jsErrs = errors.filter(function (m) { return m.indexOf('navigation') === -1; });
     ok(!jsErrs.length, 'no js errors (' + jsErrs.join('; ') + ')');
   } catch (e) {
