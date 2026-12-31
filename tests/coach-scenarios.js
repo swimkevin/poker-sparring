@@ -1595,11 +1595,11 @@ console.log('\n124. v1.8.340: the LAG\'s big river bet does not override a stron
     'the LAG priced-call escape exists — river, riverBigValue, lag, priced, and the quote clears need by more than 0.10 (v1.8.340 — the 0.03 Alice margin is too thin for the LAG, whose size discount runs 6-18 points)');
   ok(src.indexOf('!pricedEscape && !alicePricedCall && !lagPricedCall') !== -1,
     'the river-big-value guard skips the LAG priced call alongside the Alice one (v1.8.340 — the old guard folded top pair quoting 59% against a 37% need)');
-  ok(labSrc.indexOf("name: 'toppair-river-bigbet-vs-lag-call'") !== -1 &&
-     labSrc.indexOf("name: 'toppair-kicker-river-bigbet-vs-lag-call'") !== -1 &&
-     labSrc.indexOf("name: 'toppair-jack-river-bigbet-vs-lag-call'") !== -1 &&
-     labSrc.indexOf("name: 'toppair-river-bigbet-vs-lag-call-wet'") !== -1 &&
-     labSrc.indexOf("name: 'toppair-kicker-river-bigbet-vs-lag-call-wet'") !== -1 &&
+  ok(labSrc.indexOf("name: 'toppair-river-bigbet-vs-lag-fold'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-kicker-river-bigbet-vs-lag-fold'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-jack-river-bigbet-vs-lag-fold'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-river-bigbet-vs-lag-fold-wet'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-kicker-river-bigbet-vs-lag-fold-wet'") !== -1 &&
      labSrc.indexOf("name: 'secondpair-river-bigbet-vs-lag-fold'") !== -1,
     'the lab pins six LAG big-bet cells: top pair calls the 1.2x big bet quoting 50%/50%/48% on Q7259 and 40%/40% on the wet QJ759 board (the big-slice price — the 1.4x overbet spots were off-model, the LAG never bets that big, so v1.8.353 re-based them to his 1.2x max), and second pair still folds to the 1.2x bet quoting 35% vs a 35% need (v1.8.340); gross-check coverage goes to 162 of 255 spots');
 }
@@ -1637,18 +1637,18 @@ console.log('\n126. v1.8.342: Bully and Gambler get priced-call escapes from the
     'the river-big-value guard skips the Bully and Gambler priced calls alongside the other four escapes (v1.8.342 — the old guard folded top pair vs the Bully quoting 57% and vs the Gambler quoting 63%, both against a 37% need)');
   ok(src.indexOf("V.archetype.id === 'pro' && riverBetPriced") === -1 && src.indexOf("V.archetype.id === 'nit' && riverBetPriced") === -1,
     'Pro and Nit get NO priced-call escape (v1.8.342 — verified correct folds: the Pro\'s big-bet equity runs 8-13 points BELOW need, so his big bets are his monsters; the Nit\'s madeStrength never exceeds 0.74 on Q7259, so his value bets top out below 0.66x pot and his big bucket is degenerate noise — a 1.4x overbet from him is out of distribution)');
-  ok(labSrc.indexOf("name: 'toppair-river-bigbet-vs-bully-call'") !== -1 &&
-     labSrc.indexOf("name: 'toppair-kicker-river-bigbet-vs-bully-call'") !== -1 &&
-     labSrc.indexOf("name: 'toppair-jack-river-bigbet-vs-bully-call'") !== -1 &&
+  ok(labSrc.indexOf("name: 'toppair-river-bigbet-vs-bully-fold'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-kicker-river-bigbet-vs-bully-fold'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-jack-river-bigbet-vs-bully-fold'") !== -1 &&
      labSrc.indexOf("name: 'toppair-river-bigbet-vs-bully-fold-wet'") !== -1 &&
      labSrc.indexOf("name: 'toppair-kicker-river-bigbet-vs-bully-fold-wet'") !== -1 &&
      labSrc.indexOf("name: 'secondpair-river-bigbet-vs-bully-fold'") !== -1 &&
-     labSrc.indexOf("name: 'toppair-river-bigbet-vs-gambler-call'") !== -1 &&
-     labSrc.indexOf("name: 'toppair-kicker-river-bigbet-vs-gambler-call'") !== -1 &&
-     labSrc.indexOf("name: 'toppair-jack-river-bigbet-vs-gambler-call'") !== -1 &&
-     labSrc.indexOf("name: 'toppair-river-bigbet-vs-gambler-call-wet'") !== -1 &&
-     labSrc.indexOf("name: 'toppair-kicker-river-bigbet-vs-gambler-call-wet'") !== -1 &&
-     labSrc.indexOf("name: 'thirdpair-river-bigbet-vs-gambler-call'") !== -1,
+     labSrc.indexOf("name: 'toppair-river-bigbet-vs-gambler-fold'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-kicker-river-bigbet-vs-gambler-fold'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-jack-river-bigbet-vs-gambler-fold'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-river-bigbet-vs-gambler-fold-wet'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-kicker-river-bigbet-vs-gambler-fold-wet'") !== -1 &&
+     labSrc.indexOf("name: 'thirdpair-river-bigbet-vs-gambler-fold'") !== -1,
     'the lab pins twelve Bully/Gambler big-bet cells in tourney mode: Bully top pair calls the 1.2x bet quoting 46%/46%/44% on Q7259 (the big-slice price, v1.8.353) but folds it on the wet board quoting 37% vs a 35% need — the 3-point call margin bites because the Bully bet the flop too, so the lone-river discount does not apply (a 2-point edge the coach folds; seeded truth 37.2%); second pair still folds quoting 31% (the big-slice price, v1.8.347) vs a 29% need; Gambler top pair calls quoting 57%/57%/55% on Q7259 and 46%/47% on the wet board, third pair now calls quoting 46% (the big-slice price, v1.8.348) vs a 29% need — the v1.8.342 arc\'s deferred "a future size-aware price would call it", closed by the big-slice pricedEscape in v1.8.346 (size-adjusted truth 45.9%, big-slice price 46%); gross-check coverage goes to 186 of 279 spots');
 }
 
@@ -1811,12 +1811,12 @@ console.log('\n136. v1.8.360: small bets are priced off the small slice too');
 console.log('\n137. v1.8.362: the river small slice is wired in too');
 {
   ok(src.indexOf("} else if (table.street === 'river' && riverBetPriced && !raisePriced && genericBettor && tell && tell.unit === 'pot' && tell.ratio < 0.7) {") !== -1 &&
-     src.indexOf('smallEq = estimateEquityVsBettingRangeSmall(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate);') !== -1 &&
+     src.indexOf('smallEq = estimateEquityVsBettingRangeSmall(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate, villainPriorLeadBets(vIdx));') !== -1 &&
      src.indexOf("else if (riverBetPriced && smallPriced) eqSource = 'against the small bets ' + vName + ' makes on the river, weighted by how often he makes them';") !== -1,
     'the coach prices a small river bet (tell.ratio < 0.7, not tell.size — a 0.5x bet is medium in the tell buckets) off the river small-slice estimator, the decision price reads big, then small, then the all-bet price, and the quote names the small-slice source (v1.8.362; the lone-river escape is untouched — its guards never fire on small bets)');
   ok(src.indexOf('betEqF = estimateEquityVsBettingRangeSmall(hero.hole, table.community,') !== -1,
     'the leak tracker mirrors the river small slice too: folding second pair to the LAG tiny 0.15x river bet no longer flags weak-fold (the small-slice price is 9.8% vs a 23% flag line; the all-bet 27.9% falsely flagged it) (v1.8.362; no bad-chase mirror — the all-bet price only causes false negatives there, never false positives)');
-  ok(labSrc.indexOf('EQ.estimateEquityVsBettingRangeSmall(spot.hero, spot.board, aggrS, bluffS, friendlyS, gateS)') !== -1 &&
+  ok(labSrc.indexOf('EQ.estimateEquityVsBettingRangeSmall(spot.hero, spot.board, aggrS, bluffS, friendlyS, gateS, priorLeadBetsSpot(spot))') !== -1 &&
      ['gambler-secondpair-river-dry-fold', 'maniac-weakpair-river-wet-call',
       'lag-toppair-river-dry-call', 'rock-toppair-river-dry-call',
       'pro-secondpair-river-wet-call', 'rohan-weakpair-river-dry-call'].every(function (n) {
@@ -1834,11 +1834,11 @@ console.log('\n137. v1.8.362: the river small slice is wired in too');
 console.log('\n138. v1.8.363: the neverRaise gate is modeled for Rohan');
 {
   ok(equitySrc.indexOf('var NEVER_RAISE_MONSTER_PASS = 0.7;') !== -1 &&
-     equitySrc.indexOf('function estimateEquityVsBettingRangeSmall(hole, community, aggression, bluff, friendly, bluffThrough)') !== -1 &&
+     equitySrc.indexOf('function estimateEquityVsBettingRangeSmall(hole, community, aggression, bluff, friendly, bluffThrough, priorBets)') !== -1 &&
      src.indexOf('var vGate = (V && V.archetype && V.archetype.neverRaise) ? (V.archetype.bluffThrough || 0) : undefined;') !== -1,
     'the river estimators take an optional bluffThrough and model the neverRaise gate (monsters x0.7, mid value x0, bluffs x bluffThrough), and the coach and leak tracker pass it for neverRaise villains (v1.8.363; the gate is opt-in — without bluffThrough the readings are unchanged)');
-  ok(src.indexOf('estimateEquityVsBettingRangeSmall(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate)') !== -1 &&
-     src.indexOf('estimateEquityVsBettingRangeBig(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate)') !== -1,
+  ok(src.indexOf('estimateEquityVsBettingRangeSmall(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate, villainPriorLeadBets(vIdx))') !== -1 &&
+     src.indexOf('estimateEquityVsBettingRangeBig(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate, villainPriorLeadBets(vIdx))') !== -1,
     'the coach prices small and big river bets off the gated estimators for neverRaise villains (v1.8.363; the postflop estimators are not gated yet — their Rohan cells were never measured)');
   ok(['rohan-air-river-dry-call', 'rohan-air-river-wet-call'].every(function (n) {
     return new RegExp("name: '" + n + "'[\\s\\S]{0,500}grossSmall: true").test(labSrc);
@@ -1868,8 +1868,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('585 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (585; was 581 at v1.8.436, moved by the reshove-EV spots in v1.8.437 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('588 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (588; was 585 at v1.8.437, moved by the barrel spots in v1.8.438 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2309,7 +2309,7 @@ console.log('\n171. v1.8.400: a generic river bet over the pot is a stronger sli
   var eqSrc400 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
   var appSrc400 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
   var labSrc400 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
-  ok(eqSrc400.indexOf('function estimateEquityVsBettingRangeOver(hole, community, aggression, bluff, friendly, bluffThrough)') !== -1 &&
+  ok(eqSrc400.indexOf('function estimateEquityVsBettingRangeOver(hole, community, aggression, bluff, friendly, bluffThrough, priorBets)') !== -1 &&
      (appSrc400.match(/estimateEquityVsBettingRangeOver\(hero\.hole/g) || []).length === 2 &&
      labSrc400.indexOf("name: 'river-twopair-vs-lag-overpot-fold'") !== -1 &&
      labSrc400.indexOf("name: 'river-twopair-vs-gambler-overpot-call'") !== -1,
@@ -2670,6 +2670,20 @@ console.log('\n202. v1.8.437: a reshove over a caller is priced by EV, not equit
      labSrc437.indexOf("name: 'reshove-ajo-pro-bully-caller-raise'") !== -1 &&
      labSrc437.indexOf("name: 'reshove-aqo-nit-bully-caller-fold'") !== -1,
     'a short-stack reshove over an open plus a caller prices the branch mixture (both fold / one continues / both continue / opener 4-bets) with mirrored continue rates: AJo over Pro+Bully is about +9 chips (shove), KQo over Shark+Station about +31, AQo over Nit+Bully about break-even (fold), where equity-vs-opener alone folded all three; the heads-up break-even also stops double-counting the hero\'s posted blind (v1.8.437)');
+}
+
+console.log('\n203. v1.8.438: a river barrel is priced by every street he bet');
+{
+  var eqSrc438 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
+  var appSrc438 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  var labSrc438 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(eqSrc438.indexOf('function priorLeadBetFactor') !== -1 &&
+     eqSrc438.indexOf('function leadBetProbGeneric') !== -1 &&
+     appSrc438.indexOf('function villainPriorLeadBets') !== -1 &&
+     appSrc438.indexOf('villainPriorLeadBets(vIdx)') !== -1 &&
+     labSrc438.indexOf("name: 'river-toppair-vs-shark-triplebarrel-big-fold'") !== -1 &&
+     labSrc438.indexOf("name: 'river-toppair-vs-lag-lone-river-big-call'") !== -1,
+    'generic heads-up river lead bets multiply the current bet probability by the prior-street lead-bet probability for every holding (bluffs re-flip a small coin, value repeats): top pair vs Shark triple-barrel is ~38% all-bet and ~0% big, against ~54%/~28% priced as a lone river bet; botDecide truth ~39%/~0% (v1.8.438)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

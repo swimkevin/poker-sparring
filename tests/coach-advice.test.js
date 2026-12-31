@@ -282,8 +282,8 @@ setTimeout(function () {
        { t: 'action', street: 'flop', player: 0, action: 'call' },
        { t: 'action', street: 'river', player: 1, action: 'bet', bet: 280, pot: 680 }], 2);
     ok(!gamblerBigCall.error, 'gambler big-bet call verdict has no error' + (gamblerBigCall.error ? ' (' + gamblerBigCall.error + ')' : ''));
-    ok(gamblerBigCall.advice === 'call', 'third pair vs the Gambler\'s 0.7x river bet calls on the big-slice price (got ' + gamblerBigCall.advice + ')');
-    ok(stripAdvice(gamblerBigCall.html).indexOf('You win about 46%') !== -1, 'gambler big-bet call quotes the 46% big-slice price (got: ' + stripAdvice(gamblerBigCall.html) + ')');
+    ok(gamblerBigCall.advice === 'fold', 'third pair vs the Gambler\'s 0.7x river bet folds after his flop bet — barrel-conditioned big price ~14% (botDecide truth ~15%), not the 46% lone-river slice (v1.8.438) (got ' + gamblerBigCall.advice + ')');
+    ok(stripAdvice(gamblerBigCall.html).indexOf('You win about 14%') !== -1, 'gambler big-bet fold quotes the 14% barrel-conditioned big price (v1.8.438) (got: ' + stripAdvice(gamblerBigCall.html) + ')');
     // The flagship fold the escape does NOT rescue (v1.8.346): top pair on
     // the wet QJ759 board vs the Maniac's 1.0x river bet still folds — the
     // big-slice price reads 24% vs a 33% need, so neither the zero-margin
@@ -1278,8 +1278,8 @@ setTimeout(function () {
        { t: 'action', street: 'turn', player: 0, action: 'call', bet: 200, pot: 600 },
        { t: 'action', street: 'river', player: 1, action: 'bet', bet: 520, pot: 920 }], 2);
     ok(overbetRock.advice === 'fold', 'top pair folds the Rock\'s river overbet after his turn bet (got ' + overbetRock.advice + ')');
-    ok(stripAdvice(overbetRock.html).indexOf('You win about 31%') !== -1,
-      'the overbet fold quotes the priced equity instead of firing bare (v1.8.324: 31% vs a 36% need — the old 64% was the p=1 quote, the real-bot truth is ~31%; v1.8.329 moves the quote 32% -> 31% onto truth)');
+    ok(stripAdvice(overbetRock.html).indexOf('You win about 24%') !== -1,
+      'the overbet fold quotes the priced equity instead of firing bare (v1.8.438: his turn bet conditions the range, 24% vs a 36% need — the 31% lone-river price ignored the turn barrel)');
     ok(stripAdvice(overbetRock.html).indexOf('overbet from a tight player') !== -1,
       'the overbet fold names the size tell in the lead — an overbet from a tight player is almost always the nuts');
 
@@ -1635,36 +1635,36 @@ setTimeout(function () {
     var gamblerSecondRiver = postflopVerdict([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'gambler', 'river', 200, 400,
       riverDryBoard, 2000, 2000, riverFlopBet, 2);
     ok(gamblerSecondRiver.advice === 'fold', 'second pair folds the Gambler medium river bet — the small-slice truth is 9.9% (estimator 11%) vs a 28% call line; the old call priced the 33.7% all-bet model against a small bet (v1.8.362) (got ' + gamblerSecondRiver.advice + ')');
-    ok(stripAdvice(gamblerSecondRiver.html).indexOf('You win about 11%') !== -1, 'Gambler second-pair river fold quotes the 11% small-slice price (got: ' + stripAdvice(gamblerSecondRiver.html) + ')');
+    ok(stripAdvice(gamblerSecondRiver.html).indexOf('You win about 9%') !== -1, 'Gambler second-pair river fold quotes the 9% barrel-conditioned small price (v1.8.438) (got: ' + stripAdvice(gamblerSecondRiver.html) + ')');
     ok(stripAdvice(gamblerSecondRiver.html).indexOf('against the small bets') !== -1, 'Gambler second-pair river fold names the small-bets source (got: ' + stripAdvice(gamblerSecondRiver.html) + ')');
     var maniacWeakRiver = postflopVerdict([{ r: 7, s: 1 }, { r: 14, s: 1 }], 'maniac', 'river', 200, 400,
       riverWetBoard, 2000, 2000, riverFlopBet, 2);
-    ok(maniacWeakRiver.advice === 'call', 'weak pair calls the Maniac medium wet river bet — the small-slice truth is 29.5% (estimator 30%) vs a 28% call line; the old fold priced the 26.7% all-bet model against a small bet (v1.8.362) (got ' + maniacWeakRiver.advice + ')');
-    ok(stripAdvice(maniacWeakRiver.html).indexOf('You win about 30%') !== -1, 'Maniac weak-pair wet river call quotes the 30% small-slice price (got: ' + stripAdvice(maniacWeakRiver.html) + ')');
+    ok(maniacWeakRiver.advice === 'fold', 'weak pair folds the Maniac medium wet river bet after his flop bet — barrel-conditioned small price ~12% (botDecide truth ~13%), not the 30% lone-river slice (v1.8.438) (got ' + maniacWeakRiver.advice + ')');
+    ok(stripAdvice(maniacWeakRiver.html).indexOf('You win about 12%') !== -1, 'Maniac weak-pair wet river fold quotes the 12% barrel-conditioned small price (v1.8.438) (got: ' + stripAdvice(maniacWeakRiver.html) + ')');
     var lagSecondRiver = postflopVerdict([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'lag', 'river', 200, 400,
       riverDryBoard, 2000, 2000, riverFlopBet, 2);
     ok(lagSecondRiver.advice === 'fold', 'second pair folds the LAG medium river bet — the small-slice truth is 9.6% (estimator 10%) vs a 28% call line; the old fold quoted the 27.9% all-bet model and only cleared the bar by a hair (v1.8.362) (got ' + lagSecondRiver.advice + ')');
-    ok(stripAdvice(lagSecondRiver.html).indexOf('You win about 10%') !== -1, 'LAG second-pair river fold quotes the 10% small-slice price (got: ' + stripAdvice(lagSecondRiver.html) + ')');
+    ok(stripAdvice(lagSecondRiver.html).indexOf('You win about 9%') !== -1, 'LAG second-pair river fold quotes the 9% barrel-conditioned small price (v1.8.438) (got: ' + stripAdvice(lagSecondRiver.html) + ')');
     var lagTopRiver = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 1 }], 'lag', 'river', 200, 400,
       riverDryBoard, 2000, 2000, riverFlopBet, 2);
     ok(lagTopRiver.advice === 'call', 'top pair calls the LAG medium river bet — the small-slice truth is 80.1% (estimator 80%) vs a 28% call line (v1.8.362) (got ' + lagTopRiver.advice + ')');
-    ok(stripAdvice(lagTopRiver.html).indexOf('You win about 80%') !== -1, 'LAG top-pair river call quotes the 80% small-slice price (got: ' + stripAdvice(lagTopRiver.html) + ')');
+    ok(stripAdvice(lagTopRiver.html).indexOf('You win about 87%') !== -1, 'LAG top-pair river call quotes the 87% barrel-conditioned small price — his flop bet removes the hands that would only bet the river (v1.8.438) (got: ' + stripAdvice(lagTopRiver.html) + ')');
     var lagSecondWetRiver = postflopVerdict([{ r: 11, s: 0 }, { r: 14, s: 2 }], 'lag', 'river', 200, 400,
       riverWetBoard, 2000, 2000, riverFlopBet, 2);
     ok(lagSecondWetRiver.advice === 'call', 'second pair calls the LAG medium wet river bet — the small-slice truth is 52.3% (estimator 51%) vs a 28% call line (v1.8.362) (got ' + lagSecondWetRiver.advice + ')');
-    ok(stripAdvice(lagSecondWetRiver.html).indexOf('You win about 51%') !== -1, 'LAG second-pair wet river call quotes the 51% small-slice price (got: ' + stripAdvice(lagSecondWetRiver.html) + ')');
+    ok(stripAdvice(lagSecondWetRiver.html).indexOf('You win about 49%') !== -1, 'LAG second-pair wet river call quotes the 49% barrel-conditioned small price (v1.8.438) (got: ' + stripAdvice(lagSecondWetRiver.html) + ')');
     var proSecondWetRiver = postflopVerdict([{ r: 11, s: 0 }, { r: 14, s: 2 }], 'pro', 'river', 200, 400,
       riverWetBoard, 2000, 2000, riverFlopBet, 2);
     ok(proSecondWetRiver.advice === 'call', 'second pair calls the Pro medium wet river bet — the small-slice truth is 49.7% (estimator 50%) vs a 28% call line; the old call quoted the 28.8% all-bet model and barely cleared the bar (v1.8.362) (got ' + proSecondWetRiver.advice + ')');
-    ok(stripAdvice(proSecondWetRiver.html).indexOf('You win about 50%') !== -1, 'Pro second-pair wet river call quotes the 50% small-slice price (got: ' + stripAdvice(proSecondWetRiver.html) + ')');
+    ok(stripAdvice(proSecondWetRiver.html).indexOf('You win about 47%') !== -1, 'Pro second-pair wet river call quotes the 47% barrel-conditioned small price (v1.8.438) (got: ' + stripAdvice(proSecondWetRiver.html) + ')');
     var rohanWeakRiver = postflopVerdict([{ r: 2, s: 1 }, { r: 14, s: 3 }], 'rohan', 'river', 200, 400,
       riverDryBoard, 2000, 2000, riverFlopBet, 2);
     ok(rohanWeakRiver.advice === 'call', 'weak pair still calls Rohan medium river bet — the gated small-slice estimator reads 55% (truth 55.1%; the ungated 29% was the bet-rule miss: his neverRaise gate passes every bluff and blocks mid value, so his small bets are bluff-heavy; v1.8.363) (got ' + rohanWeakRiver.advice + ')');
-    ok(stripAdvice(rohanWeakRiver.html).indexOf('You win about 55%') !== -1, 'Rohan weak-pair river call quotes the 55% gated small-slice price (got: ' + stripAdvice(rohanWeakRiver.html) + ')');
+    ok(stripAdvice(rohanWeakRiver.html).indexOf('You win about 48%') !== -1, 'Rohan weak-pair river call quotes the 48% barrel-conditioned gated small price (v1.8.438) (got: ' + stripAdvice(rohanWeakRiver.html) + ')');
     var rohanAirRiver = postflopVerdict([{ r: 14, s: 1 }, { r: 13, s: 3 }], 'rohan', 'river', 200, 400,
       riverDryBoard, 2000, 2000, riverFlopBet, 2);
     ok(rohanAirRiver.advice === 'call', 'ace-high calls Rohan medium river bet — the gated small-slice estimator reads 44% (truth 44.8%): the v1.8.361 bet-rule miss is closed by the gate model, the old fold priced the ungated 23% against a small bet (v1.8.363) (got ' + rohanAirRiver.advice + ')');
-    ok(stripAdvice(rohanAirRiver.html).indexOf('You win about 44%') !== -1, 'Rohan ace-high river call quotes the 44% gated small-slice price (got: ' + stripAdvice(rohanAirRiver.html) + ')');
+    ok(stripAdvice(rohanAirRiver.html).indexOf('You win about 37%') !== -1, 'Rohan ace-high river call quotes the 37% barrel-conditioned gated small price (v1.8.438) (got: ' + stripAdvice(rohanAirRiver.html) + ')');
     var sharkSecondRiver = postflopVerdict([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'shark', 'river', 200, 400,
       riverDryBoard, 2000, 2000, riverFlopBet, 2);
     ok(sharkSecondRiver.advice === 'fold', 'second pair folds the Shark medium river bet — the small-slice truth is 21.7% (estimator 21%) vs a 28% call line; his small slice tracks his average there, so the control stays a fold (v1.8.362) (got ' + sharkSecondRiver.advice + ')');
@@ -2830,6 +2830,25 @@ setTimeout(function () {
         'station exploit line survives the cap (capped-out reads carry no decision-relevant fact)');
       var len = stripAdvice(html).length;
       ok(len < 800, 'capped first verdict is ' + len + ' chars, well under the 800 tone budget');
+    })();
+
+    (function () {
+      var barrelHero = [{ r: 14, s: 0 }, { r: 12, s: 1 }];
+      var barrelBoard = [{ r: 12, s: 2 }, { r: 7, s: 3 }, { r: 2, s: 0 }, { r: 5, s: 1 }, { r: 9, s: 2 }];
+      var triple = w.estimateEquityVsBettingRange(barrelHero, barrelBoard, 0.7, 0.25, 1, undefined, [3, 4]);
+      var lone = w.estimateEquityVsBettingRange(barrelHero, barrelBoard, 0.7, 0.25, 1);
+      var tripleBig = w.estimateEquityVsBettingRangeBig(barrelHero, barrelBoard, 0.7, 0.25, false, undefined, [3, 4]);
+      ok(triple > 0.34 && triple < 0.41 && lone > 0.50 && tripleBig < 0.03,
+        'a river barrel is priced by every street he bet: top pair vs Shark is ~38% after flop+turn bets (botDecide truth ~39%), not ~54% lone-river, and his big triple-barrel is ~0% (v1.8.438)');
+      var barrelTimeline = [
+        { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 60, pot: 160 },
+        { t: 'action', street: 'flop', player: 0, action: 'call', bet: 60, pot: 220 },
+        { t: 'action', street: 'turn', player: 1, action: 'bet', bet: 150, pot: 370 },
+        { t: 'action', street: 'turn', player: 0, action: 'call', bet: 150, pot: 520 },
+        { t: 'action', street: 'river', player: 1, action: 'bet', bet: 320, pot: 720 }];
+      var bv = postflopVerdict(barrelHero, 'shark', 'river', 320, 400, barrelBoard, 3000, 3000, barrelTimeline, 2);
+      ok(bv.advice === 'fold',
+        'coach folds top pair to the Shark triple-barrel big river bet and names the prior streets (v1.8.438)');
     })();
 
     var jsErrs = errors.filter(function (m) { return m.indexOf('navigation') === -1; });

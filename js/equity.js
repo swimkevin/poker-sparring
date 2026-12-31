@@ -760,7 +760,49 @@ function estimateEquityVsMadePairPlus(hole, community, iters) {
   }
   return score / iters;
 }
-function estimateEquityVsBettingRange(hole, community, aggression, bluff, nOpp, bluffThrough) {
+function leadBetProbGeneric(holding, ms, eq1, community, aggression, bluff, nOpp, bluffThrough) {
+  var river = community.length === 5;
+  var betLine = 0.62 - aggression * 0.22 + (river ? 0.04 : 0);
+  var bluffP = bluff * ((nOpp || 1) === 1 ? 0.22 + bluff * 0.25 : 0.10) * (river ? 1 : 0.55);
+  var gated = typeof bluffThrough === 'number';
+  if (ms > 0.74) return gated ? NEVER_RAISE_MONSTER_PASS : 1;
+  if (ms >= 0.55) return normCdf((eq1 - betLine) / 0.043) * (gated ? (ms > 0.60 ? NEVER_RAISE_MONSTER_PASS : 0) : 1);
+  var d = detectDraws(holding, community);
+  if (d.flushDraw || d.oesd) return (0.25 + aggression * 0.35) * (gated ? bluffThrough : 1);
+  if (d.gutshot) return (0.12 + aggression * 0.2) * (gated ? bluffThrough : 1);
+  if (ms >= 0.40) {
+    var ph = normCdf((eq1 - betLine) / 0.043);
+    return gated ? (1 - ph) * bluffP * bluffThrough : ph * (0.45 + aggression * 0.25) + (1 - ph) * bluffP;
+  }
+  return gated ? bluffP * bluffThrough : bluffP;
+}
+var _priorFactorCache = {};
+var _priorFactorCacheSize = 0;
+function priorLeadBetFactor(holding, community, priorBets, aggression, bluff, nOpp, bluffThrough) {
+  if (!priorBets || !priorBets.length) return 1;
+  var cacheKey = community.map(_key).join(',') + '|' + priorBets.join(',') + '|' +
+    aggression + '|' + bluff + '|' + (nOpp || 1) + '|' +
+    (typeof bluffThrough === 'number' ? bluffThrough : 'x') + '|' +
+    holding.map(_key).join(',');
+  var cached = _priorFactorCache[cacheKey];
+  if (typeof cached === 'number') return cached;
+  var factor = 1;
+  for (var pi = 0; pi < priorBets.length; pi++) {
+    var nCards = priorBets[pi];
+    if (!(nCards >= 3 && nCards < community.length)) continue;
+    var boardPrior = community.slice(0, nCards);
+    var msPrior = madeStrength(holding, boardPrior);
+    var eqPrior = estimateEquity(holding, boardPrior, Math.min(3, nOpp || 1), 400,
+      cardSeed(holding.concat(boardPrior), 438000 + nCards * 977 + Math.min(3, nOpp || 1)));
+    factor *= leadBetProbGeneric(holding, msPrior, eqPrior, boardPrior, aggression, bluff, nOpp, bluffThrough);
+    if (factor <= 0) break;
+  }
+  if (_priorFactorCacheSize > 40000) { _priorFactorCache = {}; _priorFactorCacheSize = 0; }
+  _priorFactorCache[cacheKey] = factor;
+  _priorFactorCacheSize++;
+  return factor;
+}
+function estimateEquityVsBettingRange(hole, community, aggression, bluff, nOpp, bluffThrough, priorBets) {
   if (!hole || !community || community.length !== 5) return null;
   if (nOpp !== 1) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
@@ -801,6 +843,8 @@ function estimateEquityVsBettingRange(hole, community, aggression, bluff, nOpp, 
     else if (mss[a] >= 0.40 && mss[a] < 0.55) { var ph = normCdf((eq1 - betLine) / 0.043); p = gated ? (1 - ph) * bluffP * bluffThrough : ph * (0.45 + aggression * 0.25) + (1 - ph) * bluffP; }
     else if (mss[a] < 0.55) p = gated ? bluffP * bluffThrough : bluffP;
     if (p <= 0) continue;
+    p *= priorLeadBetFactor(pool[a], community, priorBets, aggression, bluff, 1, bluffThrough);
+    if (p <= 0) continue;
     wTot += p;
     if (myScore > scores[a]) wEq += p;
     else if (myScore === scores[a]) wEq += p * 0.5;
@@ -808,7 +852,7 @@ function estimateEquityVsBettingRange(hole, community, aggression, bluff, nOpp, 
   if (!wTot) return null;
   return wEq / wTot;
 }
-function estimateEquityVsBettingRangeBig(hole, community, aggression, bluff, friendly, bluffThrough) {
+function estimateEquityVsBettingRangeBig(hole, community, aggression, bluff, friendly, bluffThrough, priorBets) {
   if (!hole || !community || community.length !== 5) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
   var gated = typeof bluffThrough === 'number';
@@ -875,7 +919,7 @@ function estimateEquityVsBettingRangeBig(hole, community, aggression, bluff, fri
       pBig = p > 0 ? (pWeak * bigWeak + pBluff * bigBluff) / p : 0;
     }
     else if (mss[a] < 0.55) { p = gated ? bluffP * bluffThrough : bluffP; pBig = bigBluff; }
-    var w = p * pBig;
+    var w = p * pBig * priorLeadBetFactor(pool[a], community, priorBets, aggression, bluff, 1, bluffThrough);
     if (w <= 0) continue;
     wTot += w;
     if (myScore > scores[a]) wEq += w;
@@ -884,7 +928,7 @@ function estimateEquityVsBettingRangeBig(hole, community, aggression, bluff, fri
   if (!wTot) return null;
   return wEq / wTot;
 }
-function estimateEquityVsBettingRangeOver(hole, community, aggression, bluff, friendly, bluffThrough) {
+function estimateEquityVsBettingRangeOver(hole, community, aggression, bluff, friendly, bluffThrough, priorBets) {
   if (!hole || !community || community.length !== 5) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
   var gated = typeof bluffThrough === 'number';
@@ -951,7 +995,7 @@ function estimateEquityVsBettingRangeOver(hole, community, aggression, bluff, fr
       pOver = p > 0 ? (pWeak * overWeak + pBluff * overBluff) / p : 0;
     }
     else if (mss[a] < 0.55) { p = gated ? bluffP * bluffThrough : bluffP; pOver = overBluff; }
-    var w = p * pOver;
+    var w = p * pOver * priorLeadBetFactor(pool[a], community, priorBets, aggression, bluff, 1, bluffThrough);
     if (w <= 0) continue;
     wTot += w;
     if (myScore > scores[a]) wEq += w;
@@ -960,7 +1004,7 @@ function estimateEquityVsBettingRangeOver(hole, community, aggression, bluff, fr
   if (!wTot) return null;
   return wEq / wTot;
 }
-function estimateEquityVsBettingRangeSmall(hole, community, aggression, bluff, friendly, bluffThrough) {
+function estimateEquityVsBettingRangeSmall(hole, community, aggression, bluff, friendly, bluffThrough, priorBets) {
   if (!hole || !community || community.length !== 5) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
   var gated = typeof bluffThrough === 'number';
@@ -1027,7 +1071,7 @@ function estimateEquityVsBettingRangeSmall(hole, community, aggression, bluff, f
       pSmall = p > 0 ? 1 - (pWeak * bigWeak + pBluff * bigBluff) / p : 0;
     }
     else if (mss[a] < 0.55) { p = gated ? bluffP * bluffThrough : bluffP; pSmall = 1 - bigBluff; }
-    var w = p * pSmall;
+    var w = p * pSmall * priorLeadBetFactor(pool[a], community, priorBets, aggression, bluff, 1, bluffThrough);
     if (w <= 0) continue;
     wTot += w;
     if (myScore > scores[a]) wEq += w;
@@ -4388,6 +4432,7 @@ if (typeof module !== 'undefined' && module.exports) {
     estimateEquityVsOpenRange: estimateEquityVsOpenRange,
     estimateEquityVsPushRange: estimateEquityVsPushRange,
     checkProbGeneric: checkProbGeneric, checkProbCustom: checkProbCustom,
+    leadBetProbGeneric: leadBetProbGeneric, priorLeadBetFactor: priorLeadBetFactor,
     coldCallProb: coldCallProb,
     coldCallBigProb: coldCallBigProb,
     limpProb: limpProb,
