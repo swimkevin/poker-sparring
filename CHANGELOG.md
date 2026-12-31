@@ -1,6 +1,10 @@
 ## Highlights
 
-Poker Sparring is a Texas Hold'em trainer with a solver-informed coach, 14 AI opponents modeled on real player types, and private online tables. The recent arc, in brief: the coach's advice is now priced against exact expected value (591 pinned solver-lab spots, 0 failures); the leak tracker mirrors every coach rule, so the post-hand review can never disagree with the advice; the mobile table was re-spaced and re-polished from Kevin's iPhone checks; two emergency rollbacks (v1.8.212–215) taught the release flow its cache discipline — a phone running stale assets looks exactly like a broken build; and the copy was scrubbed of invented river cards, hardcoded ranks, and results-oriented recap praise. Full history below, newest first.
+Poker Sparring is a Texas Hold'em trainer with a solver-informed coach, 14 AI opponents modeled on real player types, and private online tables. The recent arc, in brief: the coach's advice is now priced against exact expected value (594 pinned solver-lab spots, 0 failures); the leak tracker mirrors every coach rule, so the post-hand review can never disagree with the advice; the mobile table was re-spaced and re-polished from Kevin's iPhone checks; two emergency rollbacks (v1.8.212–215) taught the release flow its cache discipline — a phone running stale assets looks exactly like a broken build; and the copy was scrubbed of invented river cards, hardcoded ranks, and results-oriented recap praise. Full history below, newest first.
+
+## [1.8.440] — A multiway barrel is priced by every street too
+
+Generic multiway lead bets still priced as a first bet: top pair AQ on Q7259 three-way against Maniac's triple-barrel read ~45% all-bet and ~13% against his big river bet, where conditioning on the flop and turn bets gives ~36% and ~0% (botDecide truth `hidden_files/440-truth.js` ~35%/~0%; Shark ~28%/~0% against a ~29%/~1% truth). The generic multiway estimators (all-bet, big, over, small, river and postflop branches) now take `priorBets` and multiply by `priorLeadBetFactor` at the multiway opponent count — bluffs are rarer multiway and must still re-fire every street. Coach and leak tracker pass the timeline's prior lead bets on every generic multiway route. Custom barrels are next. Lab: 594 spots.
 
 ## [1.8.439] — A turn double-barrel is priced by the flop bet too
 

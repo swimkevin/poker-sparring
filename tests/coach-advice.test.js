@@ -2867,6 +2867,16 @@ setTimeout(function () {
         'coach folds top pair to the Shark turn double-barrel big bet (v1.8.439)');
     })();
 
+    (function () {
+      var multiHero = [{ r: 14, s: 0 }, { r: 12, s: 1 }];
+      var multiBoard = [{ r: 12, s: 2 }, { r: 7, s: 3 }, { r: 2, s: 0 }, { r: 5, s: 1 }, { r: 9, s: 2 }];
+      var multiTriple = w.estimateEquityVsBettingRangeMulti(multiHero, multiBoard, 0.95, 0.55, [0], undefined, [3, 4]);
+      var multiLone = w.estimateEquityVsBettingRangeMulti(multiHero, multiBoard, 0.95, 0.55, [0]);
+      var multiBigTriple = w.estimateEquityVsBettingRangeBigMulti(multiHero, multiBoard, 0.95, 0.55, false, [0], undefined, [3, 4]);
+      ok(multiTriple > 0.30 && multiTriple < 0.41 && multiLone > 0.42 && multiBigTriple < 0.03,
+        'a multiway triple-barrel is priced by every street: top pair three-way vs Maniac is ~36% after flop+turn bets (botDecide truth ~35%), not ~45% lone-river, and his big triple-barrel multiway is ~0% (v1.8.440)');
+    })();
+
     var jsErrs = errors.filter(function (m) { return m.indexOf('navigation') === -1; });
     ok(!jsErrs.length, 'no js errors (' + jsErrs.join('; ') + ')');
   } catch (e) {

@@ -1255,7 +1255,7 @@ console.log('\n97. v1.8.302: the lab gross check prices the betting range, not t
 {
   ok(labSrc.indexOf('function bettingGrossEq(spot, msg)') !== -1 &&
      labSrc.indexOf("msg.indexOf('bets on the ' + spot.street) === -1") !== -1 &&
-     labSrc.indexOf('estimateEquityVsBettingRangeMulti(spot.hero, spot.board, aggr, bluff, extra, gate)') !== -1,
+     labSrc.indexOf('estimateEquityVsBettingRangeMulti(spot.hero, spot.board, aggr, bluff, extra, gate, priorLeadBetsSpot(spot))') !== -1,
     'the gross check recomputes equity with the betting-range model (heads-up postflop/river, multiway shared-runout) whenever the coach prices the spot that way, and falls back to the tier model otherwise (v1.8.302; v1.8.366: the multi call passes the neverRaise gate, like the coach)');
   ok(labSrc.indexOf('var grossTol = (raiseGross != null || betGross != null || madeGross != null) ? 0.10 : 0.20;') !== -1,
     'the gross tolerance is 10 points on a price model (betting-range, raise-range or made-range) and 20 on the tier model: the coach\'s own price tracks the betting-range gross figure within 5.4 points on every gross-checked spot, while the tier figure runs 10-20 points high on folds (v1.8.302; the raise-range model joins the 10-point line in v1.8.305, the made-range model in v1.8.308)');
@@ -1868,8 +1868,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('591 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (591; was 588 at v1.8.438, moved by the turn-barrel spots in v1.8.439 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('594 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (594; was 591 at v1.8.439, moved by the multiway-barrel spots in v1.8.440 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -1877,10 +1877,10 @@ console.log('\n140. v1.8.365: docs freshness (non-counting)');
 
 console.log('\n141. v1.8.366: the neverRaise gate reaches multiway');
 {
-  ok(equitySrc.indexOf('function estimateEquityVsBettingRangeMulti(hole, community, aggression, bluff, extraTiers, bluffThrough)') !== -1,
+  ok(equitySrc.indexOf('function estimateEquityVsBettingRangeMulti(hole, community, aggression, bluff, extraTiers, bluffThrough, priorBets)') !== -1,
     'the multiway estimator takes an optional bluffThrough and models the neverRaise gate (monsters x0.7, mid value x0, bluffs and semi-bluff draws x bluffThrough), mirroring the river and postflop gates (v1.8.366; the gate is opt-in — without bluffThrough the readings are unchanged; the custom multi estimator is deliberately NOT gated)');
-  ok(src.indexOf('vAggrM, villainBluffy(V.archetype), tiers.slice(1), vGate)') !== -1 &&
-     src.indexOf('vAggrM, villainBluffy(V.archetype), tiersL.slice(1), vGate)') !== -1,
+  ok(src.indexOf('vAggrM, villainBluffy(V.archetype), tiers.slice(1), vGate,') !== -1 &&
+     src.indexOf('vAggrM, villainBluffy(V.archetype), tiersL.slice(1), vGate,') !== -1,
     'the coach and the leak tracker both pass the gate into the multiway estimator for neverRaise villains (v1.8.366; the lab gross check passes it too)');
   ok(['rohan-multiway-weakpair-flop-dry-caller-call', 'rohan-multiway-weakpair-flop-dry-behind-call',
       'rohan-multiway-air-flop-dry-behind-fold', 'rohan-multiway-secondpair-turn-dry-caller-call',
@@ -2346,7 +2346,7 @@ console.log('\n174. v1.8.403: a generic multiway bet over the pot is a stronger 
   var eqSrc403 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
   var appSrc403 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
   var labSrc403 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
-  ok(eqSrc403.indexOf('function estimateEquityVsBettingRangeOverMulti(hole, community, aggression, bluff, friendly, extraTiers, bluffThrough)') !== -1 &&
+  ok(eqSrc403.indexOf('function estimateEquityVsBettingRangeOverMulti(hole, community, aggression, bluff, friendly, extraTiers, bluffThrough, priorBets)') !== -1 &&
      (appSrc403.match(/estimateEquityVsBettingRangeOverMulti\(hero\.hole/g) || []).length === 2 &&
      labSrc403.indexOf("name: 'turn-twopair-vs-lag-overpot-multi-fold'") !== -1 &&
      labSrc403.indexOf("name: 'turn-twopair-vs-gambler-overpot-multi-call'") !== -1,
@@ -2695,6 +2695,17 @@ console.log('\n204. v1.8.439: a turn double-barrel is priced by the flop bet too
      labSrc439.indexOf("name: 'turn-toppair-vs-shark-doublebarrel-big-fold'") !== -1 &&
      labSrc439.indexOf("name: 'turn-toppair-vs-shark-lone-turn-big-call'") !== -1,
     'generic heads-up turn lead bets multiply by the flop lead-bet probability: top pair vs Shark big turn bet is ~13% after his flop bet (botDecide truth ~15%) against ~55% lone-turn; all-bet ~54% vs ~68% (v1.8.439)');
+}
+
+console.log('\n205. v1.8.440: a multiway barrel is priced by every street too');
+{
+  var eqSrc440 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
+  var labSrc440 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(eqSrc440.indexOf('function estimateEquityVsBettingRangeMulti(hole, community, aggression, bluff, extraTiers, bluffThrough, priorBets)') !== -1 &&
+     eqSrc440.indexOf('function estimateEquityVsBettingRangeBigMulti(hole, community, aggression, bluff, friendly, extraTiers, bluffThrough, priorBets)') !== -1 &&
+     labSrc440.indexOf("name: 'river-toppair-vs-maniac-triplebarrel-multi-big-fold'") !== -1 &&
+     labSrc440.indexOf("name: 'river-toppair-vs-maniac-triplebarrel-multi-small-call'") !== -1,
+    'generic multiway lead bets multiply by the prior-street lead-bet probability at the multiway opponent count: top pair three-way vs Maniac triple-barrel is ~36% all-bet and ~0% big (botDecide truth ~35%/~0%), against ~45%/~13% lone-river (v1.8.440)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

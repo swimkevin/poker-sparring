@@ -429,7 +429,7 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
       tiersBM.push(oBM === 0 ? tierBM : (oBM <= callersAheadBM ? 3 : 0));
     var bigMultiEq = ['alice', 'amogh', 'donald', 'nathan'].indexOf(archBM.id) !== -1
       ? EQ.estimateEquityVsBettingRangeCustomBigMulti(spot.hero, spot.board, archBM.id, aggrBM, bluffBM, friendlyBM, tiersBM.slice(1))
-      : EQ.estimateEquityVsBettingRangeBigMulti(spot.hero, spot.board, aggrBM, bluffBM, friendlyBM, tiersBM.slice(1), gateBM);
+      : EQ.estimateEquityVsBettingRangeBigMulti(spot.hero, spot.board, aggrBM, bluffBM, friendlyBM, tiersBM.slice(1), gateBM, priorLeadBetsSpot(spot));
     if (bigMultiEq == null) return 'big-multi-range model empty';
     bigMultiEq = Math.max(0, bigMultiEq - EQ.drawRealizationDiscount(w.__coachTestHooks.handClass(spot.hero, spot.board)));
     if (v.advice === 'call' && bigMultiEq < needF - 0.10)
@@ -455,7 +455,7 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
       tiersOM.push(oOM === 0 ? tierOM : (oOM <= callersAheadOM ? 3 : 0));
     var overMultiEq = ['alice', 'amogh', 'donald', 'nathan'].indexOf(archOM.id) !== -1
       ? EQ.estimateEquityVsBettingRangeCustomOverMulti(spot.hero, spot.board, archOM.id, aggrOM, bluffOM, friendlyOM, tiersOM.slice(1))
-      : EQ.estimateEquityVsBettingRangeOverMulti(spot.hero, spot.board, aggrOM, bluffOM, friendlyOM, tiersOM.slice(1), gateOM);
+      : EQ.estimateEquityVsBettingRangeOverMulti(spot.hero, spot.board, aggrOM, bluffOM, friendlyOM, tiersOM.slice(1), gateOM, priorLeadBetsSpot(spot));
     if (overMultiEq == null) return 'over-multi-range model empty';
     overMultiEq = Math.max(0, overMultiEq - EQ.drawRealizationDiscount(w.__coachTestHooks.handClass(spot.hero, spot.board)));
     if (v.advice === 'call' && overMultiEq < needF - 0.10)
@@ -480,7 +480,7 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
       tiersSM.push(oSM === 0 ? tierSM : (oSM <= callersAheadSM ? 3 : 0));
     var smallMultiEq = ['alice', 'amogh', 'donald', 'nathan'].indexOf(archSM.id) !== -1
       ? EQ.estimateEquityVsBettingRangeCustomSmallMulti(spot.hero, spot.board, archSM.id, aggrSM, bluffSM, friendlySM, tiersSM.slice(1))
-      : EQ.estimateEquityVsBettingRangeSmallMulti(spot.hero, spot.board, aggrSM, bluffSM, friendlySM, tiersSM.slice(1), gateSM);
+      : EQ.estimateEquityVsBettingRangeSmallMulti(spot.hero, spot.board, aggrSM, bluffSM, friendlySM, tiersSM.slice(1), gateSM, priorLeadBetsSpot(spot));
     if (smallMultiEq == null) return 'small-multi-range model empty';
     smallMultiEq = Math.max(0, smallMultiEq - EQ.drawRealizationDiscount(w.__coachTestHooks.handClass(spot.hero, spot.board)));
     if (v.advice === 'call' && smallMultiEq < needF - 0.10)
@@ -561,7 +561,7 @@ function bettingGrossEq(spot, msg) {
   var extra = [];
   var nOpp = Math.min(3, nLive - 1);
   for (var o = 1; o < nOpp; o++) extra.push(o <= callersAhead ? 3 : 0);
-  return EQ.estimateEquityVsBettingRangeMulti(spot.hero, spot.board, aggr, bluff, extra, gate);
+  return EQ.estimateEquityVsBettingRangeMulti(spot.hero, spot.board, aggr, bluff, extra, gate, priorLeadBetsSpot(spot));
 }
 
 function madeGrossEq(spot, msg) {
@@ -4016,6 +4016,36 @@ var SPOTS = [
       { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 60, pot: 160 },
       { t: 'action', street: 'flop', player: 0, action: 'call', bet: 60, pot: 220 },
       { t: 'action', street: 'turn', player: 1, action: 'bet', bet: 400, pot: 800 }] },
+  { name: 'river-toppair-vs-maniac-triplebarrel-multi-big-fold', kind: 'facing', villain: 'maniac',
+    hero: [C(14, 0), C(12, 1)], board: [C(12, 2), C(7, 3), C(2, 0), C(5, 1), C(9, 2)],
+    street: 'river', potBefore: 400, bet: 320, heroStack: 3000, nLive: 3, expect: 'fold',
+    grossBigMulti: true,
+    timeline: [
+      { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 60, pot: 160 },
+      { t: 'action', street: 'flop', player: 0, action: 'call', bet: 60, pot: 220 },
+      { t: 'action', street: 'turn', player: 1, action: 'bet', bet: 150, pot: 370 },
+      { t: 'action', street: 'turn', player: 0, action: 'call', bet: 150, pot: 520 },
+      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 320, pot: 720 }] },
+  { name: 'river-toppair-vs-maniac-triplebarrel-multi-small-call', kind: 'facing', villain: 'maniac',
+    hero: [C(14, 0), C(12, 1)], board: [C(12, 2), C(7, 3), C(2, 0), C(5, 1), C(9, 2)],
+    street: 'river', potBefore: 400, bet: 200, heroStack: 3000, nLive: 3, expect: 'call',
+    grossSmallMulti: true,
+    timeline: [
+      { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 60, pot: 160 },
+      { t: 'action', street: 'flop', player: 0, action: 'call', bet: 60, pot: 220 },
+      { t: 'action', street: 'turn', player: 1, action: 'bet', bet: 150, pot: 370 },
+      { t: 'action', street: 'turn', player: 0, action: 'call', bet: 150, pot: 520 },
+      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 200, pot: 600 }] },
+  { name: 'river-toppair-vs-shark-triplebarrel-multi-big-fold', kind: 'facing', villain: 'shark',
+    hero: [C(14, 0), C(12, 1)], board: [C(12, 2), C(7, 3), C(2, 0), C(5, 1), C(9, 2)],
+    street: 'river', potBefore: 400, bet: 320, heroStack: 3000, nLive: 3, expect: 'fold',
+    grossBigMulti: true,
+    timeline: [
+      { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 60, pot: 160 },
+      { t: 'action', street: 'flop', player: 0, action: 'call', bet: 60, pot: 220 },
+      { t: 'action', street: 'turn', player: 1, action: 'bet', bet: 150, pot: 370 },
+      { t: 'action', street: 'turn', player: 0, action: 'call', bet: 150, pot: 520 },
+      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 320, pot: 720 }] },
   { name: 'jj-shark-squeeze-station-callcall-oop-call', kind: 'facing-preflop', villain: 'shark',
     hero: [C(11, 0), C(11, 1)], board: [], street: 'preflop',
     potBefore: 15, bet: 100, heroBet: 10, heroStack: 2000, villainStack: 3000, nLive: 3,
