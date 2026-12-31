@@ -1267,8 +1267,8 @@ console.log('\n97. v1.8.302: the lab gross check prices the betting range, not t
 console.log('\n98. v1.8.304: the lab gross check prices custom betting ranges too');
 {
   ok(labSrc.indexOf('estimateEquityVsBettingRangeCustomMulti(spot.hero, spot.board, arch.id, aggr, bluff, extraC)') !== -1 &&
-     labSrc.indexOf('estimateEquityVsBettingRangeCustomPostflop(spot.hero, spot.board, arch.id, aggr, bluff)') !== -1 &&
-     labSrc.indexOf('estimateEquityVsBettingRangeCustom(spot.hero, spot.board, arch.id, aggr, bluff)') !== -1,
+     labSrc.indexOf('estimateEquityVsBettingRangeCustomPostflop(spot.hero, spot.board, arch.id, aggr, bluff, priorLeadBetsSpot(spot))') !== -1 &&
+     labSrc.indexOf('estimateEquityVsBettingRangeCustom(spot.hero, spot.board, arch.id, aggr, bluff, priorLeadBetsSpot(spot))') !== -1,
     'the gross check recomputes equity with the custom betting-range model (heads-up custom postflop/river, multiway custom shared-runout) for Alice, Amogh, Donald, and Nathan, and falls back to the tier model when the custom estimator returns null (empty range, river multiway) (v1.8.304)');
   ok(labSrc.indexOf("name: 'twopair-KK9-vs-alice-call'") !== -1 &&
      labSrc.indexOf("name: 'twopair-KK9-vs-nathan-fold'") !== -1 &&
@@ -1377,7 +1377,7 @@ console.log('\n105. v1.8.314: made-hand river calls quote the betting-range pric
 console.log('\n106. v1.8.315: Amogh\'s betting-range price uses the bot\'s own equity universe');
 {
   ok(equitySrc.indexOf("if (b === a) continue;\n      if (keys[b][0] === keys[a][0]") !== -1 &&
-     equitySrc.indexOf("var p = customBetProb(villainId, pool[a], mss[a], eq1, community, aggression, bluff, true);") !== -1,
+     equitySrc.indexOf("var p = customBetProb(villainId, pool[a], mss[a], eq1, community, aggression, bluff, true) *") !== -1,
     'the custom river estimator prices the bet decision on the bot\'s equity universe: its inner eq1 loop runs straight from the self-skip to the overlap check with no hero-card skip, because the bot\'s internal eq is computed over hands that can hold them — a pair of 5s reads 0.538 to the bot against its 0.54 line, not the 0.556 the hero-exclusive pool gives, so the old model credited those hands at p=1 and priced second pair 4.5 points high on the dry river (v1.8.315)');
   ok(labSrc.indexOf("name: 'secondpair-amogh-dry-river-call'") !== -1 &&
      labSrc.indexOf("name: 'secondpair-amogh-dry-river-fold'") !== -1 &&
@@ -1497,7 +1497,7 @@ console.log('\n116. v1.8.330: river-big-value folds quote the price, and Alice\'
   ok(appSrc.indexOf("var alicePricedCall = table.street === 'river' && riverBigValue && V && V.archetype && V.archetype.id === 'alice' && riverBetPriced && adjEq > need2 + 0.03 + tourneyRiskPremium(effBB);") !== -1,
     'Alice is carved out of the river-big-value guard when her priced equity clears the call line: her sizing is random by design (the same size-truth probe puts her big-bet equity at 43.8% vs 44.1% for her average bet, a 0.3-point discount), so her big bet carries no size tell and top pair vs her 1.2x-pot river bet (44% vs a 35% need) is a call, not a guard fold (v1.8.330)');
   ok(labSrc.indexOf("name: 'secondpair-river-bigbet-vs-maniac-fold'") !== -1 &&
-     labSrc.indexOf("name: 'toppair-river-bigbet-vs-alice-call'") !== -1,
+     labSrc.indexOf("name: 'toppair-river-bigbet-vs-alice-fold'") !== -1,
     'the lab pins both cells: second pair vs the Maniac\'s 0.7x river bet folds quoting 31% (the big-slice price, v1.8.347) vs a 29% need, top pair vs Alice\'s 1.2x river bet calls quoting 44% vs a 35% need — both spots fail without the fix (v1.8.330)');
 }
 
@@ -1615,15 +1615,15 @@ console.log('\n125. v1.8.341: Amogh and Donald get priced-call escapes from the 
   ok(labSrc.indexOf("name: 'toppair-river-overbet-vs-amogh-call'") !== -1 &&
      labSrc.indexOf("name: 'toppair-kicker-river-overbet-vs-amogh-call'") !== -1 &&
      labSrc.indexOf("name: 'toppair-jack-river-overbet-vs-amogh-call'") !== -1 &&
-     labSrc.indexOf("name: 'thirdpair-river-bigbet-vs-amogh-call'") !== -1 &&
+     labSrc.indexOf("name: 'thirdpair-river-bigbet-vs-amogh-fold'") !== -1 &&
      labSrc.indexOf("name: 'toppair-river-overbet-vs-amogh-call-wet'") !== -1 &&
      labSrc.indexOf("name: 'secondpair-river-bigbet-vs-amogh-call-wet'") !== -1 &&
-     labSrc.indexOf("name: 'toppair-river-bigbet-vs-donald-call'") !== -1 &&
-     labSrc.indexOf("name: 'toppair-kicker-river-bigbet-vs-donald-call'") !== -1 &&
-     labSrc.indexOf("name: 'toppair-jack-river-bigbet-vs-donald-call'") !== -1 &&
-     labSrc.indexOf("name: 'toppair-river-bigbet-vs-donald-call-wet'") !== -1 &&
-     labSrc.indexOf("name: 'toppair-kicker-river-bigbet-vs-donald-call-wet'") !== -1 &&
-     labSrc.indexOf("name: 'secondpair-river-bigbet-vs-donald-call'") !== -1,
+     labSrc.indexOf("name: 'toppair-river-bigbet-vs-donald-fold'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-kicker-river-bigbet-vs-donald-fold'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-jack-river-bigbet-vs-donald-fold'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-river-bigbet-vs-donald-fold-wet'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-kicker-river-bigbet-vs-donald-fold-wet'") !== -1 &&
+     labSrc.indexOf("name: 'secondpair-river-bigbet-vs-donald-fold'") !== -1,
     'the lab pins twelve Amogh/Donald big-bet cells: Amogh top pair calls quoting 73%/71%/69% on Q7259 and 66% on the wet board, third pair calls quoting 38%, second pair calls the wet board quoting 43%; Donald top pair calls quoting 65%/63%/61% on Q7259 and 60%/59% on the wet board; second pair now calls Donald quoting 48% (the custom big-slice price, truth 48.4%) vs a 29% need — the v1.8.341 fold quoted the 35% lumped price against the need + 0.10 priced-call gate, and the size split in v1.8.368 prices the big bucket directly (v1.8.341 as corrected by v1.8.368); gross-check coverage goes to 174 of 267 spots');
 }
 
@@ -1684,7 +1684,7 @@ console.log('\n129. v1.8.347: guard folds quote the big-slice price, not the all
   ok(appSrc.indexOf("guardPriced = bigEq != null && tell.size !== 'overbet'") !== -1,
     'the overbet branch keeps the caveat: there is no overbet-slice price (the estimator prices P(size >= 0.7), and the overbet bucket weighs 0.000 for non-friendly villains), so an overbet fold still quotes the all-bet price with the size tell (v1.8.347)');
   ok((labSrc.match(/expectWord: 'overstates your chances here'/g) || []).length === 0 &&
-     labSrc.indexOf("name: 'secondpair-river-bigbet-vs-donald-call'") !== -1,
+     labSrc.indexOf("name: 'secondpair-river-bigbet-vs-donald-fold'") !== -1,
     'no lab spot still carries the caveat: the last one — Donald\'s second-pair fold (custom villain, no big-slice price — the fallback branch) — is now a call on the custom big-slice price, quoting 48% against his big bets (v1.8.368). The six generic folds lost it in v1.8.347; the caveat branch itself stays for genuine overbets, which still have no overbet-slice price');
   ok(['secondpair-river-bigbet-vs-maniac-fold', 'secondpair-river-bigbet-vs-lag-fold', 'secondpair-river-bigbet-vs-bully-fold'].every(function (n) {
     return new RegExp("name: '" + n + "'[\\s\\S]{0,500}grossBig: true").test(labSrc);
@@ -1868,8 +1868,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('594 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (594; was 591 at v1.8.439, moved by the multiway-barrel spots in v1.8.440 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('597 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (597; was 594 at v1.8.440, moved by the custom-barrel spots in v1.8.441 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -1933,7 +1933,7 @@ console.log('\n143. v1.8.368: Donald\'s custom price is size-split');
     'the lab pins nine Donald size spots (six small-bet folds, one big-bet call, two re-base controls): weak pair folds the 0.5x flop bet quoting 21% (truth 19.6%, lumped 38% called it), second pair folds the 0.5x turn bet quoting 21% (truth 20.8%), weak pair calls the 1.0x river bet quoting 36% (truth 36.6%, lumped 25% folded it); lab is 345 spots (v1.8.368)');
   ok(labSrc.indexOf("name: 'secondpair-donald-wet-river-fold'") !== -1 &&
      labSrc.indexOf("name: 'secondpair-donald-dry-river-fold'") !== -1 &&
-     labSrc.indexOf("name: 'secondpair-river-bigbet-vs-donald-call'") !== -1,
+     labSrc.indexOf("name: 'secondpair-river-bigbet-vs-donald-fold'") !== -1,
     'three pre-existing Donald river spots flip to the verified behavior: the two 150-on-600 second-pair calls become folds (small-bet truths 4.1%/3.4% vs a 16.7% need — the lumped 29%/34% was the all-bet average), and the 280-on-400 second-pair fold becomes a call (big-bet truth 48.4% vs a 29% need — the lumped 35% failed the need + 0.10 priced-call gate) (v1.8.368; probe hidden_files/366-donald-spot-truth.log)');
   ok(fs.readFileSync(__dirname + '/../tests/test.js', 'utf8').indexOf('the implied small-bet share of Donald') !== -1,
     'the unit pins tie the slices to the probe truths (worst small gap 1.5 points, worst large gap 1.8 over 24 cells) and check the slices mix back to the lumped price (implied small share ~0.30 on all three river cells) (v1.8.368)');
@@ -2285,7 +2285,7 @@ console.log('\n169. v1.8.398: the lead-shove price reaches the flop and turn');
   var eqSrc398 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
   var appSrc398 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
   var labSrc398 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
-  ok(eqSrc398.indexOf('function estimateEquityVsBettingRangeCustomShovePostflop(hole, community, villainId)') !== -1 &&
+  ok(eqSrc398.indexOf('function estimateEquityVsBettingRangeCustomShovePostflop(hole, community, villainId, aggression, bluff, priorBets)') !== -1 &&
      (appSrc398.match(/estimateEquityVsBettingRangeCustomShovePostflop\(hero\.hole/g) || []).length === 2 &&
      labSrc398.indexOf("name: 'turn-twopair-vs-amogh-lead-shove-fold'") !== -1 &&
      labSrc398.indexOf("name: 'flop-twopair-vs-amogh-lead-shove-fold'") !== -1,
@@ -2297,7 +2297,7 @@ console.log('\n170. v1.8.399: Donald river bet over the pot is only his stronges
   var eqSrc399 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
   var appSrc399 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
   var labSrc399 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
-  ok(eqSrc399.indexOf('function estimateEquityVsBettingRangeCustomOver(hole, community, villainId, aggression, bluff, friendly)') !== -1 &&
+  ok(eqSrc399.indexOf('function estimateEquityVsBettingRangeCustomOver(hole, community, villainId, aggression, bluff, friendly, priorBets)') !== -1 &&
      (appSrc399.match(/estimateEquityVsBettingRangeCustomOver\(hero\.hole/g) || []).length === 2 &&
      labSrc399.indexOf("name: 'river-twopair-vs-donald-overpot-fold'") !== -1 &&
      labSrc399.indexOf("name: 'river-twopair-vs-donald-bigbet-call'") !== -1,
@@ -2436,7 +2436,7 @@ console.log('\n182. v1.8.411: Alice and Amogh overbets price off the over slice'
   var eqSrc411 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
   var appSrc411 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
   var labSrc411 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
-  ok(eqSrc411.indexOf('function estimateEquityVsBettingRangeCustomOver(hole, community, villainId, aggression, bluff, friendly)') !== -1 &&
+  ok(eqSrc411.indexOf('function estimateEquityVsBettingRangeCustomOver(hole, community, villainId, aggression, bluff, friendly, priorBets)') !== -1 &&
      appSrc411.indexOf('var customOverL = tellL') !== -1 &&
      labSrc411.indexOf("name: 'river-twopair-vs-alice-overpot-call'") !== -1 &&
      labSrc411.indexOf("name: 'river-twopair-vs-amogh-overpot-call'") !== -1,
@@ -2706,6 +2706,17 @@ console.log('\n205. v1.8.440: a multiway barrel is priced by every street too');
      labSrc440.indexOf("name: 'river-toppair-vs-maniac-triplebarrel-multi-big-fold'") !== -1 &&
      labSrc440.indexOf("name: 'river-toppair-vs-maniac-triplebarrel-multi-small-call'") !== -1,
     'generic multiway lead bets multiply by the prior-street lead-bet probability at the multiway opponent count: top pair three-way vs Maniac triple-barrel is ~36% all-bet and ~0% big (botDecide truth ~35%/~0%), against ~45%/~13% lone-river (v1.8.440)');
+}
+
+console.log('\n206. v1.8.441: a custom barrel is priced by every street too');
+{
+  var eqSrc441 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
+  var labSrc441 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(eqSrc441.indexOf('function priorLeadBetFactorCustom(holding, community, priorBets, villainId, aggression, bluff, nOpp)') !== -1 &&
+     eqSrc441.indexOf('function estimateEquityVsBettingRangeCustom(hole, community, villainId, aggression, bluff, priorBets)') !== -1 &&
+     labSrc441.indexOf("name: 'river-toppair-vs-donald-triplebarrel-big-fold'") !== -1 &&
+     labSrc441.indexOf("name: 'river-toppair-vs-alice-triplebarrel-over-fold'") !== -1,
+    'custom heads-up lead bets multiply by the prior-street custom lead-bet probability: top pair vs Donald triple-barrel is ~33% all-bet and ~16% big (botDecide truth ~32%/~15%), against ~65%/~66% lone-river; Alice ~31% against ~49% (truth ~31%) (v1.8.441)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

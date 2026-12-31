@@ -802,6 +802,31 @@ function priorLeadBetFactor(holding, community, priorBets, aggression, bluff, nO
   _priorFactorCacheSize++;
   return factor;
 }
+function priorLeadBetFactorCustom(holding, community, priorBets, villainId, aggression, bluff, nOpp) {
+  if (!priorBets || !priorBets.length) return 1;
+  if (typeof aggression !== 'number' || typeof bluff !== 'number') return 1;
+  var cacheKey = 'custom|' + villainId + '|' + community.map(_key).join(',') + '|' +
+    priorBets.join(',') + '|' + aggression + '|' + bluff + '|' + (nOpp || 1) + '|' +
+    holding.map(_key).join(',');
+  var cached = _priorFactorCache[cacheKey];
+  if (typeof cached === 'number') return cached;
+  var factor = 1;
+  for (var pi = 0; pi < priorBets.length; pi++) {
+    var nCards = priorBets[pi];
+    if (!(nCards >= 3 && nCards < community.length)) continue;
+    var boardPrior = community.slice(0, nCards);
+    var msPrior = madeStrength(holding, boardPrior);
+    var eqPrior = estimateEquity(holding, boardPrior, Math.min(3, nOpp || 1), 400,
+      cardSeed(holding.concat(boardPrior), 441000 + nCards * 977 + Math.min(3, nOpp || 1)));
+    factor *= customBetProb(villainId, holding, msPrior, eqPrior, boardPrior,
+      aggression, bluff, false, (nOpp || 1) > 1);
+    if (factor <= 0) break;
+  }
+  if (_priorFactorCacheSize > 40000) { _priorFactorCache = {}; _priorFactorCacheSize = 0; }
+  _priorFactorCache[cacheKey] = factor;
+  _priorFactorCacheSize++;
+  return factor;
+}
 function estimateEquityVsBettingRange(hole, community, aggression, bluff, nOpp, bluffThrough, priorBets) {
   if (!hole || !community || community.length !== 5) return null;
   if (nOpp !== 1) return null;
@@ -3008,7 +3033,7 @@ function customBetProb(villainId, holding, ms, eq1, community, aggression, bluff
   }
   return 0;
 }
-function estimateEquityVsBettingRangeCustom(hole, community, villainId, aggression, bluff) {
+function estimateEquityVsBettingRangeCustom(hole, community, villainId, aggression, bluff, priorBets) {
   if (!hole || !community || community.length !== 5) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
   var boardKnown = {};
@@ -3039,7 +3064,8 @@ function estimateEquityVsBettingRangeCustom(hole, community, villainId, aggressi
       else if (scores[a] === scores[b]) sc += 0.5;
     }
     var eq1 = tot ? sc / tot : 0;
-    var p = customBetProb(villainId, pool[a], mss[a], eq1, community, aggression, bluff, true);
+    var p = customBetProb(villainId, pool[a], mss[a], eq1, community, aggression, bluff, true) *
+      priorLeadBetFactorCustom(pool[a], community, priorBets, villainId, aggression, bluff, 1);
     if (p <= 0) continue;
     wTot += p;
     if (myScore > scores[a]) wEq += p;
@@ -3054,7 +3080,7 @@ function customShoveBetProb(villainId, ms) {
   if (villainId === 'alice') return 0.30;
   return 0;
 }
-function estimateEquityVsBettingRangeCustomShove(hole, community, villainId) {
+function estimateEquityVsBettingRangeCustomShove(hole, community, villainId, aggression, bluff, priorBets) {
   if (!hole || !community || community.length !== 5) return null;
   if (villainId !== 'amogh' && villainId !== 'alice') return null;
   var boardKnown = {};
@@ -3075,7 +3101,8 @@ function estimateEquityVsBettingRangeCustomShove(hole, community, villainId) {
   var wTot = 0, wEq = 0;
   for (var a = 0; a < pool.length; a++) {
     if (heroKnown[keys[a][0]] || heroKnown[keys[a][1]]) continue;
-    var p = customShoveBetProb(villainId, mss[a]);
+    var p = customShoveBetProb(villainId, mss[a]) *
+      priorLeadBetFactorCustom(pool[a], community, priorBets, villainId, aggression, bluff, 1);
     if (p <= 0) continue;
     wTot += p;
     if (myScore > scores[a]) wEq += p;
@@ -3084,7 +3111,7 @@ function estimateEquityVsBettingRangeCustomShove(hole, community, villainId) {
   if (!wTot) return null;
   return wEq / wTot;
 }
-function estimateEquityVsBettingRangeCustomPostflop(hole, community, villainId, aggression, bluff) {
+function estimateEquityVsBettingRangeCustomPostflop(hole, community, villainId, aggression, bluff, priorBets) {
   if (!hole || !community || (community.length !== 3 && community.length !== 4)) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
   var boardNeed = 5 - community.length;
@@ -3125,7 +3152,8 @@ function estimateEquityVsBettingRangeCustomPostflop(hole, community, villainId, 
         else if (hs === os) wins += 0.5;
       }
       var eq1 = wins / 100;
-      pBet.push(customBetProb(villainId, h, ms, eq1, community, aggression, bluff, false));
+      pBet.push(customBetProb(villainId, h, ms, eq1, community, aggression, bluff, false) *
+        priorLeadBetFactorCustom(h, community, priorBets, villainId, aggression, bluff, 1));
     }
   }
   var deck = [];
@@ -3157,7 +3185,7 @@ function estimateEquityVsBettingRangeCustomPostflop(hole, community, villainId, 
   if (!wTot) return null;
   return wEq / wTot;
 }
-function estimateEquityVsBettingRangeCustomShovePostflop(hole, community, villainId) {
+function estimateEquityVsBettingRangeCustomShovePostflop(hole, community, villainId, aggression, bluff, priorBets) {
   if (!hole || !community || (community.length !== 3 && community.length !== 4)) return null;
   if (villainId !== 'amogh' && villainId !== 'alice') return null;
   var boardNeed = 5 - community.length;
@@ -3180,7 +3208,8 @@ function estimateEquityVsBettingRangeCustomShovePostflop(hole, community, villai
       var h = [rest[i], rest[j]];
       if (heroKnown[_key(h[0])] || heroKnown[_key(h[1])]) continue;
       var ms = madeStrengthEv(evaluate7Fast(h.concat(community)), h, community);
-      var p = customShoveBetProb(villainId, ms);
+      var p = customShoveBetProb(villainId, ms) *
+        priorLeadBetFactorCustom(h, community, priorBets, villainId, aggression, bluff, 1);
       if (p <= 0) continue;
       holdings.push(h);
       pBet.push(p);
@@ -3323,7 +3352,7 @@ function customSizeSplit(villainId, holding, ms, eq1, community, aggression, blu
   }
   return [0, 0, 0];
 }
-function estimateEquityVsBettingRangeCustomSmall(hole, community, villainId, aggression, bluff, friendly) {
+function estimateEquityVsBettingRangeCustomSmall(hole, community, villainId, aggression, bluff, friendly, priorBets) {
   if (!hole || !community || community.length !== 5) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
   if (villainId !== 'donald') return null;
@@ -3355,7 +3384,8 @@ function estimateEquityVsBettingRangeCustomSmall(hole, community, villainId, agg
       else if (scores[a] === scores[b]) sc += 0.5;
     }
     var eq1 = tot ? sc / tot : 0;
-    var p = donaldSizeSplit(pool[a], mss[a], eq1, community, aggression, bluff, friendly, true)[0];
+    var p = donaldSizeSplit(pool[a], mss[a], eq1, community, aggression, bluff, friendly, true)[0] *
+      priorLeadBetFactorCustom(pool[a], community, priorBets, villainId, aggression, bluff, 1);
     if (p <= 0) continue;
     wTot += p;
     if (myScore > scores[a]) wEq += p;
@@ -3364,7 +3394,7 @@ function estimateEquityVsBettingRangeCustomSmall(hole, community, villainId, agg
   if (!wTot) return null;
   return wEq / wTot;
 }
-function estimateEquityVsBettingRangeCustomBig(hole, community, villainId, aggression, bluff, friendly) {
+function estimateEquityVsBettingRangeCustomBig(hole, community, villainId, aggression, bluff, friendly, priorBets) {
   if (!hole || !community || community.length !== 5) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
   if (villainId !== 'donald') return null;
@@ -3396,7 +3426,8 @@ function estimateEquityVsBettingRangeCustomBig(hole, community, villainId, aggre
       else if (scores[a] === scores[b]) sc += 0.5;
     }
     var eq1 = tot ? sc / tot : 0;
-    var p = donaldSizeSplit(pool[a], mss[a], eq1, community, aggression, bluff, friendly, true)[1];
+    var p = donaldSizeSplit(pool[a], mss[a], eq1, community, aggression, bluff, friendly, true)[1] *
+      priorLeadBetFactorCustom(pool[a], community, priorBets, villainId, aggression, bluff, 1);
     if (p <= 0) continue;
     wTot += p;
     if (myScore > scores[a]) wEq += p;
@@ -3405,7 +3436,7 @@ function estimateEquityVsBettingRangeCustomBig(hole, community, villainId, aggre
   if (!wTot) return null;
   return wEq / wTot;
 }
-function estimateEquityVsBettingRangeCustomOver(hole, community, villainId, aggression, bluff, friendly) {
+function estimateEquityVsBettingRangeCustomOver(hole, community, villainId, aggression, bluff, friendly, priorBets) {
   if (!hole || !community || community.length !== 5) return null;
   if (villainId !== 'donald' && villainId !== 'alice' && villainId !== 'amogh') return null;
   if (villainId !== 'donald' && (typeof aggression !== 'number' || typeof bluff !== 'number')) return null;
@@ -3444,6 +3475,8 @@ function estimateEquityVsBettingRangeCustomOver(hole, community, villainId, aggr
       p = customSizeSplit(villainId, pool[a], mss[a], eq1, community, aggression, bluff, friendly, true, false)[2];
       if (p <= 0) continue;
     }
+    p *= priorLeadBetFactorCustom(pool[a], community, priorBets, villainId, aggression, bluff, 1);
+    if (p <= 0) continue;
     wTot += p;
     if (myScore > scores[a]) wEq += p;
     else if (myScore === scores[a]) wEq += p * 0.5;
@@ -3528,7 +3561,7 @@ function estimateEquityVsBettingRangeCustomOverMulti(hole, community, villainId,
   if (!wTot) return null;
   return wEq / wTot;
 }
-function estimateEquityVsBettingRangeCustomSmallPostflop(hole, community, villainId, aggression, bluff, friendly) {
+function estimateEquityVsBettingRangeCustomSmallPostflop(hole, community, villainId, aggression, bluff, friendly, priorBets) {
   if (!hole || !community || (community.length !== 3 && community.length !== 4)) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
   if (villainId !== 'donald') return null;
@@ -3570,7 +3603,8 @@ function estimateEquityVsBettingRangeCustomSmallPostflop(hole, community, villai
         else if (hs === os) wins += 0.5;
       }
       var eq1 = wins / 100;
-      pBet.push(donaldSizeSplit(h, ms, eq1, community, aggression, bluff, friendly, false)[0]);
+      pBet.push(donaldSizeSplit(h, ms, eq1, community, aggression, bluff, friendly, false)[0] *
+        priorLeadBetFactorCustom(h, community, priorBets, villainId, aggression, bluff, 1));
     }
   }
   var deck = [];
@@ -3602,7 +3636,7 @@ function estimateEquityVsBettingRangeCustomSmallPostflop(hole, community, villai
   if (!wTot) return null;
   return wEq / wTot;
 }
-function estimateEquityVsBettingRangeCustomBigPostflop(hole, community, villainId, aggression, bluff, friendly) {
+function estimateEquityVsBettingRangeCustomBigPostflop(hole, community, villainId, aggression, bluff, friendly, priorBets) {
   if (!hole || !community || (community.length !== 3 && community.length !== 4)) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
   if (villainId !== 'donald') return null;
@@ -3644,7 +3678,8 @@ function estimateEquityVsBettingRangeCustomBigPostflop(hole, community, villainI
         else if (hs === os) wins += 0.5;
       }
       var eq1 = wins / 100;
-      pBet.push(donaldSizeSplit(h, ms, eq1, community, aggression, bluff, friendly, false)[1]);
+      pBet.push(donaldSizeSplit(h, ms, eq1, community, aggression, bluff, friendly, false)[1] *
+        priorLeadBetFactorCustom(h, community, priorBets, villainId, aggression, bluff, 1));
     }
   }
   var deck = [];
@@ -3676,7 +3711,7 @@ function estimateEquityVsBettingRangeCustomBigPostflop(hole, community, villainI
   if (!wTot) return null;
   return wEq / wTot;
 }
-function estimateEquityVsBettingRangeCustomOverPostflop(hole, community, villainId, aggression, bluff, friendly) {
+function estimateEquityVsBettingRangeCustomOverPostflop(hole, community, villainId, aggression, bluff, friendly, priorBets) {
   if (!hole || !community || (community.length !== 3 && community.length !== 4)) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
   var boardNeed = 5 - community.length;
@@ -3717,7 +3752,8 @@ function estimateEquityVsBettingRangeCustomOverPostflop(hole, community, villain
         else if (hs === os) wins += 0.5;
       }
       var eq1 = wins / 100;
-      pBet.push(customSizeSplit(villainId, h, ms, eq1, community, aggression, bluff, friendly, false, false)[2]);
+      pBet.push(customSizeSplit(villainId, h, ms, eq1, community, aggression, bluff, friendly, false, false)[2] *
+        priorLeadBetFactorCustom(h, community, priorBets, villainId, aggression, bluff, 1));
     }
   }
   var deck = [];
@@ -4433,6 +4469,7 @@ if (typeof module !== 'undefined' && module.exports) {
     estimateEquityVsPushRange: estimateEquityVsPushRange,
     checkProbGeneric: checkProbGeneric, checkProbCustom: checkProbCustom,
     leadBetProbGeneric: leadBetProbGeneric, priorLeadBetFactor: priorLeadBetFactor,
+    priorLeadBetFactorCustom: priorLeadBetFactorCustom,
     coldCallProb: coldCallProb,
     coldCallBigProb: coldCallBigProb,
     limpProb: limpProb,
