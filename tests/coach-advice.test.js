@@ -2851,6 +2851,22 @@ setTimeout(function () {
         'coach folds top pair to the Shark triple-barrel big river bet and names the prior streets (v1.8.438)');
     })();
 
+    (function () {
+      var turnHero = [{ r: 14, s: 0 }, { r: 12, s: 1 }];
+      var turnBoard = [{ r: 12, s: 2 }, { r: 7, s: 3 }, { r: 2, s: 0 }, { r: 5, s: 1 }];
+      var barrelBig = w.estimateEquityVsBettingRangeBigPostflop(turnHero, turnBoard, 0.7, 0.25, false, undefined, [3]);
+      var loneBig = w.estimateEquityVsBettingRangeBigPostflop(turnHero, turnBoard, 0.7, 0.25, false);
+      ok(barrelBig > 0.08 && barrelBig < 0.20 && loneBig > 0.48,
+        'a turn double-barrel is priced by the flop bet too: top pair vs Shark big turn bet is ~13% after his flop bet (botDecide truth ~15%), not ~55% lone-turn (v1.8.439)');
+      var turnTimeline = [
+        { t: 'action', street: 'flop', player: 1, action: 'bet', bet: 60, pot: 160 },
+        { t: 'action', street: 'flop', player: 0, action: 'call', bet: 60, pot: 220 },
+        { t: 'action', street: 'turn', player: 1, action: 'bet', bet: 320, pot: 720 }];
+      var tv2 = postflopVerdict(turnHero, 'shark', 'turn', 320, 400, turnBoard, 3000, 3000, turnTimeline, 2);
+      ok(tv2.advice === 'fold',
+        'coach folds top pair to the Shark turn double-barrel big bet (v1.8.439)');
+    })();
+
     var jsErrs = errors.filter(function (m) { return m.indexOf('navigation') === -1; });
     ok(!jsErrs.length, 'no js errors (' + jsErrs.join('; ') + ')');
   } catch (e) {

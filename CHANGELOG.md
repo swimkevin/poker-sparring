@@ -1,6 +1,10 @@
 ## Highlights
 
-Poker Sparring is a Texas Hold'em trainer with a solver-informed coach, 14 AI opponents modeled on real player types, and private online tables. The recent arc, in brief: the coach's advice is now priced against exact expected value (588 pinned solver-lab spots, 0 failures); the leak tracker mirrors every coach rule, so the post-hand review can never disagree with the advice; the mobile table was re-spaced and re-polished from Kevin's iPhone checks; two emergency rollbacks (v1.8.212–215) taught the release flow its cache discipline — a phone running stale assets looks exactly like a broken build; and the copy was scrubbed of invented river cards, hardcoded ranks, and results-oriented recap praise. Full history below, newest first.
+Poker Sparring is a Texas Hold'em trainer with a solver-informed coach, 14 AI opponents modeled on real player types, and private online tables. The recent arc, in brief: the coach's advice is now priced against exact expected value (591 pinned solver-lab spots, 0 failures); the leak tracker mirrors every coach rule, so the post-hand review can never disagree with the advice; the mobile table was re-spaced and re-polished from Kevin's iPhone checks; two emergency rollbacks (v1.8.212–215) taught the release flow its cache discipline — a phone running stale assets looks exactly like a broken build; and the copy was scrubbed of invented river cards, hardcoded ranks, and results-oriented recap praise. Full history below, newest first.
+
+## [1.8.439] — A turn double-barrel is priced by the flop bet too
+
+v1.8.438 conditioned river lead bets on prior streets; the turn still priced a double-barrel as a lone turn bet. Top pair AQ on Q725 against Shark's big turn bet is ~13% after his flop bet (botDecide truth `hidden_files/439-truth.js` ~15%), not the ~55% lone-turn quote; all-bet ~54% against ~68% (truth ~54%/~68%), Maniac big ~21% against ~57% (truth ~22%). The generic heads-up postflop estimators (all-bet, big, over, small) now take `priorBets` and multiply each holding's bet probability by `priorLeadBetFactor` on the flop board; coach and leak tracker pass the timeline's prior lead bets, and the quote names the flop bet. Multiway and custom barrels are next. Lab: 591 spots.
 
 ## [1.8.438] — A river barrel is priced by every street he bet
 

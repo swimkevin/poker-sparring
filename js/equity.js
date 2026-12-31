@@ -1080,7 +1080,7 @@ function estimateEquityVsBettingRangeSmall(hole, community, aggression, bluff, f
   if (!wTot) return null;
   return wEq / wTot;
 }
-function estimateEquityVsBettingRangePostflop(hole, community, aggression, bluff, bluffThrough) {
+function estimateEquityVsBettingRangePostflop(hole, community, aggression, bluff, bluffThrough, priorBets) {
   if (!hole || !community || (community.length !== 3 && community.length !== 4)) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
   var gated = typeof bluffThrough === 'number';
@@ -1134,7 +1134,7 @@ function estimateEquityVsBettingRangePostflop(hole, community, aggression, bluff
         else if (ms >= 0.40) { var ph = normCdf((eq1 - betLine) / 0.05); p = gated ? (1 - ph) * bluffP * bluffThrough : ph * (0.45 + aggression * 0.25) + (1 - ph) * bluffP; }
         else p = gated ? bluffP * bluffThrough : bluffP;
       }
-      pBet.push(p);
+      pBet.push(p * priorLeadBetFactor(h, community, priorBets, aggression, bluff, 1, bluffThrough));
     }
   }
   var deck = [];
@@ -1166,7 +1166,7 @@ function estimateEquityVsBettingRangePostflop(hole, community, aggression, bluff
   if (!wTot) return null;
   return wEq / wTot;
 }
-function estimateEquityVsBettingRangeBigPostflop(hole, community, aggression, bluff, friendly, bluffThrough) {
+function estimateEquityVsBettingRangeBigPostflop(hole, community, aggression, bluff, friendly, bluffThrough, priorBets) {
   if (!hole || !community || (community.length !== 3 && community.length !== 4)) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
   var gated = typeof bluffThrough === 'number';
@@ -1250,7 +1250,7 @@ function estimateEquityVsBettingRangeBigPostflop(hole, community, aggression, bl
         }
         else { p = gated ? bluffP * bluffThrough : bluffP; pBig = bigBluff; }
       }
-      pBet.push(p);
+      pBet.push(p * priorLeadBetFactor(h, community, priorBets, aggression, bluff, 1, bluffThrough));
       pBigBet.push(pBig);
     }
   }
@@ -1283,7 +1283,7 @@ function estimateEquityVsBettingRangeBigPostflop(hole, community, aggression, bl
   if (!wTot) return null;
   return wEq / wTot;
 }
-function estimateEquityVsBettingRangeOverPostflop(hole, community, aggression, bluff, friendly, bluffThrough) {
+function estimateEquityVsBettingRangeOverPostflop(hole, community, aggression, bluff, friendly, bluffThrough, priorBets) {
   if (!hole || !community || (community.length !== 3 && community.length !== 4)) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
   var gated = typeof bluffThrough === 'number';
@@ -1367,7 +1367,7 @@ function estimateEquityVsBettingRangeOverPostflop(hole, community, aggression, b
         }
         else { p = gated ? bluffP * bluffThrough : bluffP; pOver = overBluff; }
       }
-      pBet.push(p);
+      pBet.push(p * priorLeadBetFactor(h, community, priorBets, aggression, bluff, 1, bluffThrough));
       pOverBet.push(pOver);
     }
   }
@@ -1400,7 +1400,7 @@ function estimateEquityVsBettingRangeOverPostflop(hole, community, aggression, b
   if (!wTot) return null;
   return wEq / wTot;
 }
-function estimateEquityVsBettingRangeSmallPostflop(hole, community, aggression, bluff, friendly, bluffThrough) {
+function estimateEquityVsBettingRangeSmallPostflop(hole, community, aggression, bluff, friendly, bluffThrough, priorBets) {
   if (!hole || !community || (community.length !== 3 && community.length !== 4)) return null;
   if (typeof aggression !== 'number' || typeof bluff !== 'number') return null;
   var gated = typeof bluffThrough === 'number';
@@ -1484,7 +1484,7 @@ function estimateEquityVsBettingRangeSmallPostflop(hole, community, aggression, 
         }
         else { p = gated ? bluffP * bluffThrough : bluffP; pBig = bigBluff; }
       }
-      pBet.push(p);
+      pBet.push(p * priorLeadBetFactor(h, community, priorBets, aggression, bluff, 1, bluffThrough));
       pSmallBet.push(1 - pBig);
     }
   }

@@ -1732,7 +1732,7 @@ console.log('\n132. v1.8.354: a bluff-heavy never-raiser reads polarized, not st
 
 console.log('\n133. v1.8.356: the postflop big slice prices flop and turn big bets');
 {
-  ok(appSrc.indexOf('bigEq = estimateEquityVsBettingRangeBigPostflop(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate);') !== -1,
+  ok(appSrc.indexOf('bigEq = estimateEquityVsBettingRangeBigPostflop(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate, villainPriorLeadBets(vIdx));') !== -1,
     'a big flop or turn bet from a generic bettor reads the postflop big-slice estimator (v1.8.356 — the river arc in v1.8.345-349 proved big bets are a different range from the all-bet average; the turn/flop size-truth probes show the same leak: weak pair vs the LAG 1.0x turn bet is 42.4% vs the big slice and 32.5% vs the all-bet model, so the old price folded a +EV call)');
   ok(appSrc.indexOf('if (bigEq != null) bigEq = Math.max(0, Math.min(1, bigEq + huDrawNet - drawRealizationDiscount(hc) - (hc === \'draw-strong\' ? debit : 0)));') !== -1,
     'the big-slice price keeps the draw realization discount (v1.8.356 — adjEq subtracts 5 points for draws because a draw that misses has to fold to the next bet; the first wire-in quoted the raw big-slice price and broke the v1.8.324 draw bands, quoting the NFD vs the LAG 50% instead of the realized 45% and the combo draw vs the Rock 56% instead of 51%. v1.8.378: the big slice now also carries huDrawNet, the unified draw credit net of the reverse-implied-odds debit, so its quote is the realized value, not the raw minus 5)');
@@ -1746,7 +1746,7 @@ console.log('\n133. v1.8.356: the postflop big slice prices flop and turn big be
 
 console.log('\n134. v1.8.357: the lab prices turn big bets off the big slice too');
 {
-  ok(labSrc.indexOf('EQ.estimateEquityVsBettingRangeBigPostflop(spot.hero, spot.board, aggrB, bluffB, friendlyB, gateB)') !== -1 &&
+  ok(labSrc.indexOf('EQ.estimateEquityVsBettingRangeBigPostflop(spot.hero, spot.board, aggrB, bluffB, friendlyB, gateB, priorLeadBetsSpot(spot))') !== -1 &&
      labSrc.indexOf('bigEq = Math.max(0, bigEq - EQ.drawRealizationDiscount(w.__coachTestHooks.handClass(spot.hero, spot.board)));') !== -1,
     'the grossBig check uses the postflop big-range estimator on 3- and 4-card boards (v1.8.357 — the river-only estimator returns null off the river, so the turn flips had no lab price at all) and keeps the same 5-point draw realization discount the coach applies, so a draw spot\'s gross price is the realized one');
   ok(['weakpair-vs-lag-turn-potbet-call', 'weakpair-vs-lag-wet-turn-potbet-call',
@@ -1850,12 +1850,12 @@ console.log('\n138. v1.8.363: the neverRaise gate is modeled for Rohan');
 
 console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 {
-  ok(equitySrc.indexOf('function estimateEquityVsBettingRangePostflop(hole, community, aggression, bluff, bluffThrough)') !== -1 &&
-     equitySrc.indexOf('function estimateEquityVsBettingRangeBigPostflop(hole, community, aggression, bluff, friendly, bluffThrough)') !== -1 &&
-     equitySrc.indexOf('function estimateEquityVsBettingRangeSmallPostflop(hole, community, aggression, bluff, friendly, bluffThrough)') !== -1,
+  ok(equitySrc.indexOf('function estimateEquityVsBettingRangePostflop(hole, community, aggression, bluff, bluffThrough, priorBets)') !== -1 &&
+     equitySrc.indexOf('function estimateEquityVsBettingRangeBigPostflop(hole, community, aggression, bluff, friendly, bluffThrough, priorBets)') !== -1 &&
+     equitySrc.indexOf('function estimateEquityVsBettingRangeSmallPostflop(hole, community, aggression, bluff, friendly, bluffThrough, priorBets)') !== -1,
     'the three postflop estimators take an optional bluffThrough and model the neverRaise gate (monsters x0.7, mid value x0, bluffs and semi-bluff draws x bluffThrough), mirroring the river gate (v1.8.364; the gate is opt-in — without bluffThrough the readings are unchanged)');
-  ok(src.indexOf('estimateEquityVsBettingRangeSmallPostflop(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate)') !== -1 &&
-     src.indexOf('estimateEquityVsBettingRangeBigPostflop(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate)') !== -1,
+  ok(src.indexOf('estimateEquityVsBettingRangeSmallPostflop(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate, villainPriorLeadBets(vIdx))') !== -1 &&
+     src.indexOf('estimateEquityVsBettingRangeBigPostflop(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), vGate, villainPriorLeadBets(vIdx))') !== -1,
     'the coach prices small and big flop/turn bets off the gated postflop estimators for neverRaise villains (v1.8.364; the leak tracker mirrors it in both the bad-chase and weak-fold paths)');
   ok(['rohan-air-flop-wet-call', 'rohan-air-turn-wet-call', 'rohan-weakpair-turn-wet-call',
       'rohan-weakpair-flop-dry-call', 'rohan-air-turn-dry-fold'].every(function (n) {
@@ -1868,8 +1868,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('588 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (588; was 585 at v1.8.437, moved by the barrel spots in v1.8.438 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('591 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (591; was 588 at v1.8.438, moved by the turn-barrel spots in v1.8.439 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2334,7 +2334,7 @@ console.log('\n173. v1.8.402: a generic flop/turn bet over the pot is a stronger
   var eqSrc402 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
   var appSrc402 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
   var labSrc402 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
-  ok(eqSrc402.indexOf('function estimateEquityVsBettingRangeOverPostflop(hole, community, aggression, bluff, friendly, bluffThrough)') !== -1 &&
+  ok(eqSrc402.indexOf('function estimateEquityVsBettingRangeOverPostflop(hole, community, aggression, bluff, friendly, bluffThrough, priorBets)') !== -1 &&
      (appSrc402.match(/estimateEquityVsBettingRangeOverPostflop\(hero\.hole/g) || []).length === 2 &&
      labSrc402.indexOf("name: 'turn-twopair-vs-lag-overpot-fold'") !== -1 &&
      labSrc402.indexOf("name: 'turn-twopair-vs-gambler-overpot-call'") !== -1,
@@ -2684,6 +2684,17 @@ console.log('\n203. v1.8.438: a river barrel is priced by every street he bet');
      labSrc438.indexOf("name: 'river-toppair-vs-shark-triplebarrel-big-fold'") !== -1 &&
      labSrc438.indexOf("name: 'river-toppair-vs-lag-lone-river-big-call'") !== -1,
     'generic heads-up river lead bets multiply the current bet probability by the prior-street lead-bet probability for every holding (bluffs re-flip a small coin, value repeats): top pair vs Shark triple-barrel is ~38% all-bet and ~0% big, against ~54%/~28% priced as a lone river bet; botDecide truth ~39%/~0% (v1.8.438)');
+}
+
+console.log('\n204. v1.8.439: a turn double-barrel is priced by the flop bet too');
+{
+  var eqSrc439 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
+  var labSrc439 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(eqSrc439.indexOf('function estimateEquityVsBettingRangePostflop(hole, community, aggression, bluff, bluffThrough, priorBets)') !== -1 &&
+     eqSrc439.indexOf('function estimateEquityVsBettingRangeBigPostflop(hole, community, aggression, bluff, friendly, bluffThrough, priorBets)') !== -1 &&
+     labSrc439.indexOf("name: 'turn-toppair-vs-shark-doublebarrel-big-fold'") !== -1 &&
+     labSrc439.indexOf("name: 'turn-toppair-vs-shark-lone-turn-big-call'") !== -1,
+    'generic heads-up turn lead bets multiply by the flop lead-bet probability: top pair vs Shark big turn bet is ~13% after his flop bet (botDecide truth ~15%) against ~55% lone-turn; all-bet ~54% vs ~68% (v1.8.439)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
