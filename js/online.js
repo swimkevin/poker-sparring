@@ -453,12 +453,12 @@ window.Online = (function () {
     renderChat({ chat: freshestChat() });
   }
 
-  function seatPos(i, n) {
-
-    var ang = (360 / n) * i - 90;
-    if (n > 2) ang = (360 / n) * i + 90;
-    var rad = ang * Math.PI / 180;
-    return { x: 50 + 42 * Math.cos(rad), y: 50 + 42 * Math.sin(rad) };
+  function seatSlot(relativeIndex, n) {
+    if (!(n > 1)) return 0;
+    return Math.round(relativeIndex * 8 / n) % 8;
+  }
+  function seatPos(relativeIndex, n) {
+    return UI.seatPos(seatSlot(relativeIndex, n), 8);
   }
 
   function renderTableView() {
@@ -536,8 +536,11 @@ window.Online = (function () {
     var winSet = {};
     (s.winners || []).forEach(function (w) { winSet[w.idx] = true; });
     var seatElsBySeat = {};
-    s.players.forEach(function (p) {
-      var pos = seatPos(p.seat, n);
+    var orderedPlayers = s.players.slice().sort(function (a, b) { return a.seat - b.seat; });
+    var myIndex = 0;
+    orderedPlayers.forEach(function (p, i) { if (p.seat === s.mySeat) myIndex = i; });
+    orderedPlayers.forEach(function (p, i) {
+      var pos = seatPos((i - myIndex + n) % n, n);
       var d = document.createElement('div');
       seatElsBySeat[p.seat] = d;
       d.className = 'seat' + (p.folded ? ' folded' : '') + (s.acting === p.seat ? ' to-act' : '') +
@@ -566,11 +569,9 @@ window.Online = (function () {
 
         var sh = !sd && s.shown && s.shown.filter(function (r) { return r.seat === p.seat; })[0];
 
-        var mine = !sd && !sh && p.seat === s.mySeat && s.hole && s.hole.length === 2;
         if (sd) { sd.hole.forEach(function (c) { pc.appendChild(UI.cardEl(c, true)); }); }
         else if (sh) { sh.hole.forEach(function (c) { pc.appendChild(UI.cardEl(c, true)); }); }
-        else if (mine) { s.hole.forEach(function (c) { pc.appendChild(UI.cardEl(c, true)); }); }
-        else { pc.appendChild(UI.cardBackEl(true)); pc.appendChild(UI.cardBackEl(true)); }
+        else if (p.seat !== s.mySeat) { pc.appendChild(UI.cardBackEl(true)); pc.appendChild(UI.cardBackEl(true)); }
       }
       if (!p.connected) d.classList.add('disconnected');
       if (p.sittingOut) {

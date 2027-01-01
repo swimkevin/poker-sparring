@@ -69,6 +69,21 @@ function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   ok(/^[A-Z0-9]{6}$/.test(lobbyCode), 'lobby shows a 6-letter room code');
   $('on-start').click();
   await sleep(500);
+  var seatEls = d.querySelectorAll('#online-seats .seat');
+  ok(seatEls.length === 2, 'online table renders both seats (v1.8.451)');
+  var heroSeatEl = null, oppSeatEl = null;
+  seatEls.forEach(function (el) {
+    var nm = (el.querySelector('.pname') || { textContent: '' }).textContent;
+    if (nm === 'Tester') heroSeatEl = el; else oppSeatEl = el;
+  });
+  ok(heroSeatEl && heroSeatEl.style.left === '50%' && heroSeatEl.style.top === '82%',
+    'online hero seat is bottom-center like single-player, not clipped at the top (v1.8.451)');
+  ok(oppSeatEl && oppSeatEl.style.left === '50%' && oppSeatEl.style.top === '18%',
+    'heads-up opponent seat is top-center inside the felt (v1.8.451)');
+  ok(heroSeatEl && heroSeatEl.querySelectorAll('.pcards .card').length === 0,
+    'hero cards are not duplicated in the seat box (v1.8.451)');
+  ok($('on-hero') && $('on-hero').querySelectorAll('.card').length === 2,
+    'hero cards live in the bottom hero strip (v1.8.451)');
   // Room code stays visible in-game (v1.8.296): tap-to-copy chip in the top bar.
   var chip = $('on-code-chip');
   ok(!!chip, 'in-game top bar shows the room code chip');

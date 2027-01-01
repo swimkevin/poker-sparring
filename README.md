@@ -33,7 +33,7 @@ This repo is built by autonomous AI agents working inside guardrails I set — t
 
 ## By the numbers
 
-- **Daily tested releases** (v1.8.450) — iterative, tested releases, not one big bang
+- **Daily tested releases** (v1.8.451) — iterative, tested releases, not one big bang
 - **6,000+ test assertions** across 44 suites: unit, component, smoke, netplay, worker, service worker, and live coach audits — including a 12,021-assertion seeded differential sweep that checks the fast evaluator bit-for-bit against the reference evaluator
 - **Solver lab** — 616+ pinned spots where the coach's advice is checked against exact expected value on river made-hand spots and seeded gross-EV checks elsewhere, 0 failures, 0 exact EV loss (see [`docs/EVAL.md`](docs/EVAL.md) and `tests/solver-lab.js`)
 - **14 AI opponent archetypes** (10 seated in cash games, 10 in tournaments), each with distinct, exploitable tendencies

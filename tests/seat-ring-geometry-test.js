@@ -146,5 +146,22 @@ checkViewport(430, 932, 'strict');
 checkViewport(390, 844, 'short');
 checkViewport(375, 812, 'short');
 
+(function () {
+  var onlineJs = fs.readFileSync(path.join(__dirname, '..', 'js', 'online.js'), 'utf8');
+  var onlineCss = fs.readFileSync(path.join(__dirname, '..', 'css', 'online.css'), 'utf8');
+  ok(onlineJs.indexOf('Math.round(relativeIndex * 8 / n) % 8') !== -1 &&
+     onlineJs.indexOf('UI.seatPos(seatSlot(relativeIndex, n), 8)') !== -1,
+    'online seats reuse the single-player 8-seat ring, hero rotated to slot 0 (v1.8.451)');
+  ok(onlineJs.indexOf('p.seat !== s.mySeat') !== -1,
+    'online hero seat box carries no duplicate hole cards (v1.8.451)');
+  ok(/\.online-wrap:has\(#online-felt\) > h1/.test(onlineCss) &&
+     /grid-template-areas:/.test(onlineCss) &&
+     /height:\s*min\(520px, calc\(100dvh - 240px\)\)/.test(onlineCss),
+    'online table view hides the intro header and fits felt + hero bar in the viewport (v1.8.451)');
+  ok(/#screen-online:has\(#online-felt\) \.online-wrap\s*\{[^}]*display:\s*flex/.test(onlineCss) &&
+     /#online-view:has\(#online-felt\) \.online-felt\s*\{[^}]*min-height:\s*0/.test(onlineCss),
+    'online mobile flex chain lets the felt shrink instead of pushing buttons off-page (v1.8.451)');
+})();
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed (seat-ring-geometry)');
 process.exit(fail ? 1 : 0);

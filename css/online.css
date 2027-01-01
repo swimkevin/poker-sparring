@@ -110,3 +110,80 @@
   .online-paused { border-radius: 40px; }
   .lobby-code { font-size: 1.7rem; letter-spacing: 4px; }
 }
+
+.online-wrap:has(#online-felt) { max-width: 1180px; width: 100%; }
+.online-wrap:has(#online-felt) > h1,
+.online-wrap:has(#online-felt) > .subtitle,
+.online-wrap:has(#online-felt) > .conn-pill { display: none; }
+#online-view:has(#online-felt) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-areas:
+    "top top"
+    "ledger ledger"
+    "felt feed"
+    "hero chat"
+    "error error";
+  column-gap: 1rem;
+  align-items: start;
+}
+#online-view:has(#online-felt) .online-table-top { grid-area: top; }
+#online-view:has(#online-felt) .online-ledger { grid-area: ledger; }
+#online-view:has(#online-felt) .online-felt {
+  grid-area: felt;
+  height: min(520px, calc(100dvh - 240px));
+  min-height: 380px;
+  margin-top: 0;
+}
+#online-view:has(#online-felt) .hero-bar { grid-area: hero; margin-top: 0.6rem; }
+#online-view:has(#online-felt) .online-feed { grid-area: feed; margin-top: 0; max-height: 240px; }
+#online-view:has(#online-felt) .online-chat { grid-area: chat; margin-top: 0.6rem; }
+#online-view:has(#online-felt) .on-error { grid-area: error; }
+#online-seats .seat {
+  min-width: 96px;
+  max-width: 150px;
+  padding: 0.35rem 0.5rem;
+}
+#online-seats .seat .pcards { min-height: 0; }
+#online-seats .seat .pact { display: none; }
+#online-seats .seat .timer-secs:empty { display: none; }
+#online-seats .seat .pname {
+  max-width: 92px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.online-chat .chat-msgs { max-height: 220px; overflow-y: auto; }
+@media (max-width: 900px) {
+  #screen-online:has(#online-felt) .online-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  #online-view:has(#online-felt) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  #online-view:has(#online-felt) .online-felt {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    margin: 0 0.4rem;
+  }
+  #online-view:has(#online-felt) .online-feed,
+  #online-view:has(#online-felt) .online-chat { display: none; }
+  #online-seats .seat {
+    min-width: 68px;
+    max-width: 78px;
+    padding: 0.2rem 0.25rem;
+  }
+  #online-seats .seat .pcards .card { width: 26px; height: 36px; }
+  #online-seats .seat .pbet { min-height: 0; }
+  #screen-online .hero-bar .hero-cards .card { width: 40px; height: 56px; }
+  #screen-online .hero-bar .controls { flex: 1 1 auto; }
+  #screen-online .hero-bar .ctl { flex: 1 1 22%; min-width: 0; }
+}
