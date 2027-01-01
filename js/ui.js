@@ -6,7 +6,7 @@ var UI = (function () {
   function setScreenListener(fn) { screenListener = fn; }
 
   function showScreen(name) {
-    ['setup', 'table', 'pf', 'archetypes', 'hands', 'stats', 'learn'].forEach(function (s) {
+    ['setup', 'table', 'pf', 'archetypes', 'hands', 'stats', 'learn', 'online'].forEach(function (s) {
       $('screen-' + s).hidden = (s !== name);
     });
     document.querySelectorAll('.nav-btn').forEach(function (b) {

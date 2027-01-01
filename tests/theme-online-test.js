@@ -77,6 +77,13 @@ click(d.getElementById('theme-toggle'));
 st = onlineState();
 check(st.shown && st.hasContent, 'online tab survives navigate-away, back, and toggle');
 
+click(d.querySelector('.nav-btn[data-nav="online"]'));
+check(onlineState().shown, 'online tab shows again before showScreen return');
+w.UI.showScreen('table');
+check(!onlineState().shown, 'showScreen(table) hides screen-online (back-to-game path)');
+check(visibleScreens().length === 1 && visibleScreens()[0] === 'screen-table',
+  'exactly screen-table visible after showScreen(table) from online');
+
 function bootWithTheme(osLight, saved) {
   var dom2 = new JSDOM(html, { url: 'http://localhost/', pretendToBeVisual: true, runScripts: 'dangerously' });
   var w2 = dom2.window, d2 = w2.document;
