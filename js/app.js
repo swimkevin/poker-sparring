@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.451';
+  var APP_VERSION = '1.8.452';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -3295,13 +3295,13 @@
         var vulnWhy = '';
         if ((hc === 'trips' || hc === 'twopair') && vuln.paired) {
           vulnFloor = true;
-          vulnWhy = ' — paired board: a full house beats you, so get value now while worse hands still call';
+          vulnWhy = ' — paired board: a full house beats it, so get value now while worse hands still call';
         } else if ((hc === 'overpair' || hc === 'toppair') && vuln.flush) {
           vulnFloor = true;
-          vulnWhy = ' — three cards to a flush out there: charge the draws';
+          vulnWhy = ' — three cards to a flush out there: a flush beats you, so charge the draws';
         } else if ((hc === 'overpair' || hc === 'toppair') && vuln.straight) {
           vulnFloor = true;
-          vulnWhy = ' — four cards to a straight out there: charge the draws';
+          vulnWhy = ' — four cards to a straight out there: a straight beats you, so charge the draws';
         }
         if (vulnFloor && frac < 0.67) frac = 0.67;
         var riverFloor = false;
@@ -3338,7 +3338,8 @@
           : (frac === 0.75 ? ' — they never fold, so size up for value'
           : ' — dry board, few draws: bet small to keep worse hands calling'));
         var vulnNote = '';
-        if ((hc === 'trips' || hc === 'twopair') && vuln.paired)
+        if (whyBet === vulnWhy && vulnWhy) vulnNote = '. If raised big, slow down';
+        else if ((hc === 'trips' || hc === 'twopair') && vuln.paired)
           vulnNote = ' — a full house beats it. If raised big, slow down — that usually means the full house';
         else if ((hc === 'overpair' || hc === 'toppair') && vuln.flush)
           vulnNote = ' — a flush beats you. If raised big, slow down — that usually means the flush';

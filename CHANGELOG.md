@@ -2,6 +2,10 @@
 
 Poker Sparring is a Texas Hold'em trainer with a solver-informed coach, 14 AI opponents modeled on real player types, and private online tables. The recent arc, in brief: the coach's advice is checked in a solver lab (616 pinned solver-lab spots; exact-EV river spots, seeded gross-EV checks elsewhere, 0 failures; see docs/EVAL.md); the leak tracker mirrors every coach rule, so the post-hand review can never disagree with the advice; the mobile table was re-spaced and re-polished from Kevin's iPhone checks; an emergency rollback (v1.8.214) taught the release flow its cache discipline — a phone running stale assets looks exactly like a broken build; and the copy was scrubbed of invented river cards, hardcoded ranks, and results-oriented recap praise. Full history below, newest first.
 
+## [1.8.452] — Coach value-bet message stops repeating itself
+
+The final coach-eval pass flagged one tone issue: a river value bet with trips on a paired board repeated the full-house warning twice (once as the sizing reason, once as the vulnerability note) and ran 528 characters, over the 500-character budget. The note now only appears when the sizing reason did not already say it. Lab: 616 spots.
+
 ## [1.8.451] — The online table looks like the normal game and fits the page
 
 Kevin's multiplayer smoke test showed a giant felt with seat boxes clipped by the edges, the hero duplicated at the top and in the bottom strip, and action buttons below the fold. The online table now reuses the single-player 8-seat ring: players are rotated so the hero is always bottom-center, opponents spread over the same fixed ring slots for 2–8 players, seat boxes are compact with no empty card/action rows, and the hero's cards live only in the bottom strip. In the table view the intro header is hidden, the felt is viewport-sized with feed and chat in a side column on desktop, and the mobile flex chain lets the felt shrink so Fold/Call/Raise stay on the page at phone widths. Desktop/jsdom-verified; Kevin's iPhone is still the final visual gate for the online table. Lab: 616 spots.

@@ -647,6 +647,9 @@ console.log('\n' + pass + ' passed, ' + fail + ' failed (component)');
   ok(/\[data-theme="dark"\] \.bet-panel \.ctl\.ghost\s*\{[^}]*color:\s*#fff/.test(css),
     'bet panel Cancel is white on dark in the dark theme (v1.8.450)');
   var uiSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'ui.js'), 'utf8');
+  var appSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  ok(appSrc.indexOf('whyBet === vulnWhy') !== -1,
+    'value-bet message does not repeat the vulnerability warning twice (v1.8.452)');
   ok(uiSrc.indexOf("body.querySelector('.coach-head')") !== -1,
     'mobile coach sheet strips the duplicate Coach heading from the copied tip (v1.8.450)');
 })();
