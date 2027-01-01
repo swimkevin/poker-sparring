@@ -27,15 +27,15 @@ The deeper reason I built it this way: this project is an autonomous agent with 
 This repo is built by autonomous AI agents working inside guardrails I set — the agents write the code, the gates decide whether it ships.
 
 - **Autonomy with bounds.** A daily loop picks the next improvement, implements it, and ships it as a versioned release — up to 5 versions a day (450+ releases so far). Anything needing my account, money, or a product decision waits for me.
-- **Evaluation before shipping.** Every release re-runs the full suite (44 suites, 6,000+ assertions — a deliberately conservative floor, since one seeded evaluator differential sweep alone is 12,021) plus the solver lab (606+ pinned spots, 0 failures) and a 10-hand live eval. The evaluation methodology, tolerances, and honest limits are in [`docs/EVAL.md`](docs/EVAL.md). Every bug gets a regression test verified to fail without its fix.
+- **Evaluation before shipping.** Every release re-runs the full suite (44 suites, 6,000+ assertions — a deliberately conservative floor, since one seeded evaluator differential sweep alone is 12,021) plus the solver lab (609+ pinned spots, 0 failures) and a 10-hand live eval. The evaluation methodology, tolerances, and honest limits are in [`docs/EVAL.md`](docs/EVAL.md). Every bug gets a regression test verified to fail without its fix.
 - **Cost and time.** A release costs one full suite run (~20 minutes) plus the lab and live eval — no human review in the loop for routine fixes, but the gates above are the review.
 - **Honest failure log.** What breaks is written down: 4 production incidents in `docs/INCIDENTS.md`, each with a regression test or a release-flow guard, and the lessons in `docs/AI-WORKFLOW.md` — including the emergency rollback (v1.8.214) that taught the release flow its cache discipline.
 
 ## By the numbers
 
-- **Daily tested releases** (v1.8.446) — iterative, tested releases, not one big bang
+- **Daily tested releases** (v1.8.447) — iterative, tested releases, not one big bang
 - **6,000+ test assertions** across 44 suites: unit, component, smoke, netplay, worker, service worker, and live coach audits — including a 12,021-assertion seeded differential sweep that checks the fast evaluator bit-for-bit against the reference evaluator
-- **Solver lab** — 606+ pinned spots where the coach's advice is checked against exact expected value on river made-hand spots and seeded gross-EV checks elsewhere, 0 failures, 0 exact EV loss (see [`docs/EVAL.md`](docs/EVAL.md) and `tests/solver-lab.js`)
+- **Solver lab** — 609+ pinned spots where the coach's advice is checked against exact expected value on river made-hand spots and seeded gross-EV checks elsewhere, 0 failures, 0 exact EV loss (see [`docs/EVAL.md`](docs/EVAL.md) and `tests/solver-lab.js`)
 - **14 AI opponent archetypes** (10 seated in cash games, 10 in tournaments), each with distinct, exploitable tendencies
 - **0 runtime dependencies** — vanilla HTML/CSS/JS, no framework, no bundler, no build step
 - **4 architecture decision records** (`docs/adr/`) explaining every major tradeoff
@@ -98,7 +98,7 @@ action with. Typical post-fix agreement is ~0–2 equity points on probed
 cells; the measurements are tabled in `docs/EVAL.md`.
 
 **3. Pin every failure.** The solver lab (`npm run solver-lab`, also a CI
-job) replays 606+ diagnostic spots through the real coach and fails on wrong
+job) replays 609+ diagnostic spots through the real coach and fails on wrong
 actions, guardrail breaches, quoted-vs-advice contradictions, gross-EV
 disagreement beyond tolerance, and any exact EV loss on river made-hand
 spots. It is a regression/tuning set by construction and is reported as one

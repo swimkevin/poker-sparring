@@ -809,20 +809,23 @@ function priorLeadBetFactorCustom(holding, community, priorBets, villainId, aggr
   if (!priorBets || !priorBets.length) return 1;
   if (typeof aggression !== 'number' || typeof bluff !== 'number') return 1;
   var cacheKey = 'custom|' + villainId + '|' + community.map(_key).join(',') + '|' +
-    priorBets.join(',') + '|' + aggression + '|' + bluff + '|' + (nOpp || 1) + '|' +
+    priorBets.map(function (p) { return typeof p === 'number' ? 'bet:' + p : p.a + ':' + p.n; }).join(',') + '|' +
+    aggression + '|' + bluff + '|' + (nOpp || 1) + '|' +
     holding.map(_key).join(',');
   var cached = _priorFactorCache[cacheKey];
   if (typeof cached === 'number') return cached;
   var factor = 1;
   for (var pi = 0; pi < priorBets.length; pi++) {
-    var nCards = priorBets[pi];
+    var prior = priorBets[pi];
+    var nCards = typeof prior === 'number' ? prior : prior.n;
     if (!(nCards >= 3 && nCards < community.length)) continue;
     var boardPrior = community.slice(0, nCards);
     var msPrior = madeStrength(holding, boardPrior);
     var eqPrior = estimateEquity(holding, boardPrior, Math.min(3, nOpp || 1), 400,
       cardSeed(holding.concat(boardPrior), 441000 + nCards * 977 + Math.min(3, nOpp || 1)));
-    factor *= customBetProb(villainId, holding, msPrior, eqPrior, boardPrior,
+    var pBetPrior = customBetProb(villainId, holding, msPrior, eqPrior, boardPrior,
       aggression, bluff, false, (nOpp || 1) > 1);
+    factor *= typeof prior !== 'number' && prior.a === 'check' ? 1 - pBetPrior : pBetPrior;
     if (factor <= 0) break;
   }
   if (_priorFactorCacheSize > 40000) { _priorFactorCache = {}; _priorFactorCacheSize = 0; }
