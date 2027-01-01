@@ -103,6 +103,15 @@ window.Online = (function () {
   var pendingAway = false;
   var roomCode = '';
   var lastState = null, lastLobby = null;
+  function freshestChat() {
+    var a = (lastLobby && lastLobby.chat) || [];
+    var b = (lastState && lastState.chat) || [];
+    if (!a.length) return b;
+    if (!b.length) return a;
+    var aTs = a[a.length - 1].ts || 0, bTs = b[b.length - 1].ts || 0;
+    if (bTs !== aTs) return bTs > aTs ? b : a;
+    return b.length >= a.length ? b : a;
+  }
 
   function show() {
     if (!inited) { inited = true; buildSkeleton(); wireNavAway(); }
@@ -166,13 +175,20 @@ window.Online = (function () {
   function onServerMessage(m) {
     if (!m) return;
     if (m.t === 'lobby') {
+      var lobbyChat = freshestChat();
       lastLobby = m;
+      if (lobbyChat.length > ((m.chat || []).length)) lastLobby.chat = lobbyChat;
       if (typeof m.you === 'number') mySeat = m.you;
       isHost = !!m.isHost;
       if (view !== 'table' || m.state === 'lobby') view = 'lobby';
       render();
     } else if (m.t === 'state') {
       lastState = m;
+      if (lastLobby && m.chat) lastLobby.chat = m.chat;
+      if (m.state === 'lobby' && !lastLobby) {
+        lastLobby = { t: 'lobby', code: m.code, state: m.state, config: m.config,
+          champion: m.champion, players: m.players, chat: m.chat || [] };
+      }
       mySeat = m.mySeat;
       isHost = !!m.isHost;
       view = (m.state === 'lobby') ? 'lobby' : 'table';
@@ -224,7 +240,7 @@ window.Online = (function () {
       '<label>Your emoji <select id="on-host-emoji" class="emoji-pick"></select></label>' +
       '<label>Table name<input id="on-table-name" maxlength="30" value="Poker Night"></label>' +
       '<div class="online-row">' +
-      '<label>Players (2–8)<input id="on-max" type="number" min="2" max="8" value="6"></label>' +
+      '<label>Players (2–8)<input id="on-max" type="number" min="2" max="8" value="8"></label>' +
       '<label>Starting stack<input id="on-stack" type="number" min="200" step="100" value="1000"></label>' +
       '</div><div class="online-row">' +
       '<label>Small blind<input id="on-sb" type="number" min="1" value="5"></label>' +
@@ -273,7 +289,7 @@ window.Online = (function () {
   function readConfig() {
     return {
       tableName: fieldVal('on-table-name', 'Poker Night'),
-      maxPlayers: parseInt(fieldVal('on-max', '6'), 10),
+      maxPlayers: parseInt(fieldVal('on-max', '8'), 10),
       startingStack: parseInt(fieldVal('on-stack', '1000'), 10),
       sb: parseInt(fieldVal('on-sb', '5'), 10),
       bb: parseInt(fieldVal('on-bb', '10'), 10),
@@ -434,7 +450,7 @@ window.Online = (function () {
     };
     $('on-leave').onclick = leave;
     wireChat();
-    renderChat(lob);
+    renderChat({ chat: freshestChat() });
   }
 
   function seatPos(i, n) {
@@ -809,9 +825,20 @@ window.Online = (function () {
   }
 
   function render() {
+    var oldInput = $('on-chat-input');
+    var draft = oldInput ? oldInput.value : '';
+    var hadFocus = !!(oldInput && document.activeElement === oldInput);
+    var selStart = hadFocus ? oldInput.selectionStart : null;
+    var selEnd = hadFocus ? oldInput.selectionEnd : null;
     if (view === 'lobby') renderLobby();
     else if (view === 'table') renderTableView();
     else renderHome();
+    var newInput = $('on-chat-input');
+    if (newInput && draft) newInput.value = draft;
+    if (newInput && hadFocus) {
+      newInput.focus();
+      try { newInput.setSelectionRange(selStart, selEnd); } catch (e) { quiet(e); }
+    }
   }
 
   return { show: show };

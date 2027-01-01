@@ -27,7 +27,7 @@ class Room {
     var cfg = opts.config || {};
     this.config = {
       tableName: String(cfg.tableName || 'Poker Night').slice(0, 30) || 'Poker Night',
-      maxPlayers: clampInt(cfg.maxPlayers, 2, 8, 6),
+      maxPlayers: clampInt(cfg.maxPlayers, 2, 8, 8),
       startingStack: clampInt(cfg.startingStack, 50, 1000000, 1000),
       sb: clampInt(cfg.sb, 1, 100000, 5),
       bb: clampInt(cfg.bb, 2, 200000, 10),

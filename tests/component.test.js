@@ -640,6 +640,15 @@ console.log('\n' + pass + ' passed, ' + fail + ' failed (component)');
     'bet panel base uses the theme panel color');
   ok(/\[data-theme="light"\] \.bet-panel input\.bet-amount\s*\{[^}]*color:\s*var\(--gold\)/.test(css),
     'bet amount input uses the theme gold in the light theme');
+  ok(/\.bet-panel \.ctl\.primary\s*\{[^}]*color:\s*#1a1405/.test(css),
+    'bet panel Confirm keeps dark text on gold in both themes (v1.8.450)');
+  ok(/\.bet-panel \.ctl\.ghost\s*\{[^}]*background:\s*var\(--panel\)[^}]*color:\s*var\(--text\)/.test(css),
+    'bet panel Cancel uses theme panel/text colors, not hero-bar white (v1.8.450)');
+  ok(/\[data-theme="dark"\] \.bet-panel \.ctl\.ghost\s*\{[^}]*color:\s*#fff/.test(css),
+    'bet panel Cancel is white on dark in the dark theme (v1.8.450)');
+  var uiSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'ui.js'), 'utf8');
+  ok(uiSrc.indexOf("body.querySelector('.coach-head')") !== -1,
+    'mobile coach sheet strips the duplicate Coach heading from the copied tip (v1.8.450)');
 })();
 
 // ---------- coach gold dot is big enough to notice (v1.8.251) ----------

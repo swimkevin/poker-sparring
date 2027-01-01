@@ -988,6 +988,22 @@ label { font-weight: 600; }
   border: 1px solid rgba(255,255,255,0.12) !important;
 }
 [data-theme="light"] .bet-panel input.bet-amount { color: var(--gold); }
+.bet-panel .ctl.primary {
+  background: linear-gradient(180deg, #e7c65a, #c39a2b);
+  color: #1a1405;
+  border: 1px solid var(--gold-dim);
+}
+.bet-panel .ctl.ghost {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--gold-dim);
+}
+[data-theme="dark"] .bet-panel .ctl.ghost {
+  background: rgba(255,255,255,0.08);
+  color: #fff;
+  border-color: rgba(255,255,255,0.25);
+}
+.bet-panel .ctl:disabled { opacity: 0.65; }
 
 
 

@@ -42,15 +42,29 @@ function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function ok(c, m) { console.log((c ? 'ok' : 'FAIL') + ': ' + m); if (!c) fails++; }
   w.Online.show();
   await sleep(300);
+  ok($('on-max') && $('on-max').value === '8', 'host form defaults to 8 players, matching the up-to-8 copy (v1.8.450)');
   $('on-host-name').value = 'Tester';
   var wu = $('on-wsurl'); if (wu) wu.value = ''; // force local mock mode
   $('on-create').click();
   await sleep(300);
   ok(!!$('on-addbot'), 'mock lobby rendered with demo-bot button');
   ok(d.getElementById('online-root').textContent.indexOf('Waiting for at least 1 more player') !== -1, 'lobby with 1 player explains why Start is disabled (v1.8.233)');
+  ok(d.getElementById('online-root').textContent.indexOf('8 max') !== -1, 'lobby settings show 8 max by default (v1.8.450)');
+  $('on-chat-input').value = 'hi from host';
+  $('on-chat-send').click();
+  await sleep(300);
+  ok(($('on-chat-msgs') || { textContent: '' }).textContent.indexOf('hi from host') !== -1,
+    'lobby chat message renders immediately from the state broadcast, without sending again (v1.8.450)');
+  $('on-chat-input').value = 'draft in progress';
+  $('on-chat-input').focus();
   $('on-addbot').click();
   await sleep(300);
   ok(d.getElementById('online-root').textContent.indexOf('Waiting for at least 1 more player') === -1, 'hint clears once a second player joins (v1.8.233)');
+  ok(($('on-chat-msgs') || { textContent: '' }).textContent.indexOf('hi from host') !== -1,
+    'chat history survives the lobby re-render when a player joins (v1.8.450)');
+  ok($('on-chat-input') && $('on-chat-input').value === 'draft in progress',
+    'chat draft survives a lobby re-render (v1.8.450)');
+  if ($('on-chat-input')) $('on-chat-input').value = '';
   var lobbyCode = ($('on-code-big') || { textContent: '' }).textContent.trim();
   ok(/^[A-Z0-9]{6}$/.test(lobbyCode), 'lobby shows a 6-letter room code');
   $('on-start').click();

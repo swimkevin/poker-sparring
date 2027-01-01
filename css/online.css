@@ -82,6 +82,21 @@
 }
 .bet-inline input[type=range] { accent-color: var(--gold); width: 130px; }
 .online-status { color: var(--muted); font-style: italic; }
+.bet-inline .ctl.primary {
+  background: linear-gradient(180deg, #e7c65a, #c39a2b);
+  color: #1a1405;
+  border: 1px solid var(--gold-dim);
+}
+.bet-inline .ctl.ghost {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--gold-dim);
+}
+[data-theme="dark"] .bet-inline .ctl.ghost {
+  background: rgba(255,255,255,0.08);
+  color: #fff;
+  border-color: rgba(255,255,255,0.25);
+}
 
 .online-feed {
   margin-top: 1rem; background: var(--panel); border: 1px solid #232c3d; border-radius: 10px;

@@ -1455,6 +1455,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = UI;
     var src = document.getElementById('coach-tip');
     if (src && src.innerHTML.trim()) {
       body.innerHTML = src.innerHTML;
+      var dupHead = body.querySelector('.coach-head');
+      if (dupHead) dupHead.remove();
     } else {
       body.innerHTML = '<p class="fineprint">No tip right now — coach speaks up on your turn.</p>';
     }
