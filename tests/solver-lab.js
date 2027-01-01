@@ -175,6 +175,26 @@ function priorLeadBetsSpot(spot) {
   out = out.filter(function (n) { return n < (spot.board || []).length; });
   return out.length ? out : null;
 }
+function priorActionsSpot(spot) {
+  var vIdx = spot.villainSeat || 1, out = [];
+  ['flop', 'turn'].forEach(function (streetName) {
+    var nCards = streetName === 'flop' ? 3 : 4;
+    if (!(nCards < (spot.board || []).length)) return;
+    var seenAggro = false, candidate = null, spoiled = false;
+    (spot.timeline || []).forEach(function (t) {
+      if (t.t !== 'action' || t.street !== streetName) return;
+      if (t.player === vIdx) {
+        if (!candidate && !seenAggro && (t.action === 'bet' || t.action === 'check'))
+          candidate = { n: nCards, a: t.action };
+        else if (candidate && candidate.a === 'check' && t.action !== 'check')
+          spoiled = true;
+      }
+      if (t.action === 'bet' || t.action === 'raise') seenAggro = true;
+    });
+    if (candidate && !spoiled) out.push(candidate);
+  });
+  return out.length ? out : null;
+}
 function checkedFirstSpot(spot) {
   var vIdx = spot.villainSeat || 1, checkAt = -1, facedAt = -1;
   (spot.timeline || []).forEach(function (t, ti) {
@@ -379,10 +399,10 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
     var overEq = spot.board.length >= 5
       ? (['alice', 'amogh', 'donald', 'nathan'].indexOf(archO.id) !== -1
         ? EQ.estimateEquityVsBettingRangeCustomOver(spot.hero, spot.board, archO.id, aggrO, bluffO, friendlyO, priorLeadBetsSpot(spot))
-        : EQ.estimateEquityVsBettingRangeOver(spot.hero, spot.board, aggrO, bluffO, friendlyO, archO.neverRaise ? (archO.bluffThrough || 0) : undefined, priorLeadBetsSpot(spot)))
+        : EQ.estimateEquityVsBettingRangeOver(spot.hero, spot.board, aggrO, bluffO, friendlyO, archO.neverRaise ? (archO.bluffThrough || 0) : undefined, priorActionsSpot(spot)))
       : (['alice', 'amogh', 'donald', 'nathan'].indexOf(archO.id) !== -1
         ? EQ.estimateEquityVsBettingRangeCustomOverPostflop(spot.hero, spot.board, archO.id, aggrO, bluffO, friendlyO, priorLeadBetsSpot(spot))
-        : EQ.estimateEquityVsBettingRangeOverPostflop(spot.hero, spot.board, aggrO, bluffO, friendlyO, archO.neverRaise ? (archO.bluffThrough || 0) : undefined, priorLeadBetsSpot(spot)));
+        : EQ.estimateEquityVsBettingRangeOverPostflop(spot.hero, spot.board, aggrO, bluffO, friendlyO, archO.neverRaise ? (archO.bluffThrough || 0) : undefined, priorActionsSpot(spot)));
     if (overEq == null) return 'over-range model empty';
     overEq = Math.max(0, overEq - EQ.drawRealizationDiscount(w.__coachTestHooks.handClass(spot.hero, spot.board)));
     if (v.advice === 'call' && overEq < needF - 0.10)
@@ -406,8 +426,8 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
         ? EQ.estimateEquityVsBettingRangeCustomBigPostflop(spot.hero, spot.board, archB.id, aggrB, bluffB, friendlyB, priorLeadBetsSpot(spot))
         : EQ.estimateEquityVsBettingRangeCustomBig(spot.hero, spot.board, archB.id, aggrB, bluffB, friendlyB, priorLeadBetsSpot(spot)))
       : (spot.board.length < 5
-        ? EQ.estimateEquityVsBettingRangeBigPostflop(spot.hero, spot.board, aggrB, bluffB, friendlyB, gateB, priorLeadBetsSpot(spot))
-        : EQ.estimateEquityVsBettingRangeBig(spot.hero, spot.board, aggrB, bluffB, friendlyB, gateB, priorLeadBetsSpot(spot)));
+        ? EQ.estimateEquityVsBettingRangeBigPostflop(spot.hero, spot.board, aggrB, bluffB, friendlyB, gateB, priorActionsSpot(spot))
+        : EQ.estimateEquityVsBettingRangeBig(spot.hero, spot.board, aggrB, bluffB, friendlyB, gateB, priorActionsSpot(spot)));
     if (bigEq == null) return 'big-range model empty';
     bigEq = Math.max(0, bigEq - EQ.drawRealizationDiscount(w.__coachTestHooks.handClass(spot.hero, spot.board)));
     if (v.advice === 'call' && bigEq < needF - 0.10)
@@ -507,8 +527,8 @@ function grossCheckSpot(spot, msg, v, needF, problems) {
         ? EQ.estimateEquityVsBettingRangeCustomSmallPostflop(spot.hero, spot.board, archS.id, aggrS, bluffS, friendlyS, priorLeadBetsSpot(spot))
         : EQ.estimateEquityVsBettingRangeCustomSmall(spot.hero, spot.board, archS.id, aggrS, bluffS, friendlyS, priorLeadBetsSpot(spot)))
       : (spot.board.length < 5
-        ? EQ.estimateEquityVsBettingRangeSmallPostflop(spot.hero, spot.board, aggrS, bluffS, friendlyS, gateS, priorLeadBetsSpot(spot))
-        : EQ.estimateEquityVsBettingRangeSmall(spot.hero, spot.board, aggrS, bluffS, friendlyS, gateS, priorLeadBetsSpot(spot)));
+        ? EQ.estimateEquityVsBettingRangeSmallPostflop(spot.hero, spot.board, aggrS, bluffS, friendlyS, gateS, priorActionsSpot(spot))
+        : EQ.estimateEquityVsBettingRangeSmall(spot.hero, spot.board, aggrS, bluffS, friendlyS, gateS, priorActionsSpot(spot)));
     if (smallEq == null) return 'small-range model empty';
     smallEq = Math.max(0, smallEq - EQ.drawRealizationDiscount(w.__coachTestHooks.handClass(spot.hero, spot.board)));
     if (v.advice === 'call' && smallEq < needF - 0.10)
@@ -557,8 +577,8 @@ function bettingGrossEq(spot, msg) {
   }
   if (nLive === 2) {
     return spot.street === 'river'
-      ? EQ.estimateEquityVsBettingRange(spot.hero, spot.board, aggr, bluff, 1, gate, priorLeadBetsSpot(spot))
-      : EQ.estimateEquityVsBettingRangePostflop(spot.hero, spot.board, aggr, bluff, gate, priorLeadBetsSpot(spot));
+      ? EQ.estimateEquityVsBettingRange(spot.hero, spot.board, aggr, bluff, 1, gate, priorActionsSpot(spot))
+      : EQ.estimateEquityVsBettingRangePostflop(spot.hero, spot.board, aggr, bluff, gate, priorActionsSpot(spot));
   }
   var callersAhead = countCallersAheadSpot(spot);
   var extra = [];
@@ -4109,6 +4129,34 @@ var SPOTS = [
       { t: 'action', street: 'turn', player: 1, action: 'bet', bet: 150, pot: 370 },
       { t: 'action', street: 'turn', player: 0, action: 'call', bet: 150, pot: 520 },
       { t: 'action', street: 'river', player: 1, action: 'bet', bet: 500, pot: 900 }] },
+  { name: 'river-toppair-vs-shark-checkcheck-big-call', kind: 'facing', villain: 'shark',
+    hero: [C(14, 0), C(12, 1)], board: [C(12, 2), C(7, 3), C(2, 0), C(5, 1), C(9, 2)],
+    street: 'river', potBefore: 400, bet: 320, heroStack: 3000, nLive: 2, expect: 'call',
+    grossBig: true, expectWord: 'after checking the flop and turn',
+    timeline: [
+      { t: 'action', street: 'flop', player: 1, action: 'check', bet: 0, pot: 400 },
+      { t: 'action', street: 'flop', player: 0, action: 'check', bet: 0, pot: 400 },
+      { t: 'action', street: 'turn', player: 1, action: 'check', bet: 0, pot: 400 },
+      { t: 'action', street: 'turn', player: 0, action: 'check', bet: 0, pot: 400 },
+      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 320, pot: 720 }] },
+  { name: 'river-toppair-vs-maniac-checkcheck-big-call', kind: 'facing', villain: 'maniac',
+    hero: [C(14, 0), C(12, 1)], board: [C(12, 2), C(7, 3), C(2, 0), C(5, 1), C(9, 2)],
+    street: 'river', potBefore: 400, bet: 400, heroStack: 3000, nLive: 2, expect: 'call',
+    grossBig: true, expectWord: 'after checking the flop and turn',
+    timeline: [
+      { t: 'action', street: 'flop', player: 1, action: 'check', bet: 0, pot: 400 },
+      { t: 'action', street: 'flop', player: 0, action: 'check', bet: 0, pot: 400 },
+      { t: 'action', street: 'turn', player: 1, action: 'check', bet: 0, pot: 400 },
+      { t: 'action', street: 'turn', player: 0, action: 'check', bet: 0, pot: 400 },
+      { t: 'action', street: 'river', player: 1, action: 'bet', bet: 400, pot: 800 }] },
+  { name: 'turn-toppair-vs-shark-checkflop-big-call', kind: 'facing', villain: 'shark',
+    hero: [C(14, 0), C(12, 1)], board: [C(12, 2), C(7, 3), C(2, 0), C(5, 1)],
+    street: 'turn', potBefore: 400, bet: 320, heroStack: 3000, nLive: 2, expect: 'call',
+    grossBig: true, expectWord: 'after checking the flop',
+    timeline: [
+      { t: 'action', street: 'flop', player: 1, action: 'check', bet: 0, pot: 400 },
+      { t: 'action', street: 'flop', player: 0, action: 'check', bet: 0, pot: 400 },
+      { t: 'action', street: 'turn', player: 1, action: 'bet', bet: 320, pot: 720 }] },
   { name: 'jj-shark-squeeze-station-callcall-oop-call', kind: 'facing-preflop', villain: 'shark',
     hero: [C(11, 0), C(11, 1)], board: [], street: 'preflop',
     potBefore: 15, bet: 100, heroBet: 10, heroStack: 2000, villainStack: 3000, nLive: 3,

@@ -780,7 +780,8 @@ var _priorFactorCache = {};
 var _priorFactorCacheSize = 0;
 function priorLeadBetFactor(holding, community, priorBets, aggression, bluff, nOpp, bluffThrough) {
   if (!priorBets || !priorBets.length) return 1;
-  var cacheKey = community.map(_key).join(',') + '|' + priorBets.join(',') + '|' +
+  var cacheKey = community.map(_key).join(',') + '|' +
+    priorBets.map(function (p) { return typeof p === 'number' ? 'bet:' + p : p.a + ':' + p.n; }).join(',') + '|' +
     aggression + '|' + bluff + '|' + (nOpp || 1) + '|' +
     (typeof bluffThrough === 'number' ? bluffThrough : 'x') + '|' +
     holding.map(_key).join(',');
@@ -788,13 +789,15 @@ function priorLeadBetFactor(holding, community, priorBets, aggression, bluff, nO
   if (typeof cached === 'number') return cached;
   var factor = 1;
   for (var pi = 0; pi < priorBets.length; pi++) {
-    var nCards = priorBets[pi];
+    var prior = priorBets[pi];
+    var nCards = typeof prior === 'number' ? prior : prior.n;
     if (!(nCards >= 3 && nCards < community.length)) continue;
     var boardPrior = community.slice(0, nCards);
     var msPrior = madeStrength(holding, boardPrior);
     var eqPrior = estimateEquity(holding, boardPrior, Math.min(3, nOpp || 1), 400,
       cardSeed(holding.concat(boardPrior), 438000 + nCards * 977 + Math.min(3, nOpp || 1)));
-    factor *= leadBetProbGeneric(holding, msPrior, eqPrior, boardPrior, aggression, bluff, nOpp, bluffThrough);
+    var pBetPrior = leadBetProbGeneric(holding, msPrior, eqPrior, boardPrior, aggression, bluff, nOpp, bluffThrough);
+    factor *= typeof prior !== 'number' && prior.a === 'check' ? 1 - pBetPrior : pBetPrior;
     if (factor <= 0) break;
   }
   if (_priorFactorCacheSize > 40000) { _priorFactorCache = {}; _priorFactorCacheSize = 0; }

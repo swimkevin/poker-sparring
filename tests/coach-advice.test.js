@@ -393,38 +393,38 @@ setTimeout(function () {
       q725, 2000, 2000, turnLead, 2);
     ok(!lagWeakTurn.error, 'lag weak-pair turn call verdict has no error' + (lagWeakTurn.error ? ' (' + lagWeakTurn.error + ')' : ''));
     ok(lagWeakTurn.advice === 'call', 'weak pair vs the LAG\'s 1.0x turn bet calls on the big-slice price (got ' + lagWeakTurn.advice + ')');
-    ok(stripAdvice(lagWeakTurn.html).indexOf('You win about 42%') !== -1, 'lag weak-pair turn call quotes the 42% big-slice price (got: ' + stripAdvice(lagWeakTurn.html) + ')');
+    ok(stripAdvice(lagWeakTurn.html).indexOf('You win about 59%') !== -1, 'lag weak-pair turn call quotes the 59% check-conditioned big-slice price (v1.8.445; lone-turn was 42%) (got: ' + stripAdvice(lagWeakTurn.html) + ')');
     ok(stripAdvice(lagWeakTurn.html).indexOf('against the big bets V makes on the turn') !== -1, 'lag weak-pair turn call names the big-slice source on the turn (got: ' + stripAdvice(lagWeakTurn.html) + ')');
     var lagWeakWetTurn = postflopVerdict([{ r: 5, s: 1 }, { r: 14, s: 2 }], 'lag', 'turn', 400, 400,
       qj75, 2000, 2000, turnLead, 2);
     ok(lagWeakWetTurn.advice === 'call', 'weak pair vs the LAG\'s 1.0x wet turn bet calls (got ' + lagWeakWetTurn.advice + ')');
-    ok(stripAdvice(lagWeakWetTurn.html).indexOf('You win about 43%') !== -1, 'lag weak-pair wet turn call quotes the 43% big-slice price (got: ' + stripAdvice(lagWeakWetTurn.html) + ')');
+    ok(stripAdvice(lagWeakWetTurn.html).indexOf('You win about 63%') !== -1, 'lag weak-pair wet turn call quotes the 63% check-conditioned big-slice price (v1.8.445; lone-turn was 43%) (got: ' + stripAdvice(lagWeakWetTurn.html) + ')');
     var sharkWeakTurn = postflopVerdict([{ r: 2, s: 3 }, { r: 14, s: 3 }], 'shark', 'turn', 400, 400,
       q725, 2000, 2000, turnLead, 2);
     ok(sharkWeakTurn.advice === 'call', 'weak pair vs the Shark\'s 1.0x turn bet calls (got ' + sharkWeakTurn.advice + ')');
-    ok(stripAdvice(sharkWeakTurn.html).indexOf('You win about 43%') !== -1, 'shark weak-pair turn call quotes the 43% big-slice price (got: ' + stripAdvice(sharkWeakTurn.html) + ')');
+    ok(stripAdvice(sharkWeakTurn.html).indexOf('You win about 64%') !== -1, 'shark weak-pair turn call quotes the 64% check-conditioned big-slice price (v1.8.445; lone-turn was 43%) (got: ' + stripAdvice(sharkWeakTurn.html) + ')');
     var sharkWeakWetTurn = postflopVerdict([{ r: 5, s: 1 }, { r: 14, s: 2 }], 'shark', 'turn', 400, 400,
       qj75, 2000, 2000, turnLead, 2);
     ok(sharkWeakWetTurn.advice === 'call', 'weak pair vs the Shark\'s 1.0x wet turn bet calls (got ' + sharkWeakWetTurn.advice + ')');
-    ok(stripAdvice(sharkWeakWetTurn.html).indexOf('You win about 44%') !== -1, 'shark weak-pair wet turn call quotes the 44% big-slice price (got: ' + stripAdvice(sharkWeakWetTurn.html) + ')');
+    ok(stripAdvice(sharkWeakWetTurn.html).indexOf('You win about 68%') !== -1, 'shark weak-pair wet turn call quotes the 68% check-conditioned big-slice price (v1.8.445; lone-turn was 44%) (got: ' + stripAdvice(sharkWeakWetTurn.html) + ')');
     H.setGameMode('tourney');
     var proSecondTurn = postflopVerdict([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'pro', 'turn', 400, 400,
       q725, 2000, 2000, turnLead, 2);
     ok(proSecondTurn.advice === 'call', 'second pair vs the Pro\'s 1.0x turn bet calls (got ' + proSecondTurn.advice + ')');
-    ok(stripAdvice(proSecondTurn.html).indexOf('You win about 43%') !== -1, 'pro second-pair turn call quotes the 43% big-slice price (got: ' + stripAdvice(proSecondTurn.html) + ')');
+    ok(stripAdvice(proSecondTurn.html).indexOf('You win about 68%') !== -1, 'pro second-pair turn call quotes the 68% check-conditioned big-slice price (v1.8.445; lone-turn was 43%) (got: ' + stripAdvice(proSecondTurn.html) + ')');
     var proWeakWetTurn = postflopVerdict([{ r: 5, s: 1 }, { r: 14, s: 2 }], 'pro', 'turn', 400, 400,
       qj75, 2000, 2000, turnLead, 2);
     ok(proWeakWetTurn.advice === 'call', 'weak pair vs the Pro\'s 1.0x wet turn bet calls (got ' + proWeakWetTurn.advice + ')');
-    ok(stripAdvice(proWeakWetTurn.html).indexOf('You win about 39%') !== -1, 'pro weak-pair wet turn call quotes the 39% big-slice price (got: ' + stripAdvice(proWeakWetTurn.html) + ')');
+    ok(stripAdvice(proWeakWetTurn.html).indexOf('You win about 59%') !== -1, 'pro weak-pair wet turn call quotes the 59% check-conditioned big-slice price (v1.8.445; lone-turn was 39%) (got: ' + stripAdvice(proWeakWetTurn.html) + ')');
     H.setGameMode('cash');
     var maniacTopTurn = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 1 }], 'maniac', 'turn', 400, 400,
       q725, 2000, 2000, turnLead, 2);
     ok(maniacTopTurn.advice === 'call', 'top pair vs the Maniac\'s 1.0x turn bet still calls (got ' + maniacTopTurn.advice + ')');
-    ok(stripAdvice(maniacTopTurn.html).indexOf('You win about 56%') !== -1, 'maniac top-pair turn call quotes the 56% big-slice price, not the 74% all-bet price (got: ' + stripAdvice(maniacTopTurn.html) + ')');
+    ok(stripAdvice(maniacTopTurn.html).indexOf('You win about 83%') !== -1, 'maniac top-pair turn call quotes the 83% check-conditioned big-slice price (v1.8.445; lone-turn was 56%) (got: ' + stripAdvice(maniacTopTurn.html) + ')');
     var lagTopTurn = postflopVerdict([{ r: 12, s: 1 }, { r: 14, s: 1 }], 'lag', 'turn', 400, 400,
       q725, 2000, 2000, turnLead, 2);
     ok(lagTopTurn.advice === 'call', 'top pair vs the LAG\'s 1.0x turn bet still calls (got ' + lagTopTurn.advice + ')');
-    ok(stripAdvice(lagTopTurn.html).indexOf('You win about 67%') !== -1, 'lag top-pair turn call quotes the 67% big-slice price, not the 71% all-bet price (got: ' + stripAdvice(lagTopTurn.html) + ')');
+    ok(stripAdvice(lagTopTurn.html).indexOf('You win about 84%') !== -1, 'lag top-pair turn call quotes the 84% check-conditioned big-slice price (v1.8.445; lone-turn was 67%) (got: ' + stripAdvice(lagTopTurn.html) + ')');
     var flopLead = [{ t: 'action', street: 'flop', player: 1, action: 'bet', bet: 400, pot: 800 }];
     var q72 = [{ r: 12, s: 2 }, { r: 7, s: 1 }, { r: 2, s: 0 }];
     var qj7 = [{ r: 12, s: 1 }, { r: 11, s: 1 }, { r: 7, s: 0 }];
@@ -468,22 +468,22 @@ setTimeout(function () {
       q725, 2000, 2000, turnSmallLead, 2);
     ok(!lagWeakSmallTurn.error, 'lag weak-pair small turn fold verdict has no error' + (lagWeakSmallTurn.error ? ' (' + lagWeakSmallTurn.error + ')' : ''));
     ok(lagWeakSmallTurn.advice === 'fold', 'weak pair vs the LAG\'s 0.5x turn bet folds on the small-slice price (got ' + lagWeakSmallTurn.advice + ')');
-    ok(stripAdvice(lagWeakSmallTurn.html).indexOf('You win about 16%') !== -1, 'lag weak-pair small turn fold quotes the 16% small-slice price (got: ' + stripAdvice(lagWeakSmallTurn.html) + ')');
+    ok(stripAdvice(lagWeakSmallTurn.html).indexOf('You win about 23%') !== -1, 'lag weak-pair small turn fold quotes the 23% check-conditioned small-slice price (v1.8.445; lone-turn was 16%) (got: ' + stripAdvice(lagWeakSmallTurn.html) + ')');
     ok(stripAdvice(lagWeakSmallTurn.html).indexOf('against the small bets V makes on the turn') !== -1, 'lag weak-pair small turn fold names the small-slice source on the turn (got: ' + stripAdvice(lagWeakSmallTurn.html) + ')');
     H.setGameMode('tourney');
     var proWeakSmallTurn = postflopVerdict([{ r: 2, s: 3 }, { r: 14, s: 3 }], 'pro', 'turn', 200, 400,
       q725, 2000, 2000, turnSmallLead, 2);
     ok(proWeakSmallTurn.advice === 'fold', 'weak pair vs the Pro\'s 0.5x turn bet folds (got ' + proWeakSmallTurn.advice + ')');
-    ok(stripAdvice(proWeakSmallTurn.html).indexOf('You win about 15%') !== -1, 'pro weak-pair small turn fold quotes the 15% small-slice price (got: ' + stripAdvice(proWeakSmallTurn.html) + ')');
+    ok(stripAdvice(proWeakSmallTurn.html).indexOf('You win about 20%') !== -1, 'pro weak-pair small turn fold quotes the 20% check-conditioned small-slice price (v1.8.445; lone-turn was 15%) (got: ' + stripAdvice(proWeakSmallTurn.html) + ')');
     var proWeakWetSmallTurn = postflopVerdict([{ r: 5, s: 1 }, { r: 14, s: 2 }], 'pro', 'turn', 200, 400,
       qj75, 2000, 2000, turnSmallLead, 2);
     ok(proWeakWetSmallTurn.advice === 'fold', 'weak pair vs the Pro\'s 0.5x wet turn bet folds (got ' + proWeakWetSmallTurn.advice + ')');
-    ok(stripAdvice(proWeakWetSmallTurn.html).indexOf('You win about 16%') !== -1, 'pro weak-pair wet small turn fold quotes the 16% small-slice price (got: ' + stripAdvice(proWeakWetSmallTurn.html) + ')');
+    ok(stripAdvice(proWeakWetSmallTurn.html).indexOf('You win about 21%') !== -1, 'pro weak-pair wet small turn fold quotes the 21% check-conditioned small-slice price (v1.8.445; lone-turn was 16%) (got: ' + stripAdvice(proWeakWetSmallTurn.html) + ')');
     H.setGameMode('cash');
     var lagSecondSmallTurn = postflopVerdict([{ r: 7, s: 0 }, { r: 14, s: 0 }], 'lag', 'turn', 200, 400,
       q725, 2000, 2000, turnSmallLead, 2);
-    ok(lagSecondSmallTurn.advice === 'fold', 'second pair vs the LAG\'s 0.5x turn bet folds (got ' + lagSecondSmallTurn.advice + ')');
-    ok(stripAdvice(lagSecondSmallTurn.html).indexOf('You win about 25%') !== -1, 'lag second-pair small turn fold quotes the 25% small-slice price (got: ' + stripAdvice(lagSecondSmallTurn.html) + ')');
+    ok(lagSecondSmallTurn.advice === 'call', 'second pair vs the LAG\'s 0.5x turn bet calls after his flop check (v1.8.445; lone-turn price folded) (got ' + lagSecondSmallTurn.advice + ')');
+    ok(stripAdvice(lagSecondSmallTurn.html).indexOf('You win about 32%') !== -1, 'lag second-pair small turn call quotes the 32% check-conditioned small-slice price (v1.8.445; lone-turn was 25%) (got: ' + stripAdvice(lagSecondSmallTurn.html) + ')');
     var flopSmallLead = [{ t: 'action', street: 'flop', player: 1, action: 'bet', bet: 200, pot: 600 }];
     var lagWeakSmallFlop = postflopVerdict([{ r: 2, s: 3 }, { r: 14, s: 3 }], 'lag', 'flop', 200, 400,
       q72, 2000, 2000, flopSmallLead, 2);
@@ -504,7 +504,7 @@ setTimeout(function () {
     var sharkWeakSmallTurn = postflopVerdict([{ r: 2, s: 3 }, { r: 14, s: 3 }], 'shark', 'turn', 200, 400,
       q725, 2000, 2000, turnSmallLead, 2);
     ok(sharkWeakSmallTurn.advice === 'call', 'weak pair vs the Shark\'s 0.5x turn bet still calls — the estimator sits 0.3 points over the call bar (got ' + sharkWeakSmallTurn.advice + ')');
-    ok(stripAdvice(sharkWeakSmallTurn.html).indexOf('You win about 28%') !== -1, 'shark weak-pair small turn call quotes the 28% small-slice price (got: ' + stripAdvice(sharkWeakSmallTurn.html) + ')');
+    ok(stripAdvice(sharkWeakSmallTurn.html).indexOf('You win about 42%') !== -1, 'shark weak-pair small turn call quotes the 42% check-conditioned small-slice price (v1.8.445; lone-turn was 28%) (got: ' + stripAdvice(sharkWeakSmallTurn.html) + ')');
 
     // The neverRaise gate reaches the flop and turn too (v1.8.364): the
     // postflop estimators read Rohan 6-32 points low (weak pair turn
@@ -527,16 +527,16 @@ setTimeout(function () {
     ok(stripAdvice(rohanSecondSmallFlop.html).indexOf('You win about 80%') !== -1, 'Rohan second-pair dry flop call quotes the 80% gated small-slice price (got: ' + stripAdvice(rohanSecondSmallFlop.html) + ')');
     var rohanAirWetSmallTurn = postflopVerdict([{ r: 13, s: 3 }, { r: 3, s: 0 }], 'rohan', 'turn', 200, 400,
       qj75, 2000, 2000, turnSmallLead, 2);
-    ok(rohanAirWetSmallTurn.advice === 'call', 'ace-high calls Rohan\'s 0.5x wet turn bet — the gated small-slice estimator reads 36% (truth 36.9%): the ungated 19% folded a +EV bluff-catch (v1.8.364) (got ' + rohanAirWetSmallTurn.advice + ')');
-    ok(stripAdvice(rohanAirWetSmallTurn.html).indexOf('You win about 36%') !== -1, 'Rohan ace-high wet turn call quotes the 36% gated small-slice price (got: ' + stripAdvice(rohanAirWetSmallTurn.html) + ')');
+    ok(rohanAirWetSmallTurn.advice === 'call', 'ace-high calls Rohan\'s 0.5x wet turn bet — the gated small-slice estimator reads 38% after his flop check (v1.8.445; lone-turn truth 36.9%): the ungated 19% folded a +EV bluff-catch (v1.8.364) (got ' + rohanAirWetSmallTurn.advice + ')');
+    ok(stripAdvice(rohanAirWetSmallTurn.html).indexOf('You win about 38%') !== -1, 'Rohan ace-high wet turn call quotes the 38% check-conditioned gated small-slice price (v1.8.445; lone-turn was 36%) (got: ' + stripAdvice(rohanAirWetSmallTurn.html) + ')');
     var rohanWeakWetSmallTurn = postflopVerdict([{ r: 5, s: 1 }, { r: 14, s: 2 }], 'rohan', 'turn', 200, 400,
       qj75, 2000, 2000, turnSmallLead, 2);
-    ok(rohanWeakWetSmallTurn.advice === 'call', 'weak pair calls Rohan\'s 0.5x wet turn bet — the gated small-slice estimator reads 68% (truth 68.5%, ungated 37%) (v1.8.364) (got ' + rohanWeakWetSmallTurn.advice + ')');
-    ok(stripAdvice(rohanWeakWetSmallTurn.html).indexOf('You win about 68%') !== -1, 'Rohan weak-pair wet turn call quotes the 68% gated small-slice price (got: ' + stripAdvice(rohanWeakWetSmallTurn.html) + ')');
+    ok(rohanWeakWetSmallTurn.advice === 'call', 'weak pair calls Rohan\'s 0.5x wet turn bet — the gated small-slice estimator reads 72% after his flop check (v1.8.445; lone-turn truth 68.5%, ungated 37%) (v1.8.364) (got ' + rohanWeakWetSmallTurn.advice + ')');
+    ok(stripAdvice(rohanWeakWetSmallTurn.html).indexOf('You win about 72%') !== -1, 'Rohan weak-pair wet turn call quotes the 72% check-conditioned gated small-slice price (v1.8.445; lone-turn was 68%) (got: ' + stripAdvice(rohanWeakWetSmallTurn.html) + ')');
     var rohanAirDrySmallTurn = postflopVerdict([{ r: 9, s: 0 }, { r: 10, s: 0 }], 'rohan', 'turn', 200, 400,
       q725, 2000, 2000, turnSmallLead, 2);
-    ok(rohanAirDrySmallTurn.advice === 'fold', 'ace-high still folds Rohan\'s 0.5x dry turn bet — the gated small-slice estimator reads 27% against a 28% call bar (truth 27.2%): a real +EV call the coach folds by 0.8 on the margin, recorded as a knife-edge like the Shark cells (v1.8.364) (got ' + rohanAirDrySmallTurn.advice + ')');
-    ok(stripAdvice(rohanAirDrySmallTurn.html).indexOf('You win about 27%') !== -1, 'Rohan ace-high dry turn fold quotes the 27% gated small-slice price (got: ' + stripAdvice(rohanAirDrySmallTurn.html) + ')');
+    ok(rohanAirDrySmallTurn.advice === 'call', 'ace-high calls Rohan\'s 0.5x dry turn bet after his flop check — the check-conditioned gated small-slice estimator reads 28% against a 28% call bar (v1.8.445; the lone-turn 27% knife-edge fold is retired by the check) (got ' + rohanAirDrySmallTurn.advice + ')');
+    ok(stripAdvice(rohanAirDrySmallTurn.html).indexOf('You win about 28%') !== -1, 'Rohan ace-high dry turn call quotes the 28% check-conditioned gated small-slice price (v1.8.445; lone-turn was 27%) (got: ' + stripAdvice(rohanAirDrySmallTurn.html) + ')');
 
     // Multiway Rohan bets are gated too (v1.8.366): the multiway
     // estimator had no bluffThrough, so the coach priced Rohan's
@@ -2897,6 +2897,28 @@ setTimeout(function () {
       var cmBigTriple = w.estimateEquityVsBettingRangeCustomBigMulti(cmHero, cmBoard, 'donald', 0.45, 0.5, true, [0], [3, 4]);
       ok(cmTriple > 0.16 && cmTriple < 0.28 && cmLone > 0.33 && cmBigTriple < 0.15,
         'a custom multiway triple-barrel is priced by every street: top pair three-way vs Donald is ~22% after flop+turn bets, not ~39% lone-river, and his big triple-barrel multiway is ~9% (v1.8.442)');
+    })();
+
+    (function () {
+      var checkHero = [{ r: 14, s: 0 }, { r: 12, s: 1 }];
+      var checkBoard = [{ r: 12, s: 2 }, { r: 7, s: 3 }, { r: 2, s: 0 }, { r: 5, s: 1 }, { r: 9, s: 2 }];
+      var check34 = [{ n: 3, a: 'check' }, { n: 4, a: 'check' }];
+      var sharkCheck = w.estimateEquityVsBettingRange(checkHero, checkBoard, 0.7, 0.25, 1, undefined, check34);
+      var sharkCheckBig = w.estimateEquityVsBettingRangeBig(checkHero, checkBoard, 0.7, 0.25, false, undefined, check34);
+      var maniacCheckBig = w.estimateEquityVsBettingRangeBig(checkHero, checkBoard, 0.95, 0.55, false, undefined, check34);
+      var sharkTurnCheckBig = w.estimateEquityVsBettingRangeBigPostflop(checkHero, checkBoard.slice(0, 4), 0.7, 0.25, false, undefined, [{ n: 3, a: 'check' }]);
+      ok(sharkCheck > 0.58 && sharkCheck < 0.66 && sharkCheckBig > 0.41 && sharkCheckBig < 0.50 &&
+         maniacCheckBig > 0.53 && maniacCheckBig < 0.62 && sharkTurnCheckBig > 0.76 && sharkTurnCheckBig < 0.85,
+        'a generic heads-up bet after prior checks is priced by those checks: top pair vs Shark check-check river is ~62% all-bet and ~46% big (botDecide truth ~61%/~43%), not ~54%/~28% lone-river; Maniac big is ~58% (truth ~59%) and Shark turn big after a flop check is ~81% (truth ~82%) (v1.8.445)');
+      var checkTimeline = [
+        { t: 'action', street: 'flop', player: 1, action: 'check', bet: 0, pot: 400 },
+        { t: 'action', street: 'flop', player: 0, action: 'check', bet: 0, pot: 400 },
+        { t: 'action', street: 'turn', player: 1, action: 'check', bet: 0, pot: 400 },
+        { t: 'action', street: 'turn', player: 0, action: 'check', bet: 0, pot: 400 },
+        { t: 'action', street: 'river', player: 1, action: 'bet', bet: 320, pot: 720 }];
+      var cv = postflopVerdict(checkHero, 'shark', 'river', 320, 400, checkBoard, 3000, 3000, checkTimeline, 2);
+      ok(cv.advice === 'call' && stripAdvice(cv.msg).indexOf('after checking the flop and turn') !== -1,
+        'coach calls top pair to the Shark big river bet after he checked flop and turn, and names the checks (v1.8.445)');
     })();
 
     var jsErrs = errors.filter(function (m) { return m.indexOf('navigation') === -1; });
