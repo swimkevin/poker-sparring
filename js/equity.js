@@ -776,12 +776,43 @@ function leadBetProbGeneric(holding, ms, eq1, community, aggression, bluff, nOpp
   }
   return gated ? bluffP * bluffThrough : bluffP;
 }
+function leadBetSizeProbGeneric(holding, ms, eq1, community, aggression, bluff, nOpp, bluffThrough, friendly, size) {
+  function sliceProb(frac) {
+    var f = friendly ? Math.min(1.2, frac * 1.25) : frac;
+    var pSmall = Math.max(0, Math.min(1, (0.7 / f - 0.85) / 0.3));
+    var pNotOver = Math.max(0, Math.min(1, (1.0 / f - 0.85) / 0.3));
+    if (size === 'small') return pSmall;
+    if (size === 'big') return Math.max(0, pNotOver - pSmall);
+    return 1 - pNotOver;
+  }
+  function rangeProb(lo, hi) {
+    var steps = 100, tot = 0;
+    for (var q = 0; q < steps; q++) tot += sliceProb(lo + (hi - lo) * (q + 0.5) / steps);
+    return tot / steps;
+  }
+  if (ms > 0.74) return sliceProb(0.65 + aggression * 0.25);
+  if (ms >= 0.55) return sliceProb(0.5 + aggression * 0.25);
+  var d = detectDraws(holding, community);
+  if (d.flushDraw || d.oesd || d.gutshot) return rangeProb(0.55, 0.75);
+  if (ms >= 0.40) {
+    var river = community.length === 5;
+    var betLine = 0.62 - aggression * 0.22 + (river ? 0.04 : 0);
+    var bluffP = bluff * ((nOpp || 1) === 1 ? 0.22 + bluff * 0.25 : 0.10) * (river ? 1 : 0.55);
+    var ph = normCdf((eq1 - betLine) / 0.043);
+    var gated = typeof bluffThrough === 'number';
+    var pWeak = gated ? 0 : ph * (0.45 + aggression * 0.25);
+    var pBluff = (1 - ph) * bluffP * (gated ? bluffThrough : 1);
+    if (!(pWeak + pBluff > 0)) return 0;
+    return (pWeak * rangeProb(0.4, 0.6) + pBluff * sliceProb(0.65)) / (pWeak + pBluff);
+  }
+  return sliceProb(0.65);
+}
 var _priorFactorCache = {};
 var _priorFactorCacheSize = 0;
 function priorLeadBetFactor(holding, community, priorBets, aggression, bluff, nOpp, bluffThrough) {
   if (!priorBets || !priorBets.length) return 1;
   var cacheKey = community.map(_key).join(',') + '|' +
-    priorBets.map(function (p) { return typeof p === 'number' ? 'bet:' + p : p.a + ':' + p.n; }).join(',') + '|' +
+    priorBets.map(function (p) { return typeof p === 'number' ? 'bet:' + p : p.a + ':' + p.n + ':' + (p.size || '') + ':' + (p.friendly ? 'f' : ''); }).join(',') + '|' +
     aggression + '|' + bluff + '|' + (nOpp || 1) + '|' +
     (typeof bluffThrough === 'number' ? bluffThrough : 'x') + '|' +
     holding.map(_key).join(',');
@@ -797,7 +828,11 @@ function priorLeadBetFactor(holding, community, priorBets, aggression, bluff, nO
     var eqPrior = estimateEquity(holding, boardPrior, Math.min(3, nOpp || 1), 400,
       cardSeed(holding.concat(boardPrior), 438000 + nCards * 977 + Math.min(3, nOpp || 1)));
     var pBetPrior = leadBetProbGeneric(holding, msPrior, eqPrior, boardPrior, aggression, bluff, nOpp, bluffThrough);
-    factor *= typeof prior !== 'number' && prior.a === 'check' ? 1 - pBetPrior : pBetPrior;
+    if (typeof prior !== 'number' && prior.a === 'check') factor *= 1 - pBetPrior;
+    else if (typeof prior !== 'number' && prior.size)
+      factor *= pBetPrior * leadBetSizeProbGeneric(holding, msPrior, eqPrior, boardPrior,
+        aggression, bluff, nOpp, bluffThrough, !!prior.friendly, prior.size);
+    else factor *= pBetPrior;
     if (factor <= 0) break;
   }
   if (_priorFactorCacheSize > 40000) { _priorFactorCache = {}; _priorFactorCacheSize = 0; }

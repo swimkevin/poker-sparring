@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.448';
+  var APP_VERSION = '1.8.449';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -1777,8 +1777,15 @@
       handRec.timeline.forEach(function (t) {
         if (t.t !== 'action' || t.street !== streetName) return;
         if (t.player === idx) {
-          if (!candidate && !seenAggro && (t.action === 'bet' || t.action === 'check'))
+          if (!candidate && !seenAggro && (t.action === 'bet' || t.action === 'check')) {
             candidate = { n: nCards, a: t.action };
+            if (t.action === 'bet' && t.bet > 0 && t.pot > t.bet) {
+              var priorRatio = t.bet / (t.pot - t.bet);
+              candidate.size = priorRatio < 0.7 ? 'small' : priorRatio <= 1.0 ? 'big' : 'over';
+              var priorArch = table.players[idx] && table.players[idx].archetype;
+              candidate.friendly = !!(priorArch && priorArch.friendly);
+            }
+          }
           else if (candidate && candidate.a === 'check' && t.action !== 'check')
             spoiled = true;
         }
@@ -1794,10 +1801,15 @@
     var parts = actions.map(function (p) {
       var action = typeof p === 'number' ? 'bet' : p.a;
       var nCards = typeof p === 'number' ? p : p.n;
-      return { a: action, street: nCards === 3 ? 'flop' : 'turn' };
+      return { a: action, street: nCards === 3 ? 'flop' : 'turn',
+        size: typeof p === 'number' ? null : p.size };
     });
     var allBet = parts.every(function (p) { return p.a === 'bet'; });
     var allCheck = parts.every(function (p) { return p.a === 'check'; });
+    if (allBet && parts.some(function (p) { return p.size; }))
+      return ', after ' + parts.map(function (p) {
+        return 'betting ' + (p.size === 'over' ? 'more than the pot' : p.size) + ' on the ' + p.street;
+      }).join(' and ') + ' too — his earlier bet sizes narrow what he can have';
     if (allBet)
       return ', after betting the ' + parts.map(function (p) { return p.street; }).join(' and ') +
         ' too — his bluffs had to fire again every street';
@@ -1807,7 +1819,9 @@
           ? ' — that earlier pass still tells us something about his hand'
           : ' — his best hands would usually have bet earlier');
     return ', after ' + parts.map(function (p) {
-      return (p.a === 'bet' ? 'betting' : 'checking') + ' the ' + p.street;
+      return p.a === 'bet'
+        ? 'betting' + (p.size ? ' ' + (p.size === 'over' ? 'more than the pot' : p.size) : '') + ' on the ' + p.street
+        : 'checking the ' + p.street;
     }).join(' and ') + ' — each earlier choice narrows what he can have';
   }
 

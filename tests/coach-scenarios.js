@@ -1595,13 +1595,13 @@ console.log('\n124. v1.8.340: the LAG\'s big river bet does not override a stron
     'the LAG priced-call escape exists — river, riverBigValue, lag, priced, and the quote clears need by more than 0.10 (v1.8.340 — the 0.03 Alice margin is too thin for the LAG, whose size discount runs 6-18 points)');
   ok(src.indexOf('!pricedEscape && !alicePricedCall && !lagPricedCall') !== -1,
     'the river-big-value guard skips the LAG priced call alongside the Alice one (v1.8.340 — the old guard folded top pair quoting 59% against a 37% need)');
-  ok(labSrc.indexOf("name: 'toppair-river-bigbet-vs-lag-fold'") !== -1 &&
-     labSrc.indexOf("name: 'toppair-kicker-river-bigbet-vs-lag-fold'") !== -1 &&
-     labSrc.indexOf("name: 'toppair-jack-river-bigbet-vs-lag-fold'") !== -1 &&
-     labSrc.indexOf("name: 'toppair-river-bigbet-vs-lag-fold-wet'") !== -1 &&
-     labSrc.indexOf("name: 'toppair-kicker-river-bigbet-vs-lag-fold-wet'") !== -1 &&
+  ok(labSrc.indexOf("name: 'toppair-river-bigbet-vs-lag-call'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-kicker-river-bigbet-vs-lag-call'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-jack-river-bigbet-vs-lag-call'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-river-bigbet-vs-lag-call-wet'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-kicker-river-bigbet-vs-lag-call-wet'") !== -1 &&
      labSrc.indexOf("name: 'secondpair-river-bigbet-vs-lag-fold'") !== -1,
-    'the lab pins six LAG big-bet cells: top pair calls the 1.2x big bet quoting 50%/50%/48% on Q7259 and 40%/40% on the wet QJ759 board (the big-slice price — the 1.4x overbet spots were off-model, the LAG never bets that big, so v1.8.353 re-based them to his 1.2x max), and second pair still folds to the 1.2x bet quoting 35% vs a 35% need (v1.8.340); gross-check coverage goes to 162 of 255 spots');
+    'the lab pins six LAG big-bet cells: top pair calls the 1.2x big bet quoting 50%/50%/48% on Q7259 and 40%/40% on the wet QJ759 board (the big-slice price — the 1.4x overbet spots were off-model, the LAG never bets that big, so v1.8.353 re-based them to his 1.2x max), and second pair still folds to the 1.2x bet quoting 35% vs a 35% need (v1.8.340); v1.8.449 prior bet-size conditioning re-decides the five top-pair cells to calls — his flop bet was small, and a friendly LAG only bets small with weak pairs and draws (flop-small river-big truth ~53%), so the size-conditioned price clears the need; gross-check coverage goes to 162 of 255 spots');
 }
 
 console.log('\n125. v1.8.341: Amogh and Donald get priced-call escapes from the river-big-value guard');
@@ -1637,19 +1637,19 @@ console.log('\n126. v1.8.342: Bully and Gambler get priced-call escapes from the
     'the river-big-value guard skips the Bully and Gambler priced calls alongside the other four escapes (v1.8.342 — the old guard folded top pair vs the Bully quoting 57% and vs the Gambler quoting 63%, both against a 37% need)');
   ok(src.indexOf("V.archetype.id === 'pro' && riverBetPriced") === -1 && src.indexOf("V.archetype.id === 'nit' && riverBetPriced") === -1,
     'Pro and Nit get NO priced-call escape (v1.8.342 — verified correct folds: the Pro\'s big-bet equity runs 8-13 points BELOW need, so his big bets are his monsters; the Nit\'s madeStrength never exceeds 0.74 on Q7259, so his value bets top out below 0.66x pot and his big bucket is degenerate noise — a 1.4x overbet from him is out of distribution)');
-  ok(labSrc.indexOf("name: 'toppair-river-bigbet-vs-bully-fold'") !== -1 &&
-     labSrc.indexOf("name: 'toppair-kicker-river-bigbet-vs-bully-fold'") !== -1 &&
-     labSrc.indexOf("name: 'toppair-jack-river-bigbet-vs-bully-fold'") !== -1 &&
+  ok(labSrc.indexOf("name: 'toppair-river-bigbet-vs-bully-call'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-kicker-river-bigbet-vs-bully-call'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-jack-river-bigbet-vs-bully-call'") !== -1 &&
      labSrc.indexOf("name: 'toppair-river-bigbet-vs-bully-fold-wet'") !== -1 &&
      labSrc.indexOf("name: 'toppair-kicker-river-bigbet-vs-bully-fold-wet'") !== -1 &&
      labSrc.indexOf("name: 'secondpair-river-bigbet-vs-bully-fold'") !== -1 &&
-     labSrc.indexOf("name: 'toppair-river-bigbet-vs-gambler-fold'") !== -1 &&
-     labSrc.indexOf("name: 'toppair-kicker-river-bigbet-vs-gambler-fold'") !== -1 &&
-     labSrc.indexOf("name: 'toppair-jack-river-bigbet-vs-gambler-fold'") !== -1 &&
-     labSrc.indexOf("name: 'toppair-river-bigbet-vs-gambler-fold-wet'") !== -1 &&
-     labSrc.indexOf("name: 'toppair-kicker-river-bigbet-vs-gambler-fold-wet'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-river-bigbet-vs-gambler-call'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-kicker-river-bigbet-vs-gambler-call'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-jack-river-bigbet-vs-gambler-call'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-river-bigbet-vs-gambler-call-wet'") !== -1 &&
+     labSrc.indexOf("name: 'toppair-kicker-river-bigbet-vs-gambler-call-wet'") !== -1 &&
      labSrc.indexOf("name: 'thirdpair-river-bigbet-vs-gambler-fold'") !== -1,
-    'the lab pins twelve Bully/Gambler big-bet cells in tourney mode: Bully top pair calls the 1.2x bet quoting 46%/46%/44% on Q7259 (the big-slice price, v1.8.353) but folds it on the wet board quoting 37% vs a 35% need — the 3-point call margin bites because the Bully bet the flop too, so the lone-river discount does not apply (a 2-point edge the coach folds; seeded truth 37.2%); second pair still folds quoting 31% (the big-slice price, v1.8.347) vs a 29% need; Gambler top pair calls quoting 57%/57%/55% on Q7259 and 46%/47% on the wet board, third pair now calls quoting 46% (the big-slice price, v1.8.348) vs a 29% need — the v1.8.342 arc\'s deferred "a future size-aware price would call it", closed by the big-slice pricedEscape in v1.8.346 (size-adjusted truth 45.9%, big-slice price 46%); gross-check coverage goes to 186 of 279 spots');
+    'the lab pins twelve Bully/Gambler big-bet cells in tourney mode: Bully top pair calls the 1.2x bet quoting 46%/46%/44% on Q7259 (the big-slice price, v1.8.353) but folds it on the wet board quoting 37% vs a 35% need — the 3-point call margin bites because the Bully bet the flop too, so the lone-river discount does not apply (a 2-point edge the coach folds; seeded truth 37.2%); second pair still folds quoting 31% (the big-slice price, v1.8.347) vs a 29% need; Gambler top pair calls quoting 57%/57%/55% on Q7259 and 46%/47% on the wet board, third pair now calls quoting 46% (the big-slice price, v1.8.348) vs a 29% need — the v1.8.342 arc\'s deferred "a future size-aware price would call it", closed by the big-slice pricedEscape in v1.8.346 (size-adjusted truth 45.9%, big-slice price 46%); v1.8.449 prior bet-size conditioning re-decides the Bully dry-board and Gambler top-pair cells to calls — their flop bets were small, which for friendly sizers means weak pairs and draws (flop-small river-big truth ~52% Bully, ~55% Gambler); gross-check coverage goes to 186 of 279 spots');
 }
 
 console.log('\n127. v1.8.343: the last facing-preflop fold gets a gross check');
@@ -1868,8 +1868,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('612 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (612; was 609 at v1.8.447, moved by the custom multiway prior-check spots in v1.8.448 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('616 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (616; was 612 at v1.8.448, moved by the generic prior bet-size spots in v1.8.449 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2780,6 +2780,20 @@ console.log('\n211. v1.8.448: a custom multiway bet after checks is priced by th
      labSrc448.indexOf("name: 'river-toppair-vs-donald-checkcheck-multi-big-call'") !== -1 &&
      labSrc448.indexOf("name: 'river-toppair-vs-alice-checkcheck-multi-over-fold'") !== -1,
     'custom multiway lead bets multiply by one minus each bot own prior-street lead-bet probability for every clean check, at the multiway opponent count: top pair three-way vs Donald check-check river is ~50% all-bet and ~51% big (botDecide truth ~48%/~49%), against ~39%/~35% priced as a lone river bet; Alice over is ~21% (truth ~18%) and Amogh ~47% (truth ~49%); coach, leak tracker and lab gross checks pass the bet/check timeline on every custom multiway route, completing prior-check conditioning (v1.8.448)');
+}
+
+console.log('\n212. v1.8.449: a generic bet is priced by the size of his earlier bets');
+{
+  var eqSrc449 = fs.readFileSync(__dirname + '/../js/equity.js', 'utf8');
+  var appSrc449 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  var labSrc449 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(eqSrc449.indexOf('function leadBetSizeProbGeneric') !== -1 &&
+     eqSrc449.indexOf('pBetPrior * leadBetSizeProbGeneric') !== -1 &&
+     appSrc449.indexOf("candidate.size = priorRatio < 0.7 ? 'small' : priorRatio <= 1.0 ? 'big' : 'over'") !== -1 &&
+     labSrc449.indexOf("candidate.size = priorRatio < 0.7 ? 'small' : priorRatio <= 1.0 ? 'big' : 'over'") !== -1 &&
+     labSrc449.indexOf("name: 'river-toppair-vs-shark-smallsmall-small-raise'") !== -1 &&
+     labSrc449.indexOf("name: 'river-toppair-vs-lag-bigbig-big-fold'") !== -1,
+    'generic lead bets multiply by the probability of the observed prior bet size slice (small under 0.7 pot, big 0.7-1.0, over above pot) for every earlier street, mirroring each holding class sizing fraction and the friendly size-up: top pair vs Shark small-small river is ~54% (botDecide truth ~54%) but ~0% after big-big (truth ~0%), against ~38% when only that he bet was priced; LAG small-small is ~81% (truth ~81%); coach, leak tracker and lab gross checks pass the sized timeline and the quote names the sizes (v1.8.449)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
