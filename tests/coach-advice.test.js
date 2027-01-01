@@ -2921,6 +2921,19 @@ setTimeout(function () {
         'coach calls top pair to the Shark big river bet after he checked flop and turn, and names the checks (v1.8.445)');
     })();
 
+    (function () {
+      var multiCheckHero = [{ r: 14, s: 0 }, { r: 12, s: 1 }];
+      var multiCheckBoard = [{ r: 12, s: 2 }, { r: 7, s: 3 }, { r: 2, s: 0 }, { r: 5, s: 1 }, { r: 9, s: 2 }];
+      var check34 = [{ n: 3, a: 'check' }, { n: 4, a: 'check' }];
+      var maniacMultiCheck = w.estimateEquityVsBettingRangeMulti(multiCheckHero, multiCheckBoard, 0.95, 0.55, [0], undefined, check34);
+      var maniacMultiCheckSmall = w.estimateEquityVsBettingRangeSmallMulti(multiCheckHero, multiCheckBoard, 0.95, 0.55, false, [0], undefined, check34);
+      var sharkMultiCheckBig = w.estimateEquityVsBettingRangeBigMulti(multiCheckHero, multiCheckBoard, 0.7, 0.25, false, [0], undefined, check34);
+      var lagMultiCheckSmall = w.estimateEquityVsBettingRangeSmallMulti(multiCheckHero, multiCheckBoard, 0.8, 0.35, true, [0], undefined, check34);
+      ok(maniacMultiCheck > 0.48 && maniacMultiCheck < 0.56 && maniacMultiCheckSmall > 0.62 && maniacMultiCheckSmall < 0.70 &&
+         sharkMultiCheckBig > 0.17 && sharkMultiCheckBig < 0.25 && lagMultiCheckSmall > 0.67 && lagMultiCheckSmall < 0.75,
+        'a generic multiway bet after prior checks is priced by those checks at the multiway opponent count: top pair three-way vs Maniac check-check river is ~52% all-bet and ~66% small (botDecide truth ~53%/~68%), not ~45%/~60% lone-river; Shark big is ~21% (truth ~21%) and LAG small ~71% (truth ~71%) (v1.8.446)');
+    })();
+
     var jsErrs = errors.filter(function (m) { return m.indexOf('navigation') === -1; });
     ok(!jsErrs.length, 'no js errors (' + jsErrs.join('; ') + ')');
   } catch (e) {

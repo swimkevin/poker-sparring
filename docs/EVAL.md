@@ -48,7 +48,7 @@ exists.
   raise vs lead bet, size slice (small / big / over / lead-shove),
   check-raise censoring when villain checked first that street, barrel
   conditioning on prior-street lead bets and clean checks (generic
-  heads-up first), and multiway variants that price
+  heads-up and multiway), and multiway variants that price
   the other live players too. Adjustments (implied credit, reverse-implied
   penalty, draw-realization discount, blocker credit) apply on top, and the
   cruder range heuristics switch off when the price already comes from an
@@ -82,7 +82,7 @@ lead estimators.
 | Postflop lead bets | generic + custom × heads-up + multiway × river (exact) + flop/turn (seeded) × all-bet / small / big / over / lead-shove slices |
 | Raises | generic + custom × heads-up + multiway × deep + short-SPR shove, each with check-raise censoring when villain checked first |
 | Barrel conditioning | every lead-bet estimator multiplies by prior-street lead-bet probability per holding (generic + custom) |
-| Check conditioning | generic heads-up lead-bet estimators multiply by one minus that probability for each clean prior check |
+| Check conditioning | generic heads-up and multiway lead-bet estimators multiply by one minus that probability for each clean prior check |
 | Fallbacks | tier-range equity (exact on river), made-hand pools (exact), random-hand equity as last resort; an empty pool returns null and is never read as zero |
 
 ## Truth-probe calibration
@@ -110,6 +110,7 @@ Measured agreement after each fix (quote vs `botDecide` truth):
 | v1.8.440 | generic multiway barrel | ≤1 pt |
 | v1.8.441 | custom heads-up barrel | 0–2 pts (Donald ~33%/~16% vs ~32%/~15% truth) |
 | v1.8.445 | generic heads-up prior checks | ~0–2 pts (Shark check-check river ~62%/~46% vs ~61%/~43% truth; Maniac big ~58% vs ~59%) |
+| v1.8.446 | generic multiway prior checks | ~0–2 pts (Maniac three-way check-check ~52%/~66% vs ~53%/~68% truth; Shark big ~21% vs ~21%) |
 
 Earlier anchors: raise estimator worst gaps 5.2 / 3.0 / 2.7 pts on
 flop/turn/river across all 9 generic villains (thin-mass cells carry sampling
@@ -120,7 +121,7 @@ cells** — and the probed cells are the ones that motivated each fix.
 
 ## The solver lab: failure definitions and tolerances
 
-`tests/solver-lab.js` replays 603 pinned diagnostic spots through the real
+`tests/solver-lab.js` replays 606 pinned diagnostic spots through the real
 coach in jsdom. It runs in CI as its own job and in the daily loop before and
 after each version's edits. Reproduce with one command:
 
@@ -128,10 +129,10 @@ after each version's edits. Reproduce with one command:
 npm run solver-lab
 ```
 
-Coverage at 603 spots: facing a bet 425, facing preflop action 105, facing a
-raise 34, leading 33, exact-EV river 6; river 251 / turn 168 / preflop 107 /
-flop 77 by street; heads-up 435, 3-way 150, 4-way or more 18; expected
-advice call 269 / fold 242 / raise 59 / bet 27 / check 6. 506 of 603 spots
+Coverage at 606 spots: facing a bet 428, facing preflop action 105, facing a
+raise 34, leading 33, exact-EV river 6; river 254 / turn 168 / preflop 107 /
+flop 77 by street; heads-up 435, 3-way 153, 4-way or more 18; expected
+advice call 271 / fold 243 / raise 59 / bet 27 / check 6. 509 of 606 spots
 carry a gross-EV check flag; 58 are tournament-mode spots.
 
 A spot fails when any of these holds:
@@ -168,7 +169,7 @@ A spot fails when any of these holds:
   p10 +6, min +1; folds (220) median −11 pts, mean −13.0, p90 0, max +20
   (the positive tail is qualified overbet-caveat wording, exempted by
   design). The coach is not squeaking by its own prices on most spots.
-- **Pass rate:** 603/603. Read this as a regression-suite pass rate, not a
+- **Pass rate:** 606/606. Read this as a regression-suite pass rate, not a
   generalization accuracy — see the tuning disclosure below.
 
 ### Tuning vs held-out, stated plainly
@@ -210,14 +211,15 @@ modes, not an accuracy trend):
 | v1.8.340 | 255 | | v1.8.437 | 585 |
 | v1.8.369 | 354 | | v1.8.442 | 600 |
 | v1.8.445 | 603 |
+| v1.8.446 | 606 |
 
 Gross-check coverage grew with it: 280/369 at v1.8.371, 387/479 at v1.8.401,
-506/603 now.
+509/606 now.
 
 ## Known limitations
 
-1. **Prior-street check conditioning is generic heads-up only so far.**
-   Generic multiway and custom prior checks, prior-street raises and calls,
+1. **Prior-street check conditioning is generic only so far.**
+   Custom prior checks, prior-street raises and calls,
    and prior bet size are not conditioned yet. Same-street check-raises are
    censored; a prior check followed by a call or raise that street is not
    treated as a clean check.

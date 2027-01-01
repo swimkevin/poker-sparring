@@ -1255,7 +1255,7 @@ console.log('\n97. v1.8.302: the lab gross check prices the betting range, not t
 {
   ok(labSrc.indexOf('function bettingGrossEq(spot, msg)') !== -1 &&
      labSrc.indexOf("msg.indexOf('bets on the ' + spot.street) === -1") !== -1 &&
-     labSrc.indexOf('estimateEquityVsBettingRangeMulti(spot.hero, spot.board, aggr, bluff, extra, gate, priorLeadBetsSpot(spot))') !== -1,
+     labSrc.indexOf('estimateEquityVsBettingRangeMulti(spot.hero, spot.board, aggr, bluff, extra, gate, priorActionsSpot(spot))') !== -1,
     'the gross check recomputes equity with the betting-range model (heads-up postflop/river, multiway shared-runout) whenever the coach prices the spot that way, and falls back to the tier model otherwise (v1.8.302; v1.8.366: the multi call passes the neverRaise gate, like the coach)');
   ok(labSrc.indexOf('var grossTol = (raiseGross != null || betGross != null || madeGross != null) ? 0.10 : 0.20;') !== -1,
     'the gross tolerance is 10 points on a price model (betting-range, raise-range or made-range) and 20 on the tier model: the coach\'s own price tracks the betting-range gross figure within 5.4 points on every gross-checked spot, while the tier figure runs 10-20 points high on folds (v1.8.302; the raise-range model joins the 10-point line in v1.8.305, the made-range model in v1.8.308)');
@@ -1868,8 +1868,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('603 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (603; was 600 at v1.8.444, moved by the generic heads-up prior-check spots in v1.8.445 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('606 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (606; was 603 at v1.8.445, moved by the generic multiway prior-check spots in v1.8.446 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2742,6 +2742,18 @@ console.log('\n208. v1.8.445: a generic heads-up bet after checks is priced by t
      labSrc445.indexOf("name: 'river-toppair-vs-shark-checkcheck-big-call'") !== -1 &&
      labSrc445.indexOf("name: 'turn-toppair-vs-shark-checkflop-big-call'") !== -1,
     'generic heads-up lead bets multiply by one minus the prior-street lead-bet probability for every clean check (a check followed by a call or raise that street is not clean): top pair vs Shark check-check river is ~62% all-bet and ~46% big (botDecide truth ~61%/~43%), against ~54%/~28% priced as a lone river bet; coach, leak tracker and lab gross checks pass the bet/check timeline and the quote names the checks (v1.8.445)');
+}
+
+console.log('\n209. v1.8.446: a generic multiway bet after checks is priced by the checks');
+{
+  var appSrc446 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  var labSrc446 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(appSrc446.indexOf('estimateEquityVsBettingRangeMulti(hero.hole, table.community,\n          vAggrM, villainBluffy(V.archetype), tiers.slice(1), vGate,\n          villainPriorActions(vIdx))') !== -1 &&
+     appSrc446.indexOf('estimateEquityVsBettingRangeBigMulti(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiers.slice(1), vGate, villainPriorActions(vIdx))') !== -1 &&
+     labSrc446.indexOf('EQ.estimateEquityVsBettingRangeMulti(spot.hero, spot.board, aggr, bluff, extra, gate, priorActionsSpot(spot))') !== -1 &&
+     labSrc446.indexOf("name: 'river-toppair-vs-maniac-checkcheck-multi-small-call'") !== -1 &&
+     labSrc446.indexOf("name: 'river-toppair-vs-shark-checkcheck-multi-big-fold'") !== -1,
+    'generic multiway lead bets multiply by one minus the prior-street lead-bet probability for every clean check, at the multiway opponent count: top pair three-way vs Maniac check-check river is ~52% all-bet and ~66% small (botDecide truth ~53%/~68%), against ~45%/~60% priced as a lone river bet; coach, leak tracker and lab gross checks pass the bet/check timeline (v1.8.446)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");
