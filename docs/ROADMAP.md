@@ -11,7 +11,7 @@ Everything below is live at https://swimkevin.github.io/poker-sparring/:
 - Hand replayer, training stats, Learn tab; push/fold trainer is a flag-gated experiment
 - Real online multiplayer (Cloudflare Workers relay): room codes, chat, rebuys, host migration
 - Mobile-first layout, light/dark themes, PWA-installable
-- GitHub Actions CI runs the full suite on every push
+- GitHub Actions CI runs the full suite on every push, plus ESLint and the solver lab as a separate job
 
 ## Current direction: polish, not features
 
@@ -24,8 +24,8 @@ The app is feature-complete for its purpose (a personal poker trainer for Kevin 
 
 ## Architecture: the app.js question
 
-`js/app.js` is over 3,400 lines — the one structural concern a hiring manager will
-flag first. The plan, stated publicly so it isn't just loop lore: extract the
+`js/app.js` is over 4,500 lines (and `js/equity.js`, the estimator grid, is
+about the same size) — the structural concern a hiring manager will flag first. The plan, stated publicly so it isn't just loop lore: extract the
 coach into `js/coach.js`. Deferred deliberately, not forgotten — the coach
 shares closure state (table, hero, coach decisions, ~15 helpers) with game
 flow, so the refactor's regression risk outweighs its value on any given day.
@@ -44,13 +44,16 @@ app.js stays intact and the coach stays where the suite can see it.
 
 Drill packs (3-bet pots, blind defense), sound design, streaks/achievements, visual range charts. Any of these can become a release if there's a real user asking — none are being built speculatively.
 
-## Monetization (secondary — resume first)
+## Monetization
 
-A FANG/AI offer is worth orders of magnitude more than early app revenue; the public repo *is* the resume. If revenue ever makes sense: GitHub Sponsors tip jar (free), then Capacitor → App Store ($99/yr) once analytics show real usage. No real-money play anywhere. The repo stays public regardless — the moat is distribution and UX, not the source.
+Not a goal. This is a personal trainer for Kevin and friends, built in public
+because the engineering is the point. No real-money play anywhere, no
+accounts, no ads. If it ever grew beyond that, a tip jar would come before
+anything that changes what the app is — and the repo stays public regardless.
 
 ## History
 
-See [`CHANGELOG.md`](../CHANGELOG.md) for the full release history (300+ versions).
+See [`CHANGELOG.md`](../CHANGELOG.md) for the full release history (450+ versions).
 
 ## Playtest checklist (run before each release)
 
@@ -59,5 +62,5 @@ See [`CHANGELOG.md`](../CHANGELOG.md) for the full release history (300+ version
 3. Fresh browser: play 3+ hands in cash mode (hero fold / call / raise / all-in).
 4. Push/fold trainer (flag-gated: open with `?flags=pushFoldTrainer` first): answer 5 spots, check feedback sanity.
 5. Stats tab: verify bb/100, leak tracker, per-archetype records.
-6. Bots tab (flag-gated: open with `?flags=customBots` first): create a custom bot with `<b>` in the name — must render escaped.
+6. Bots tab: create a custom bot with `<b>` in the name — must render escaped.
 7. Bump version everywhere, push to `main`, verify the live site updated (~2 min).

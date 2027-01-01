@@ -8,7 +8,7 @@ Poker Sparring follows Flappy Bird simplicity: the default experience is **one t
 |------|---------|---------------|
 | `headsUpMode` | off | Heads-Up mode card |
 | `pushFoldTrainer` | off | Push/Fold trainer mode card |
-| `customBots` | off | Custom bot builder section |
+| `customBots` | on | Custom bot builder section (enabled for everyone in v1.8.432) |
 
 Tournament mode is a core game type and always visible (not flagged).
 

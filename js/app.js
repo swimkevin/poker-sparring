@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.442';
+  var APP_VERSION = '1.8.443';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -4222,8 +4222,11 @@
     }
     try {
       var savedTheme = localStorage.getItem(THEME_KEY);
+      var osLight = window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: light)').matches;
       document.documentElement.dataset.theme =
-        (savedTheme === 'light' || savedTheme === 'dark') ? savedTheme : 'dark';
+        (savedTheme === 'light' || savedTheme === 'dark') ? savedTheme
+          : (osLight ? 'light' : 'dark');
     } catch { document.documentElement.dataset.theme = 'dark'; }
     var themeBtn = $('theme-toggle');
     if (themeBtn) themeBtn.onclick = function () {

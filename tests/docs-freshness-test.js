@@ -231,5 +231,64 @@ Object.keys(linked).forEach(function (r) {
   ok(fs.existsSync(path.join(dir, r)), 'README-linked file exists: ' + r);
 });
 
+var evalDoc = fs.readFileSync(path.join(dir, 'docs', 'EVAL.md'), 'utf8');
+ok(readme.indexOf('docs/EVAL.md') !== -1, 'README links the eval card (docs/EVAL.md)');
+ok(evalDoc.indexOf('npm run solver-lab') !== -1,
+  'EVAL.md gives the one-command lab repro');
+ok(evalDoc.indexOf(labSpots + ' pinned') !== -1,
+  'EVAL.md lab spot count matches SPOTS.length (' + labSpots + ')');
+
+function exclusiveNumbers(text, re, expected, label) {
+  var m, bad = [];
+  re.lastIndex = 0;
+  while ((m = re.exec(text)) !== null) {
+    if (parseInt(m[1].replace(/,/g, ''), 10) !== expected) bad.push(m[0]);
+  }
+  ok(bad.length === 0, label + ' (stale: ' + (bad.join(', ') || 'none') + ')');
+}
+[['README', readme], ['ROADMAP', roadmap], ['ARCHITECTURE', arch],
+ ['TESTING', testing], ['EVAL', evalDoc]].forEach(function (pair) {
+  exclusiveNumbers(pair[1], /(\d+) (?:test )?suites/g, suites,
+    pair[0] + ' names no suite count other than ' + suites);
+  exclusiveNumbers(pair[1], /(\d+)\+? pinned spots/g, labSpots,
+    pair[0] + ' names no lab spot count other than ' + labSpots);
+});
+var releaseFloor = (readme.match(/(\d+)\+ releases/) || [])[1];
+ok(releaseFloor && changelogEntries - parseInt(releaseFloor, 10) >= 0 &&
+  changelogEntries - parseInt(releaseFloor, 10) <= 25,
+  'README releases floor (' + releaseFloor + '+) is within 25 of the CHANGELOG count (' + changelogEntries + ')');
+ok(roadmapFloor && changelogEntries - parseInt(roadmapFloor, 10) <= 25,
+  'ROADMAP versions floor (' + roadmapFloor + '+) is within 25 of the CHANGELOG count (' + changelogEntries + ')');
+
+var stalePhrases = ['310 releases', '42 test suites', '16,800', '6-letter',
+  'two emergency rollbacks', 'no lint gate in CI', 'handful of synchronous',
+  'over 3,400 lines', 'seconds, not minutes', 'checked against exact expected value, 0 failures'];
+[['README', readme], ['ROADMAP', roadmap], ['ARCHITECTURE', arch],
+ ['TESTING', testing], ['FEATURE_FLAGS', flagsDoc], ['EVAL', evalDoc]].forEach(function (pair) {
+  stalePhrases.forEach(function (p) {
+    ok(pair[1].indexOf(p) === -1, pair[0] + ' carries no stale claim: "' + p + '"');
+  });
+});
+
+var flagDefaults = {};
+(defaultsBlock.match(/^\s*([A-Za-z_][A-Za-z0-9_]*):\s*(true|false)/gm) || []).forEach(function (m) {
+  var parts = m.split(':');
+  flagDefaults[parts[0].trim()] = parts[1].trim() === 'true' ? 'on' : 'off';
+});
+Object.keys(flagDefaults).forEach(function (f) {
+  var row = new RegExp('\\| `' + f + '` \\| ' + flagDefaults[f] + ' \\|');
+  ok(row.test(flagsDoc),
+    'FEATURE_FLAGS default for ' + f + ' matches app.js (' + flagDefaults[f] + ')');
+});
+
+var licenseText = fs.readFileSync(path.join(dir, 'LICENSE'), 'utf8');
+ok(pkg.license === 'MIT' && licenseText.indexOf('MIT License') !== -1,
+  'LICENSE file exists and matches package.json license (MIT)');
+var gitignore = fs.readFileSync(path.join(dir, '.gitignore'), 'utf8');
+ok(gitignore.indexOf('hidden_files/') !== -1, '.gitignore covers hidden_files/');
+var workflow = fs.readFileSync(path.join(dir, '.github', 'workflows', 'test.yml'), 'utf8');
+ok(workflow.indexOf('npm run solver-lab') !== -1 && workflow.indexOf('eslint') !== -1,
+  'CI workflow runs ESLint and the solver lab');
+
 console.log(fails === 0 ? 'DOCS FRESHNESS TEST PASSED' : 'DOCS FRESHNESS TEST FAILED (' + fails + ')');
 process.exit(fails ? 1 : 0);

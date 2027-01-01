@@ -77,6 +77,37 @@ click(d.getElementById('theme-toggle'));
 st = onlineState();
 check(st.shown && st.hasContent, 'online tab survives navigate-away, back, and toggle');
 
+function bootWithTheme(osLight, saved) {
+  var dom2 = new JSDOM(html, { url: 'http://localhost/', pretendToBeVisual: true, runScripts: 'dangerously' });
+  var w2 = dom2.window, d2 = w2.document;
+  w2.scrollTo = function () {};
+  w2.confirm = function () { return true; };
+  w2.HTMLCanvasElement.prototype.getContext = function () {
+    return new Proxy({}, { get: function () { return function () {}; }, set: function () { return true; } });
+  };
+  w2.matchMedia = function (q) {
+    return { matches: q.indexOf('prefers-color-scheme: light') !== -1 ? osLight : false,
+      addEventListener: function () {}, removeEventListener: function () {} };
+  };
+  if (saved) { try { w2.localStorage.setItem('ps_theme', saved); } catch {} }
+  ['cards', 'evaluator', 'equity', 'engine', 'bots', 'names', 'pushfold', 'stats',
+   'replay', 'room-server', 'netplay', 'ui', 'online', 'app'].forEach(function (f) {
+    var s2 = d2.createElement('script');
+    s2.textContent = fs.readFileSync(path.join(dir, 'js', f + '.js'), 'utf8');
+    d2.head.appendChild(s2);
+  });
+  d2.dispatchEvent(new w2.Event('DOMContentLoaded', { bubbles: true }));
+  return d2.documentElement.dataset.theme;
+}
+check(bootWithTheme(true, null) === 'light',
+  'first run follows prefers-color-scheme: light');
+check(bootWithTheme(false, null) === 'dark',
+  'first run follows prefers-color-scheme: dark');
+check(bootWithTheme(true, 'dark') === 'dark',
+  'saved theme beats the OS preference');
+check(bootWithTheme(false, 'light') === 'light',
+  'saved light theme beats a dark OS preference');
+
 check(errors.length === 0, 'zero JS errors (' + errors.length + ' seen)');
 
 if (failures) { console.log(failures + ' FAILURES (theme-online)'); }

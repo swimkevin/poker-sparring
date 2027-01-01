@@ -99,28 +99,33 @@ Run it with:
 npm run solver-lab
 ```
 
-Expected runtime is seconds, not minutes: one page load plus a
-handful of synchronous verdicts and equity evaluations. That is
-deliberate — the lab is designed to run inside the daily
-improvement loop on every run, which the full coach-eval
-simulation is too slow for.
+Expected runtime is minutes, not seconds: 600+ spots through the
+real coach in jsdom measured ~3–4 minutes locally at v1.8.442. It
+runs in CI as its own job and inside the daily improvement loop
+before and after each version's edits.
 
 What counts as failure (exit code 1):
 
 - Any diagnostic spot where the coach's action differs from the
   known-correct action — a clearly losing recommendation.
-- Any leading bet above 1.5x pot outside short stack-to-pot,
-  river-nut, and short-stack spots — the guardrail from the
-  audit release.
+- Any leading bet above 1.5x pot outside short stack-to-pot and
+  short-stack spots — the guardrail from the audit release.
+- Any quoted equity that contradicts the advice (below the price
+  on a call, above price + 3 points on a fold).
+- Any gross-checked facing spot where a seeded shared-runout
+  simulation disagrees with the advice beyond its price model's
+  tolerance (10 points action-range, 20 points tier-range).
 - Any river spot where exact enumeration says calling loses
   money and the coach calls anyway — reported with the EV loss.
+  Full definitions and tolerances: `docs/EVAL.md`.
 
 Honesty note: the full statement lives in the lab's own header
 (`tests/solver-lab.js`) and is not repeated here — one canonical
 copy, so the two can never drift apart again.
 
-The lab is intentionally not part of the `npm test` chain and
-does not gate releases in CI. It gates the daily loop instead:
+The lab is intentionally not part of the `npm test` chain; CI
+runs it as a separate job alongside ESLint. It also gates the
+daily loop:
 a loop run that ends with a failing lab report must treat the
 coach as leaking and fix the top leak before shipping anything
 else. To add a diagnostic spot, append one entry to the spot

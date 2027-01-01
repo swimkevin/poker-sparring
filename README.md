@@ -10,6 +10,8 @@
 
 ![Desktop — mid-hand with coach tip](docs/screenshots/desktop.png)
 
+*Desktop capture from 2026-10-14; the table and coach have improved since — a fresh capture is pending (see `docs/screenshots/README.md`).*
+
 ## Why I built this
 
 I play low-stakes poker with my friends — Rohan, Amogh, and Nathan. The bots at this table are named after them, and they play like them: Rohan calls everything and never 3-bets, Amogh bombs the pot the second he likes his hand, Nathan traps you and then leaves right after winning a few big ones. I was advised to give them "professional" archetype names; I declined. This is a personal project first, and the table feeling like our actual game is the whole point.
@@ -18,30 +20,30 @@ I built it because I wanted realistic practice. Textbook poker AI plays like a t
 
 It's also my first serious software project, and I hold it to that standard: daily tested releases, every bug gets a regression test that fails without its fix, and the whole thing is vanilla JS with zero dependencies — because a poker trainer should work on a plane, and because the engineering should be readable enough to learn from.
 
-The deeper reason I built it this way: this project is an autonomous agent with guardrails. It improves its own codebase daily, verifies every change against 42 test suites, and learns from its mistakes — the loop's instructions grow smarter with each run. That's the AI engineering I want to do professionally: not just writing code, but building systems that write better code over time, within constraints you can verify.
+The deeper reason I built it this way: this project is an autonomous agent with guardrails. It improves its own codebase daily, verifies every change against 44 test suites, and learns from its mistakes — the loop's instructions grow smarter with each run. That's the AI engineering I want to do professionally: not just writing code, but building systems that write better code over time, within constraints you can verify.
 
 ## How this repo is built with AI agents
 
 This repo is built by autonomous AI agents working inside guardrails I set — the agents write the code, the gates decide whether it ships.
 
-- **Autonomy with bounds.** A daily loop picks the next improvement, implements it, and ships it as a versioned release — up to 5 versions a day (310 releases so far). Agents never book, pay, or submit anything, and never attempt sign-ins; anything needing my account or money waits for me.
-- **Evaluation before shipping.** Every release re-runs the full suite (44 suites, ~16,800 assertions measured) plus the solver lab (600 pinned spots, 0 failures) and a 10-hand live eval. Every bug gets a regression test verified to fail without its fix.
+- **Autonomy with bounds.** A daily loop picks the next improvement, implements it, and ships it as a versioned release — up to 5 versions a day (450+ releases so far). Agents never book, pay, or submit anything, and never attempt sign-ins; anything needing my account or money waits for me.
+- **Evaluation before shipping.** Every release re-runs the full suite (44 suites, 6,000+ assertions — a deliberately conservative floor, since one seeded evaluator differential sweep alone is 12,021) plus the solver lab (600+ pinned spots, 0 failures) and a 10-hand live eval. The evaluation methodology, tolerances, and honest limits are in [`docs/EVAL.md`](docs/EVAL.md). Every bug gets a regression test verified to fail without its fix.
 - **Cost and time.** A release costs one full suite run (~20 minutes) plus the lab and live eval — no human review in the loop for routine fixes, but the gates above are the review.
-- **Honest failure log.** What breaks is written down: 4 production incidents in `docs/INCIDENTS.md`, each with a regression test, and the lessons in `docs/AI-WORKFLOW.md` — including two emergency rollbacks (v1.8.212–215) that taught the release flow its cache discipline.
+- **Honest failure log.** What breaks is written down: 4 production incidents in `docs/INCIDENTS.md`, each with a regression test or a release-flow guard, and the lessons in `docs/AI-WORKFLOW.md` — including the emergency rollback (v1.8.214) that taught the release flow its cache discipline.
 
 ## By the numbers
 
-- **Daily tested releases** (v1.8.442) — iterative, tested releases, not one big bang
+- **Daily tested releases** (v1.8.443) — iterative, tested releases, not one big bang
 - **6,000+ test assertions** across 44 suites: unit, component, smoke, netplay, worker, service worker, and live coach audits — including a 12,021-assertion seeded differential sweep that checks the fast evaluator bit-for-bit against the reference evaluator
-- **Solver lab** — 600+ pinned spots where the coach's advice is checked against exact expected value, 0 failures (see `tests/solver-lab.js`)
-- **14 AI opponent archetypes**, each with distinct, exploitable tendencies
+- **Solver lab** — 600+ pinned spots where the coach's advice is checked against exact expected value on river made-hand spots and seeded gross-EV checks elsewhere, 0 failures, 0 exact EV loss (see [`docs/EVAL.md`](docs/EVAL.md) and `tests/solver-lab.js`)
+- **14 AI opponent archetypes** (10 seated in cash games, 10 in tournaments), each with distinct, exploitable tendencies
 - **0 runtime dependencies** — vanilla HTML/CSS/JS, no framework, no bundler, no build step
 - **4 architecture decision records** (`docs/adr/`) explaining every major tradeoff
 - **Live coach audits** — real hands played, every finding turned into a regression test
 
 ## What it is
 
-An offline-first poker practice app. Play cash games and tournaments against 14 AI opponents (heads-up is a flag-gated experiment — see Features) — each modeled on a real player archetype (the rock, the calling station, the maniac, Alice the ultra-tight vault) with distinct, exploitable tendencies. A solver-informed coach explains the math behind every decision in plain English. Or host a private online table and play real hands with friends from a link. No accounts, no signup, no real money.
+An offline-first poker practice app. Play cash games and tournaments against 14 AI opponents across the two modes, 10 seated in each (heads-up is a flag-gated experiment — see Features) — each modeled on a real player archetype (the rock, the calling station, the maniac, Alice the ultra-tight vault) with distinct, exploitable tendencies. A solver-informed coach explains the math behind every decision in plain English. Or host a private online table and play real hands with friends from a link. No accounts, no signup, no real money.
 
 ## Why this stack
 
@@ -52,7 +54,7 @@ An offline-first poker practice app. Play cash games and tournaments against 14 
 
 ## What I learned (and what I'd do differently)
 
-**Silent failures are the worst bugs.** Twice (v1.8.65, v1.8.68) the coach panel went blank because an undeclared variable threw a `ReferenceError` that the coach's `try/catch` swallowed. The logic was correct; the error handling hid the evidence. Fix: a `?coachdebug=1` mode that surfaces coach errors to the console instead of swallowing them, plus static checks that fail without each fix. Lesson: error handling should never make bugs invisible. Applied repo-wide in v1.8.105: every `catch` routes through a `quiet(e)` helper that logs under `?psdebug=1` — no more bare `catch {}` anywhere.
+**Silent failures are the worst bugs.** Twice (v1.8.65, v1.8.68) the coach panel went blank because an undeclared variable threw a `ReferenceError` that the coach's `try/catch` swallowed. The logic was correct; the error handling hid the evidence. Fix: a `?coachdebug=1` mode that surfaces coach errors to the console instead of swallowing them, plus static checks that fail without each fix. Lesson: error handling should never make bugs invisible. Applied repo-wide in v1.8.105: every `catch` routes through a `quiet(e)` helper that logs under `?psdebug=1` — bare `catch {}` survives only where the failure is genuinely ignorable.
 
 **Test the composition, not just the units.** Unit tests passed while the coach rendered nothing — the bug was in how pieces were wired together, not in any single function. The `tests/coach-scenarios.js` suite now checks end-to-end wiring (branch conditions, destructured context, HTML structure), not just isolated logic.
 
@@ -78,34 +80,48 @@ An offline-first poker practice app. Play cash games and tournaments against 14 
 
 ### Coach improvement methodology
 
-The coach improves through a **human-in-the-loop verification cycle** — real hands played, real mistakes caught, real fixes shipped:
+The full methodology — price model, estimator grid, calibration method,
+failure definitions, tolerances, and known limitations — is the eval card in
+[`docs/EVAL.md`](docs/EVAL.md). The short version:
 
-**1. Live hand review** — Full hands are played on the live app (not just simulations). Every coach message is audited against five criteria:
-- *Correctness:* Is the recommended action right for this exact spot?
-- *Multiway awareness:* In 3+ player pots, does it address the crowd or fixate on one villain?
-- *Beginner clarity:* Do opponent reads explain the player type ("calling station — calls with anything") or just name it ("Station")?
-- *Jargon-free:* No 3-bet, TAG, MDF, SPR, ICM, or other terms a new player wouldn't know.
-- *Intellectual honesty:* Does it present options ("you can raise or call") instead of false certainty? Does it know when to give up?
+**1. Price against the action, not the deck.** Every call/fold quote is
+equity against the range villain's action represents, compared to the price
+(`need = toCall / (pot + toCall)`). The estimators mirror the bots' own
+decision branches, conditioned on size slice, check-raises, prior-street
+barrels, and every other player still in — a triple-barrel and a lone river
+bet are different ranges and are priced differently.
 
-**2. Bug → regression test → fix** — Every coach mistake found in review becomes a deterministic test that fails without the fix. Examples from real reviews:
-- Bottom pair misclassified as "second pair" → now distinguishes 2nd pair from 3rd pair+
-- Winning bluffs getting contradictory "slow leak" lectures → recap now celebrates the win
-- Iso-raise spots (5 limpers, dead money) saying "fold" → now suggests the profitable raise as an option
+**2. Calibrate against ground truth.** Because each bot is a readable
+function, estimator quotes are validated against truth probes that call the
+real bot logic thousands of times and measure the range it actually takes the
+action with. Typical post-fix agreement is ~0–2 equity points on probed
+cells; the measurements are tabled in `docs/EVAL.md`.
 
-**3. Competitive calibration** — Other training tools are studied for what they do better (see `docs/competitive-analysis-2026-10-09.md`). Best ideas are adapted, not copied.
+**3. Pin every failure.** The solver lab (`npm run solver-lab`, also a CI
+job) replays 600+ diagnostic spots through the real coach and fails on wrong
+actions, guardrail breaches, quoted-vs-advice contradictions, gross-EV
+disagreement beyond tolerance, and any exact EV loss on river made-hand
+spots. It is a regression/tuning set by construction and is reported as one
+— not as a generalization score.
 
-**4. Automated verification** — The full suite (6,000+ assertions) checks every coach rule stays legal and mathematically consistent. CI runs `npm ci` + `npm test` on every push; there is no lint gate in CI (ESLint is installed, but only the daily loop's Phase 0 runs it). A 10-hand live eval plays real hands with a mixed hero policy and flags contradictions, illegal advice, math errors, and over-long messages — the loop that caught the 900-char scouting-report bloat in v1.8.103.
+**4. Audit live hands.** A 10-hand live eval plays real hands with a mixed
+hero policy and flags contradictions, illegal advice, math errors, and
+over-long messages. Coach messages stay jargon-free for beginners; the Learn
+tab glossary teaches the terms.
 
-The coach doesn't rewrite itself — improvements are deliberate, tested, and shipped as versions, like any good training program. When the coach is wrong, that's a bug report, not a shrug.
+CI runs the full suite on every push, plus ESLint and the solver lab as a
+separate job. The coach doesn't rewrite itself — improvements are deliberate,
+tested, and shipped as versions, like any good training program. When the
+coach is wrong, that's a bug report, not a shrug.
 
 ## Fair dealing
 
-Shuffled like the pros. Each hand starts with a full 52-card Fisher-Yates shuffle driven by a **cryptographic RNG** (Web Crypto in the browser, Node crypto in tests) — the same class of randomness regulated sites use — with rejection sampling so every shuffle index is unbiased. The whole deck is shuffled once per hand and dealt in order, exactly like a live dealer (PokerStars documents the same approach: once shuffled, the order is set). `Math.random` is never used for dealing — it's predictable and fails the fairness bar. The shuffle is covered by statistical tests in the suite.
+Shuffled like the pros. Each hand starts with a full 52-card Fisher-Yates shuffle driven by a **cryptographic RNG** (Web Crypto in the browser, Node crypto in tests) — the same class of randomness regulated sites use — with rejection sampling so every shuffle index is unbiased. The whole deck is shuffled once per hand and dealt in order, exactly like a live dealer (PokerStars documents the same approach: once shuffled, the order is set). `Math.random` is not used for dealing whenever a crypto RNG exists (a fallback remains for environments with neither Web Crypto nor Node crypto) — it's predictable and fails the fairness bar. The shuffle is covered by statistical tests in the suite.
 
 ## Features
 
 **Play**
-- Cash games and tournaments vs 14 AI archetypes — including Alice, the ultra-safe vault who never bluffs, and Donald, the sticky semi-bluffer
+- Cash games and tournaments vs 14 AI archetypes across the two modes — including Alice, the ultra-safe vault who never bluffs, and Donald, the sticky semi-bluffer
 - Heads-up mode and push/fold trainer are experimental — enable via `?flags=headsUpMode,pushFoldTrainer`
 - Custom opponents: tune looseness, aggression, bluff frequency; name them after your friends
 - Session resume: leave mid-session, pick up with the exact same stacks
@@ -120,7 +136,7 @@ Shuffled like the pros. Each hand starts with a full 52-card Fisher-Yates shuffl
 - Range reads in plain words, adjusted for the player and the board: "his range is capped — mostly one pair or a draw; a monster would have raised on this draw-heavy board"
 
 **Online with friends**
-- Host a table, share a 6-letter code, up to 8 players
+- Host a table, share a 6-character code, up to 8 players
 - Table chat, session ledger, rebuys, sit-out
 - Resilient: auto-reconnect, host migration, spectator mode
 

@@ -6,9 +6,11 @@
 // that re-breaks an earlier fix fails the lab instead of shipping.
 //
 // Run: npm run solver-lab
-// Runtime: seconds (one jsdom load plus a handful of synchronous
-// verdicts and equity evaluations — deliberately far faster than the
-// full coach-eval simulation, so the daily loop can run it every day).
+// Runtime: minutes, not seconds — 600+ spots through the real coach
+// in jsdom measured ~3-4 minutes locally at v1.8.442. Still far
+// faster than the full coach-eval simulation, so the daily loop runs
+// it before and after each version's edits, and CI runs it as its
+// own job alongside ESLint.
 // Failure definition:
 //   - any diagnostic spot where the coach's action differs from the
 //     known-correct action -> FAIL (a clearly losing recommendation);
@@ -56,8 +58,9 @@
 // Leading spots are checked against guardrail
 // invariants rather than fake-precision EV: there is no single
 // "correct" bet size, only sizes that are clearly too big.
-// The lab is intentionally NOT part of the npm test chain: it is a
-// daily-loop diagnostic, not a release gate.
+// The lab is intentionally NOT part of the npm test chain: CI runs
+// it as a separate eval job, and the daily loop gates on it before
+// and after each version's edits. See docs/EVAL.md.
 'use strict';
 var path = require('path');
 var fs = require('fs');
