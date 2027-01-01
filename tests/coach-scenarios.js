@@ -1266,7 +1266,7 @@ console.log('\n97. v1.8.302: the lab gross check prices the betting range, not t
 
 console.log('\n98. v1.8.304: the lab gross check prices custom betting ranges too');
 {
-  ok(labSrc.indexOf('estimateEquityVsBettingRangeCustomMulti(spot.hero, spot.board, arch.id, aggr, bluff, extraC, priorLeadBetsSpot(spot))') !== -1 &&
+  ok(labSrc.indexOf('estimateEquityVsBettingRangeCustomMulti(spot.hero, spot.board, arch.id, aggr, bluff, extraC, priorActionsSpot(spot))') !== -1 &&
      labSrc.indexOf('estimateEquityVsBettingRangeCustomPostflop(spot.hero, spot.board, arch.id, aggr, bluff, priorActionsSpot(spot))') !== -1 &&
      labSrc.indexOf('estimateEquityVsBettingRangeCustom(spot.hero, spot.board, arch.id, aggr, bluff, priorActionsSpot(spot))') !== -1,
     'the gross check recomputes equity with the custom betting-range model (heads-up custom postflop/river, multiway custom shared-runout) for Alice, Amogh, Donald, and Nathan, and falls back to the tier model when the custom estimator returns null (empty range, river multiway) (v1.8.304)');
@@ -1868,8 +1868,8 @@ console.log('\n139. v1.8.364: the neverRaise gate reaches the flop and turn');
 
 console.log('\n140. v1.8.365: docs freshness (non-counting)');
 {
-  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('609 pinned solver-lab spots') !== -1,
-    'the CHANGELOG Highlights line names the current lab count (609; was 606 at v1.8.446, moved by the custom heads-up prior-check spots in v1.8.447 — the count pin tracks the live lab, so it moves with every release that adds spots)');
+  ok(fs.readFileSync(__dirname + '/../CHANGELOG.md', 'utf8').indexOf('612 pinned solver-lab spots') !== -1,
+    'the CHANGELOG Highlights line names the current lab count (612; was 609 at v1.8.447, moved by the custom multiway prior-check spots in v1.8.448 — the count pin tracks the live lab, so it moves with every release that adds spots)');
   ok(fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('measured 6,100-6,200') === -1 &&
      fs.readFileSync(__dirname + '/../tests/docs-freshness-test.js', 'utf8').indexOf('6,000+ by design, v1.8.296') !== -1,
     'the freshness-test message no longer cites the false 6,100-6,200 measurement: the 6,000+ floor is a deliberate conservative floor (the 12,021 differential dominates the ~16,400 finals total), not a tracked total (v1.8.365)');
@@ -2679,8 +2679,8 @@ console.log('\n203. v1.8.438: a river barrel is priced by every street he bet');
   var labSrc438 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
   ok(eqSrc438.indexOf('function priorLeadBetFactor') !== -1 &&
      eqSrc438.indexOf('function leadBetProbGeneric') !== -1 &&
-     appSrc438.indexOf('function villainPriorLeadBets') !== -1 &&
-     appSrc438.indexOf('villainPriorLeadBets(vIdx)') !== -1 &&
+     appSrc438.indexOf('function villainPriorActions') !== -1 &&
+     appSrc438.indexOf('villainPriorActions(vIdx)') !== -1 &&
      labSrc438.indexOf("name: 'river-toppair-vs-shark-triplebarrel-big-fold'") !== -1 &&
      labSrc438.indexOf("name: 'river-toppair-vs-lag-lone-river-big-call'") !== -1,
     'generic heads-up river lead bets multiply the current bet probability by the prior-street lead-bet probability for every holding (bluffs re-flip a small coin, value repeats): top pair vs Shark triple-barrel is ~38% all-bet and ~0% big, against ~54%/~28% priced as a lone river bet; botDecide truth ~39%/~0% (v1.8.438)');
@@ -2767,6 +2767,19 @@ console.log('\n210. v1.8.447: a custom heads-up bet after checks is priced by th
      labSrc447.indexOf("name: 'river-toppair-vs-alice-checkcheck-over-call'") !== -1 &&
      labSrc447.indexOf("name: 'turn-toppair-vs-donald-checkflop-big-call'") !== -1,
     'custom heads-up lead bets multiply by one minus each bot own prior-street lead-bet probability for every clean check (Alice/Nathan use their real bet rules, not the conservative check-raise return): top pair vs Alice check-check river is ~59% (botDecide truth ~60%), against ~49% priced as a lone river bet; Donald big ~81% (truth ~80%) and Amogh ~77% (truth ~77%); coach, leak tracker, trapper gate and lab gross checks pass the bet/check timeline (v1.8.447)');
+}
+
+console.log('\n211. v1.8.448: a custom multiway bet after checks is priced by the checks');
+{
+  var appSrc448 = fs.readFileSync(__dirname + '/../js/app.js', 'utf8');
+  var labSrc448 = fs.readFileSync(__dirname + '/../tests/solver-lab.js', 'utf8');
+  ok(appSrc448.indexOf('estimateEquityVsBettingRangeCustomMulti(hero.hole, table.community,\n          V.archetype.id, vAggrMC, villainBluffy(V.archetype), tiers.slice(1), villainPriorActions(vIdx))') !== -1 &&
+     appSrc448.indexOf('villainPriorLeadBets') === -1 &&
+     labSrc448.indexOf('EQ.estimateEquityVsBettingRangeCustomMulti(spot.hero, spot.board, arch.id, aggr, bluff, extraC, priorActionsSpot(spot))') !== -1 &&
+     labSrc448.indexOf('priorLeadBetsSpot') === -1 &&
+     labSrc448.indexOf("name: 'river-toppair-vs-donald-checkcheck-multi-big-call'") !== -1 &&
+     labSrc448.indexOf("name: 'river-toppair-vs-alice-checkcheck-multi-over-fold'") !== -1,
+    'custom multiway lead bets multiply by one minus each bot own prior-street lead-bet probability for every clean check, at the multiway opponent count: top pair three-way vs Donald check-check river is ~50% all-bet and ~51% big (botDecide truth ~48%/~49%), against ~39%/~35% priced as a lone river bet; Alice over is ~21% (truth ~18%) and Amogh ~47% (truth ~49%); coach, leak tracker and lab gross checks pass the bet/check timeline on every custom multiway route, completing prior-check conditioning (v1.8.448)');
 }
 
 console.log("\n=== Results: " + pass + " passed, " + fail + " failed ===");

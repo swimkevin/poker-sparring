@@ -99,7 +99,7 @@ Run it with:
 npm run solver-lab
 ```
 
-Expected runtime is minutes, not seconds: 609+ spots through the
+Expected runtime is minutes, not seconds: 612+ spots through the
 real coach in jsdom measured ~3–4 minutes locally at v1.8.442. It
 runs in CI as its own job and inside the daily improvement loop
 before and after each version's edits.

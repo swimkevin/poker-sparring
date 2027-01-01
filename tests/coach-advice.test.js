@@ -2947,6 +2947,21 @@ setTimeout(function () {
         'a custom heads-up bet after prior checks is priced by each bot own check probability: top pair vs Alice check-check river is ~59% (botDecide truth ~60%), not ~49% lone-river; Donald big is ~81% (truth ~80%), Amogh ~77% (truth ~77%), and Donald turn big after a flop check is ~86% (truth ~84%) (v1.8.447)');
     })();
 
+    (function () {
+      var cmCheckHero = [{ r: 14, s: 0 }, { r: 12, s: 1 }];
+      var cmCheckBoard = [{ r: 12, s: 2 }, { r: 7, s: 3 }, { r: 2, s: 0 }, { r: 5, s: 1 }, { r: 9, s: 2 }];
+      var check34 = [{ n: 3, a: 'check' }, { n: 4, a: 'check' }];
+      var donaldMultiCheck = w.estimateEquityVsBettingRangeCustomMulti(cmCheckHero, cmCheckBoard, 'donald', 0.45, 0.5, [0], check34);
+      var donaldMultiCheckSmall = w.estimateEquityVsBettingRangeCustomSmallMulti(cmCheckHero, cmCheckBoard, 'donald', 0.45, 0.5, true, [0], check34);
+      var donaldMultiCheckBig = w.estimateEquityVsBettingRangeCustomBigMulti(cmCheckHero, cmCheckBoard, 'donald', 0.45, 0.5, true, [0], check34);
+      var aliceMultiCheckOver = w.estimateEquityVsBettingRangeCustomOverMulti(cmCheckHero, cmCheckBoard, 'alice', 0.35, 0, false, [0], check34);
+      var amoghMultiCheck = w.estimateEquityVsBettingRangeCustomMulti(cmCheckHero, cmCheckBoard, 'amogh', 1, 0.15, [0], check34);
+      ok(donaldMultiCheck > 0.46 && donaldMultiCheck < 0.54 && donaldMultiCheckSmall > 0.44 && donaldMultiCheckSmall < 0.52 &&
+         donaldMultiCheckBig > 0.47 && donaldMultiCheckBig < 0.55 && aliceMultiCheckOver > 0.17 && aliceMultiCheckOver < 0.25 &&
+         amoghMultiCheck > 0.43 && amoghMultiCheck < 0.51,
+        'a custom multiway bet after prior checks is priced by each bot own check probability at the multiway opponent count: top pair three-way vs Donald check-check river is ~50% all-bet, ~48% small and ~51% big (botDecide truth ~48%/~47%/~49%), not ~39%/~47%/~35% lone-river; Alice over is ~21% (truth ~18%) and Amogh ~47% (truth ~49%) (v1.8.448)');
+    })();
+
     var jsErrs = errors.filter(function (m) { return m.indexOf('navigation') === -1; });
     ok(!jsErrs.length, 'no js errors (' + jsErrs.join('; ') + ')');
   } catch (e) {

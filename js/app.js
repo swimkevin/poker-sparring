@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.447';
+  var APP_VERSION = '1.8.448';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -1132,21 +1132,21 @@
             : tellMC && tellMC.unit === 'pot' && tellMC.ratio > 1.0
             ? estimateEquityVsBettingRangeCustomOverMulti(hero.hole, table.community,
               V.archetype.id, vAggrMC, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiersL.slice(1),
-              villainPriorLeadBets(table.players.indexOf(V)))
+              villainPriorActions(table.players.indexOf(V)))
             : tellMC && tellMC.unit === 'pot' && tellMC.ratio >= 0.7 && tellMC.ratio <= 1.0
             ? estimateEquityVsBettingRangeCustomBigMulti(hero.hole, table.community,
               V.archetype.id, vAggrMC, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiersL.slice(1),
-              villainPriorLeadBets(table.players.indexOf(V)))
+              villainPriorActions(table.players.indexOf(V)))
             : tellMC && tellMC.unit === 'pot' && tellMC.ratio < 0.7
             ? estimateEquityVsBettingRangeCustomSmallMulti(hero.hole, table.community,
               V.archetype.id, vAggrMC, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiersL.slice(1),
-              villainPriorLeadBets(table.players.indexOf(V)))
+              villainPriorActions(table.players.indexOf(V)))
             : estimateEquityVsBettingRangeCustomMulti(hero.hole, table.community,
               V.archetype.id, vAggrMC, villainBluffy(V.archetype), tiersL.slice(1),
-              villainPriorLeadBets(table.players.indexOf(V)));
+              villainPriorActions(table.players.indexOf(V)));
           if (multiEqMC == null) multiEqMC = estimateEquityVsBettingRangeCustomMulti(hero.hole, table.community,
             V.archetype.id, vAggrMC, villainBluffy(V.archetype), tiersL.slice(1),
-            villainPriorLeadBets(table.players.indexOf(V)));
+            villainPriorActions(table.players.indexOf(V)));
           if (multiEqMC != null) eq = multiEqMC;
         }
       } else if (rangeTier) {
@@ -1765,21 +1765,6 @@
     return { needV: toCallV / (potBefore + toCallV), deep: sprV >= 2.5,
       stackFrac: vTotal > 0 ? toCallV / vTotal : 0, heroBet: toCallV, heroPot: potBefore,
       raiseTo: raiseTo, cold: facedPlayer !== 0, checkedFirst: checkedFirst };
-  }
-
-  function villainPriorLeadBets(idx) {
-    if (!handRec || !handRec.timeline || !table || !table.community) return null;
-    var out = [], seenAggro = {};
-    handRec.timeline.forEach(function (t) {
-      if (t.t !== 'action') return;
-      if (t.street !== 'flop' && t.street !== 'turn') return;
-      if (t.action !== 'bet' && t.action !== 'raise') return;
-      if (t.player === idx && t.action === 'bet' && !seenAggro[t.street])
-        out.push(t.street === 'flop' ? 3 : 4);
-      seenAggro[t.street] = true;
-    });
-    out = out.filter(function (n) { return n < table.community.length; });
-    return out.length ? out : null;
   }
 
   function villainPriorActions(idx) {
@@ -3537,7 +3522,7 @@
       } else if (multiEq == null && !narrowedByCall && customBettor) {
         var vAggrMC = (typeof V.archetype.aggression === 'number') ? V.archetype.aggression : 0.5;
         multiEq = estimateEquityVsBettingRangeCustomMulti(hero.hole, table.community,
-          V.archetype.id, vAggrMC, villainBluffy(V.archetype), tiers.slice(1), villainPriorLeadBets(vIdx));
+          V.archetype.id, vAggrMC, villainBluffy(V.archetype), tiers.slice(1), villainPriorActions(vIdx));
         if (multiEq != null) multiBetCustom = true;
       }
       if (multiEq != null) multiBetPriced = true;
@@ -3672,7 +3657,7 @@
     if (multiBetPriced && !multiRaisePriced && genericBettor && tell && tell.unit === 'pot' && tell.ratio >= 0.7 && tell.size !== 'overbet') {
       bigMultiEq = estimateEquityVsBettingRangeBigMulti(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiers.slice(1), vGate, villainPriorActions(vIdx));
     } else if (multiBetPriced && !multiRaisePriced && customBettor && tell && tell.unit === 'pot' && tell.ratio >= 0.7 && tell.size !== 'overbet') {
-      bigMultiEq = estimateEquityVsBettingRangeCustomBigMulti(hero.hole, table.community, V.archetype.id, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiers.slice(1), villainPriorLeadBets(vIdx));
+      bigMultiEq = estimateEquityVsBettingRangeCustomBigMulti(hero.hole, table.community, V.archetype.id, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiers.slice(1), villainPriorActions(vIdx));
     }
     if (bigMultiEq != null) bigMultiEq = Math.max(0, Math.min(1, bigMultiEq + multiDrawNet - drawRealizationDiscount(hc)));
     var bigMultiPriced = bigMultiEq != null && tell && tell.size !== 'overbet';
@@ -3680,7 +3665,7 @@
     if (multiBetPriced && !multiRaisePriced && genericBettor && tell && tell.unit === 'pot' && tell.ratio < 0.7) {
       smallMultiEq = estimateEquityVsBettingRangeSmallMulti(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiers.slice(1), vGate, villainPriorActions(vIdx));
     } else if (multiBetPriced && !multiRaisePriced && customBettor && tell && tell.unit === 'pot' && tell.ratio < 0.7) {
-      smallMultiEq = estimateEquityVsBettingRangeCustomSmallMulti(hero.hole, table.community, V.archetype.id, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiers.slice(1), villainPriorLeadBets(vIdx));
+      smallMultiEq = estimateEquityVsBettingRangeCustomSmallMulti(hero.hole, table.community, V.archetype.id, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiers.slice(1), villainPriorActions(vIdx));
     }
     if (smallMultiEq != null) smallMultiEq = Math.max(0, Math.min(1, smallMultiEq + multiDrawNet - drawRealizationDiscount(hc)));
     var smallMultiPriced = smallMultiEq != null;
@@ -3688,7 +3673,7 @@
     if (multiBetPriced && !multiRaisePriced && genericBettor && tell && tell.unit === 'pot' && tell.ratio > 1.0) {
       overMultiEq = estimateEquityVsBettingRangeOverMulti(hero.hole, table.community, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiers.slice(1), vGate, villainPriorActions(vIdx));
     } else if (multiBetPriced && !multiRaisePriced && customBettor && tell && tell.unit === 'pot' && tell.ratio > 1.0) {
-      overMultiEq = estimateEquityVsBettingRangeCustomOverMulti(hero.hole, table.community, V.archetype.id, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiers.slice(1), villainPriorLeadBets(vIdx));
+      overMultiEq = estimateEquityVsBettingRangeCustomOverMulti(hero.hole, table.community, V.archetype.id, vAggrB, villainBluffy(V.archetype), !!(V.archetype && V.archetype.friendly), tiers.slice(1), villainPriorActions(vIdx));
     }
     if (overMultiEq != null) overMultiEq = Math.max(0, Math.min(1, overMultiEq + multiDrawNet - drawRealizationDiscount(hc)));
     var overMultiPriced = overMultiEq != null;
@@ -3809,8 +3794,7 @@
       }
     }
     if (guardPriced && !raisePriced && !multiRaisePriced && (genericBettor || customBettor)) {
-      var guardPriorClause = villainPriorActionClause(
-        genericBettor || !multiway ? villainPriorActions(vIdx) : villainPriorLeadBets(vIdx), V.archetype.id);
+      var guardPriorClause = villainPriorActionClause(villainPriorActions(vIdx), V.archetype.id);
       if (guardPriorClause) guardPriced = guardPriced.replace(/\.$/, guardPriorClause + '.');
     }
     if ((tightBigBet || riverBigValue) && !loneRiverPriced && !pricedEscape && !alicePricedCall && !lagPricedCall && !amoghPricedCall && !donaldPricedCall && !bullyPricedCall && !gamblerPricedCall)
@@ -3931,11 +3915,9 @@
     else if (multiBetPriced && smallMultiPriced) eqSource = 'against the small bets ' + vName + ' makes on the ' + table.street + ', weighted by how often he makes them, beating everyone still in';
     else if (multiBetPriced) eqSource = 'simulated ' + (multiBetCustom ? '6,000' : '24,000') + '× against every hand ' + vName + ' bets on the ' + table.street + ', weighted by how often he bets it, beating everyone still in';
     else if (madePriced) eqSource = 'simulated 2,000× vs the made hands ' + vName + ' bets — a betting range is mostly made hands, not bluffs';
-    var priorActionsCoach = (((riverBetPriced || betRangePriced) && (genericBettor || customBettor) && !raisePriced) ||
-        (multiBetPriced && genericBettor && !multiRaisePriced))
-      ? villainPriorActions(vIdx)
-      : (((riverBetPriced || betRangePriced || multiBetPriced) && (genericBettor || customBettor)) && !raisePriced && !multiRaisePriced)
-        ? villainPriorLeadBets(vIdx) : null;
+    var priorActionsCoach = ((riverBetPriced || betRangePriced || multiBetPriced) &&
+        (genericBettor || customBettor) && !raisePriced && !multiRaisePriced)
+      ? villainPriorActions(vIdx) : null;
     if (priorActionsCoach) eqSource += villainPriorActionClause(priorActionsCoach, V.archetype.id);
 
     var mathLine = 'Pot odds: calling <b>' + fmt(toCall) + '</b> to win <b>' + fmt(pot) + '</b> — ' +
