@@ -18,7 +18,7 @@ I play low-stakes poker with my friends — Rohan, Amogh, and Nathan. The bots a
 
 I built it because I wanted realistic practice. Textbook poker AI plays like a textbook — my friends don't. Every bot here is tuned from watching real hands: when the coach tells you how to exploit a player type, it's the same adjustment that works at the home game. And when my friends try it and something feels wrong, that's a bug report — several bot behaviors in this repo came straight from them.
 
-It's also my first serious software project, and I hold it to that standard: daily tested releases, every bug gets a regression test that fails without its fix, and the whole thing is vanilla JS with zero dependencies — because a poker trainer should work on a plane, and because the engineering should be readable enough to learn from.
+I hold it to a production standard: daily tested releases, every bug gets a regression test that fails without its fix, and the whole thing is vanilla JS with zero dependencies — because a poker trainer should work on a plane, and because the engineering should be readable enough to learn from.
 
 The deeper reason I built it this way: this project is an autonomous agent with guardrails. It improves its own codebase daily, verifies every change against 44 test suites, and learns from its mistakes — the loop's instructions grow smarter with each run. That's the AI engineering I want to do professionally: not just writing code, but building systems that write better code over time, within constraints you can verify.
 
@@ -26,7 +26,7 @@ The deeper reason I built it this way: this project is an autonomous agent with 
 
 This repo is built by autonomous AI agents working inside guardrails I set — the agents write the code, the gates decide whether it ships.
 
-- **Autonomy with bounds.** A daily loop picks the next improvement, implements it, and ships it as a versioned release — up to 5 versions a day (450+ releases so far). Agents never book, pay, or submit anything, and never attempt sign-ins; anything needing my account or money waits for me.
+- **Autonomy with bounds.** A daily loop picks the next improvement, implements it, and ships it as a versioned release — up to 5 versions a day (450+ releases so far). Anything needing my account, money, or a product decision waits for me.
 - **Evaluation before shipping.** Every release re-runs the full suite (44 suites, 6,000+ assertions — a deliberately conservative floor, since one seeded evaluator differential sweep alone is 12,021) plus the solver lab (600+ pinned spots, 0 failures) and a 10-hand live eval. The evaluation methodology, tolerances, and honest limits are in [`docs/EVAL.md`](docs/EVAL.md). Every bug gets a regression test verified to fail without its fix.
 - **Cost and time.** A release costs one full suite run (~20 minutes) plus the lab and live eval — no human review in the loop for routine fixes, but the gates above are the review.
 - **Honest failure log.** What breaks is written down: 4 production incidents in `docs/INCIDENTS.md`, each with a regression test or a release-flow guard, and the lessons in `docs/AI-WORKFLOW.md` — including the emergency rollback (v1.8.214) that taught the release flow its cache discipline.
@@ -43,7 +43,7 @@ This repo is built by autonomous AI agents working inside guardrails I set — t
 
 ## What it is
 
-An offline-first poker practice app. Play cash games and tournaments against 14 AI opponents across the two modes, 10 seated in each (heads-up is a flag-gated experiment — see Features) — each modeled on a real player archetype (the rock, the calling station, the maniac, Alice the ultra-tight vault) with distinct, exploitable tendencies. A solver-informed coach explains the math behind every decision in plain English. Or host a private online table and play real hands with friends from a link. No accounts, no signup, no real money.
+An offline-first poker practice app. Play cash games and tournaments against 14 AI opponents across the two modes, 10 seated in each (heads-up is a flag-gated experiment — see Features) — each modeled on a real player archetype (the rock, the calling station, the maniac, Alice the ultra-tight vault) with distinct, exploitable tendencies. A coach explains the math behind every decision in plain English, pricing each spot against the range the opponent's action represents (methodology and limits: [`docs/EVAL.md`](docs/EVAL.md)). Or host a private online table and play real hands with friends from a link. No accounts, no signup, no real money.
 
 ## Why this stack
 
@@ -72,7 +72,7 @@ An offline-first poker practice app. Play cash games and tournaments against 14 
 
 **Real-time multiplayer on Cloudflare Workers.** One Durable Object per room, authoritative game state, per-seat snapshots so hole cards never leak. Auto-reconnect with backoff, host migration if the host drops.
 
-**Solver-informed coaching engine.** The coach encodes solver-derived principles — minimum defense frequency, pot-odds math, SPR commitment tiers, range/nut advantage, ICM risk premiums, push/fold charts — plus exploitative adjustments per opponent type, grounded in standard training literature (Sklansky, Harrington, Janda, Clarke).
+**Coaching engine.** The coach encodes solver-derived principles — minimum defense frequency, pot-odds math, SPR commitment tiers, range/nut advantage, ICM risk premiums, push/fold charts — plus exploitative adjustments per opponent type, grounded in standard training literature (Sklansky, Harrington, Janda, Clarke).
 
 ## How the coach works (and how it gets better)
 
