@@ -15,8 +15,9 @@ bot's policy is a measurable ground truth. The coach's job is to price hero's
 decision against the range the bot would actually have after taking the
 actions it took. Calibration therefore measures **estimator-vs-bot fidelity**
 — does the coach's analytic price match what the bot actually does, measured
-by brute-force `botDecide` frequencies? It says nothing about GTO or about
-real human opponents, and this document does not claim otherwise.
+by brute-force `botDecide` frequencies? It says nothing about equilibrium play or
+real human opponents; the equilibrium benchmark below covers the first of
+those, within its stated abstraction, and neither claims the second.
 
 ## The coach price model
 
@@ -222,6 +223,98 @@ modes, not an accuracy trend):
 Gross-check coverage grew with it: 280/369 at v1.8.371, 387/479 at v1.8.401,
 519/616 now.
 
+## Equilibrium benchmark (v1.8.454): ground truth built, not scraped
+
+Calibration above measures estimator-vs-bot fidelity. This benchmark asks the
+separate question: how sound is the advice against an equilibrium opponent?
+Ground truth is built in-repo (`tests/benchmark-lib.js`), generated offline
+(`tests/benchmark-generate.js`), and frozen into
+`tests/benchmark-fixtures.json`; CI grades the frozen fixture only
+(`tests/benchmark-test.js`, in the `npm test` chain) and re-derives every
+certificate from the frozen strategies, so CI never runs CFR and never flakes.
+Language is exact throughout: these are equilibria of named abstracted
+subgames, never unqualified "GTO."
+
+### Tier 0 — toy games validate the solver
+
+| Game | Known equilibrium | Solver output |
+|---|---|---|
+| Kuhn poker | value −1/18 ≈ −0.0556; king bets 3× as often as jack bluffs | value −0.0557; king 75.4%, jack 25.6% |
+| AKQ half-street, bet 33/75/150 into 100 | queen bluffs bet/(pot+bet); king calls pot/(pot+bet) | bluff 24.2% / 43.0% / 61.0%; call 74.5% / 58.0% / 40.3% |
+| Polarized [0,1], bet 33/75/150 into 100 | defender calls 1/(1+bet/pot) | 75.6% / 57.2% / 39.4% |
+
+### Tier 1 — heads-up push/fold, solved over the 169 hand classes
+
+The 169×169 all-in equity matrix is seeded Monte Carlo (4,000 combo-pair/board
+samples per class pair, blockers respected, existing evaluator), frozen in
+the fixture; the shove/call game at each stack is then solved exactly by
+CFR+ over classes weighted by combo counts. Ranges below are combo-weighted
+percentages; thresholds sit inside the bands of HoldemResources' public Nash
+push/fold chart (cited as sanity only, not as ground truth).
+
+| Stack | SB shove range | BB call range | SB value (bb/hand) |
+|---|---|---|---|
+| 5bb | 71.3% | 61.9% | +0.051 |
+| 10bb | 57.9% | 37.3% | −0.055 |
+| 15bb | 46.1% | 27.1% | −0.139 |
+| 20bb | 39.8% | 20.8% | −0.198 |
+
+### Tier 2 — river subgames solved by vector CFR+
+
+8 fixed-board river subgames (dry, wet, paired, monotone, straight-heavy,
+ace-high, low-connected, broadway; pot 100 chips, one bet size 33–100, stack
+100–500). Both ranges are every combo in preflop tiers 1–4 (213–241 combos),
+built by that stated rule, not hand-tuned. The tree is check/bet, then
+fold/call — no raises. Vector-form CFR+ with alternating updates, sorted
+showdown cumulative sums, and explicit card-removal correction; convergence
+is certified by exact best-response traversal, exploitability being half the
+sum of both players' best-response gains. Every subgame certifies far below
+the 0.1%-of-pot entry threshold: measured exploitability is
+0.00006%–0.00025% of pot.
+
+### Coach grading: soundness, reported separately from profitability
+
+Held-out protocol: the spot-generation procedure and seed (20270102) are
+recorded and SHA-256-hashed in the fixture manifest before grading; the coach
+version is frozen for the reported run (v1.8.453, neutral mode — villain is
+the Shark archetype, the app's winning baseline); any coach change motivated
+by these spots retires this set and a fresh seed generates a new one. Per
+subgame, 16 in-position combos facing the bet and 16 out-of-position root
+combos were sampled without replacement: 256 decisions. EV loss is per
+combo-decision against the equilibrium strategy of that abstracted subgame.
+
+- **Reach-weighted mean EV loss: 0.214 bb/decision** (bootstrap over
+  subgames, not combos: 95% CI 0.074–0.445), median 0, p90 0.42 bb,
+  max 12.36 bb, 24.6% of decisions above 0.05 bb.
+- The tail is one board: on 6♠5♦4♣K♥2♦ the coach folds AA, AK, and KQ to a
+  75-into-100 bet, pricing Shark's value-heavy betting range; against the
+  equilibrium betting range those are profitable calls. That is the
+  soundness/profitability split in one spot — an exploitative fold against
+  this bot, an unsound one against equilibrium — and it is reported, not
+  tuned away, because tuning to it would retire the held-out set.
+
+Bot probing (profitability side, never merged with the number above): each
+archetype's `botDecide` was probed 24 times on 12 sampled combos per subgame
+facing the bet (96 spots each); mean EV loss of the probed action
+distribution against the best response to the equilibrium betting range is
+Shark 0.106, Station 0.109, Rock 0.095, swimkev 0.100 bb/decision.
+
+### What this benchmark does not show
+
+- **Abstraction mismatch.** One bet size, no raises, ranges fixed by preflop
+  tier. Equilibrium of this subgame is not equilibrium of the real hand;
+  earlier streets, other sizes, and range construction from actual action
+  are all abstracted away.
+- **Range assumptions.** Tier 1–4 ranges are a stated rule, not a claim about
+  what any player holds; different ranges move every number.
+- **Heads-up only.** The equilibrium guarantee is two-player zero-sum. The
+  benchmark stays heads-up and says so; multiway advice is not certified by
+  it. Rake is not modeled.
+- **Monte Carlo equity matrix.** Tier 1 equilibria are exact given the frozen
+  matrix; the matrix itself carries ~0.8 pt sampling error per cell.
+- **Small held-out sample.** 256 decisions over 8 subgames; the bootstrap CI
+  is wide because subgames, not combos, are the independent unit.
+
 ## Known limitations
 
 1. **Prior-street raises and calls are not conditioned yet.**
@@ -246,8 +339,9 @@ Gross-check coverage grew with it: 280/369 at v1.8.371, 387/479 at v1.8.401,
    and some preflop cells, and are materially less accurate than
    action-conditioned prices by the project's own measurements.
 7. **Calibration is against these bots, on probed cells.** There is no broad
-   random-spot accuracy study and no validation against human or solver
-   play. Thin-mass cells carry several points of truth-sampling noise.
+   random-spot accuracy study and no validation against human play; solver
+   validation is the equilibrium benchmark above, inside its abstraction.
+   Thin-mass cells carry several points of truth-sampling noise.
 8. **The lab is visible and tuned-to** (above), and no amount of jsdom
    proves iPhone Safari visuals — the final visual gate is a human holding a
    phone.

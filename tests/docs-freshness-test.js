@@ -281,6 +281,18 @@ Object.keys(flagDefaults).forEach(function (f) {
     'FEATURE_FLAGS default for ' + f + ' matches app.js (' + flagDefaults[f] + ')');
 });
 
+var benchFixture = JSON.parse(fs.readFileSync(path.join(dir, 'tests', 'benchmark-fixtures.json'), 'utf8'));
+var benchMean = benchFixture.coach.summary.reachWeightedMeanLossBB.toFixed(3);
+ok(evalDoc.indexOf(benchMean + ' bb/decision') !== -1,
+  'EVAL.md benchmark mean EV loss matches the fixture (' + benchMean + ' bb/decision)');
+ok(readme.indexOf(benchMean + ' bb/decision') !== -1,
+  'README benchmark mean EV loss matches the fixture (' + benchMean + ' bb/decision)');
+ok(evalDoc.indexOf(benchFixture.river.length + ' fixed-board river subgames') !== -1,
+  'EVAL.md river subgame count matches the fixture (' + benchFixture.river.length + ')');
+var bench10 = benchFixture.pushfold.solutions.filter(function (s) { return s.stackBB === 10; })[0];
+ok(evalDoc.indexOf(bench10.sbRangePct.toFixed(1) + '%') !== -1,
+  'EVAL.md push/fold 10bb SB range matches the fixture (' + bench10.sbRangePct.toFixed(1) + '%)');
+
 var licenseText = fs.readFileSync(path.join(dir, 'LICENSE'), 'utf8');
 ok(pkg.license === 'MIT' && licenseText.indexOf('MIT License') !== -1,
   'LICENSE file exists and matches package.json license (MIT)');

@@ -102,7 +102,7 @@ When adding a cross-file call, add it to the guard block too.
 
 ## Testing strategy
 
-`npm test` runs 44 suites in total (unit, component, smoke, netplay, worker,
+`npm test` runs 45 suites in total (unit, component, smoke, netplay, worker,
 service worker, coach audits, and more). The main layers are:
 
 | Layer | Where | What |
