@@ -24,21 +24,21 @@ I built it because I wanted realistic practice. Textbook poker AI plays like a t
 
 I hold it to a production standard: daily tested releases, every bug gets a regression test that fails without its fix, and the whole thing is vanilla JS with zero dependencies — because a poker trainer should work on a plane, and because the engineering should be readable enough to learn from.
 
-The deeper reason I built it this way: this project is an autonomous agent with guardrails. It improves its own codebase daily, verifies every change against 45 test suites, and learns from its mistakes — the loop's instructions grow smarter with each run. That's the AI engineering I want to do professionally: not just writing code, but building systems that write better code over time, within constraints you can verify.
+The deeper reason I built it this way: this project is an autonomous agent with guardrails. It improves its own codebase daily, verifies every change against 46 test suites, and learns from its mistakes — the loop's instructions grow smarter with each run. That's the AI engineering I want to do professionally: not just writing code, but building systems that write better code over time, within constraints you can verify.
 
 ## How this repo is built with AI agents
 
 This repo is built by autonomous AI agents working inside guardrails I set — the agents write the code, the gates decide whether it ships.
 
 - **Autonomy with bounds.** A daily loop picks the next improvement, implements it, and ships it as a versioned release — up to 5 versions a day (450+ releases so far). Anything needing my account, money, or a product decision waits for me.
-- **Evaluation before shipping.** Every release re-runs the full suite (45 suites, 6,000+ assertions — a deliberately conservative floor, since one seeded evaluator differential sweep alone is 12,021) plus the solver lab (616+ pinned spots, 0 failures) and a 10-hand live eval. The evaluation methodology, tolerances, and honest limits are in [`docs/EVAL.md`](docs/EVAL.md). Every bug gets a regression test verified to fail without its fix.
+- **Evaluation before shipping.** Every release re-runs the full suite (46 suites, 6,000+ assertions — a deliberately conservative floor, since one seeded evaluator differential sweep alone is 12,021) plus the solver lab (616+ pinned spots, 0 failures) and a 10-hand live eval. The evaluation methodology, tolerances, and honest limits are in [`docs/EVAL.md`](docs/EVAL.md). Every bug gets a regression test verified to fail without its fix.
 - **Cost and time.** A release costs one full suite run (~20 minutes) plus the lab and live eval — no human review in the loop for routine fixes, but the gates above are the review.
 - **Honest failure log.** What breaks is written down: 4 production incidents in `docs/INCIDENTS.md`, each with a regression test or a release-flow guard, and the lessons in `docs/AI-WORKFLOW.md` — including the emergency rollback (v1.8.214) that taught the release flow its cache discipline.
 
 ## By the numbers
 
-- **Daily tested releases** (v1.8.454) — iterative, tested releases, not one big bang
-- **6,000+ test assertions** across 45 suites: unit, component, smoke, netplay, worker, service worker, and live coach audits — including a 12,021-assertion seeded differential sweep that checks the fast evaluator bit-for-bit against the reference evaluator
+- **Daily tested releases** (v1.8.455) — iterative, tested releases, not one big bang
+- **6,000+ test assertions** across 46 suites: unit, component, smoke, netplay, worker, service worker, and live coach audits — including a 12,021-assertion seeded differential sweep that checks the fast evaluator bit-for-bit against the reference evaluator
 - **Solver lab** — 616+ pinned spots where the coach's advice is checked against exact expected value on river made-hand spots and seeded gross-EV checks elsewhere, 0 failures, 0 exact EV loss (see [`docs/EVAL.md`](docs/EVAL.md) and `tests/solver-lab.js`)
 - **Equilibrium benchmark** — ground truth built in-repo, not scraped: toy games with known equilibria, heads-up push/fold solved over all 169 hand classes, and 8 river subgames solved by vector CFR+ and certified by exact best-response traversal (exploitability under 0.001% of pot). On 256 held-out decisions the coach's reach-weighted mean EV loss against equilibrium is 0.214 bb/decision, median 0 (see [`docs/EVAL.md`](docs/EVAL.md))
 - **14 AI opponent archetypes** (10 seated in cash games, 10 in tournaments), each with distinct, exploitable tendencies
@@ -129,6 +129,7 @@ Shuffled like the pros. Each hand starts with a full 52-card Fisher-Yates shuffl
 - Cash games and tournaments vs 14 AI archetypes across the two modes — including Alice, the ultra-safe vault who never bluffs, and Donald, the sticky semi-bluffer
 - Heads-up mode and push/fold trainer are experimental — enable via `?flags=headsUpMode,pushFoldTrainer`
 - Custom opponents: tune looseness, aggression, bluff frequency; name them after your friends
+- Exploit Lab: pick a river spot, toggle the opponent (balanced, station, over-folder, LAG, or your custom bot), and see the best play and what adjusting is worth in chips — model-based best response, labeled as such
 - Session resume: leave mid-session, pick up with the exact same stacks
 - Leave mid-hand, come back to the exact same spot — switching tabs freezes the game (bots, timers, auto-deal countdown) and resumes it untouched
 - Live hand-strength label under your cards ("Two Pair, Eights and Sixes") and a winner line after showdown ("Rohan won with Full House, Aces over Eights")
@@ -163,6 +164,7 @@ poker-sparring/
 │       ├── engine.js          # game rules: betting, side pots, showdown
 │       ├── bots.js            # archetypes + heuristic decision engine
 │       ├── pushfold.js        # push/fold drill scenarios + feedback
+│       ├── exploit.js         # Exploit Lab: best response vs each player type
 │       ├── stats.js           # localStorage training stats
 │       ├── replay.js          # hand-history capture + replay
 │       ├── names.js           # username / custom-bot name prefs

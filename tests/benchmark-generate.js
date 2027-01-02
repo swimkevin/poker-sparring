@@ -139,7 +139,7 @@ function main() {
   var w = bootCoach();
   var PokerTable = require('../js/engine.js').PokerTable;
   var bots = require('../js/bots.js');
-  var archetypes = ['shark', 'station', 'rock', 'swimkev'];
+  var archetypes = ['shark', 'station', 'rock', 'lag'];
   var botLoss = {};
   archetypes.forEach(function (id) { botLoss[id] = { total: 0, weight: 0, spots: 0 }; });
 
@@ -240,7 +240,7 @@ function main() {
 
   archetypes.forEach(function (id) {
     botRows.push({
-      archetype: id, spots: botLoss[id].spots,
+      archetype: id === 'lag' ? 'swimkev (LAG)' : id, spots: botLoss[id].spots,
       meanLossBB: round(botLoss[id].total / botLoss[id].weight, 4)
     });
   });

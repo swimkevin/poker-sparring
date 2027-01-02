@@ -3,7 +3,7 @@
 
   function quiet(e) { if (typeof window !== 'undefined' && window.__psDebug) console.error(e); }
 
-  var APP_VERSION = '1.8.454';
+  var APP_VERSION = '1.8.455';
   try { if (/[?&]psdebug=1/.test(location.search)) window.__psDebug = true; } catch (e) { quiet(e); }
 
   var COACH_INTRO_KEY = 'ps_coach_intro_seen';
@@ -4138,6 +4138,118 @@
     setTimeout(dealNext, 400);
   }
 
+  var exploitState = { spotId: 'bluff', oppId: 'balanced' };
+
+  function exploitOpponents() {
+    var list = EXPLOIT_PRESETS.map(function (p) {
+      var a = getArchetype(p.archetypeId);
+      return {
+        id: p.id, label: p.label, emoji: a.emoji, name: a.name,
+        aggression: a.aggression, bluff: a.bluff, stubborn: a.stubborn,
+        archetype: a
+      };
+    });
+    loadCustomBots().forEach(function (a) {
+      list.push({
+        id: a.id, label: UI.dispName(a), emoji: a.emoji || '🤖', name: a.name,
+        aggression: a.aggression, bluff: a.bluff, stubborn: a.stubborn,
+        archetype: a, custom: true
+      });
+    });
+    return list;
+  }
+
+  function renderExploit() {
+    var spotsEl = $('exploit-spots');
+    var oppsEl = $('exploit-opponents');
+    var resultEl = $('exploit-result');
+    if (!spotsEl || !oppsEl || !resultEl) return;
+    var spot = EXPLOIT_SPOTS.filter(function (s) { return s.id === exploitState.spotId; })[0] || EXPLOIT_SPOTS[0];
+    exploitState.spotId = spot.id;
+    var opponents = exploitOpponents();
+    var opponent = opponents.filter(function (o) { return o.id === exploitState.oppId; })[0] || opponents[0];
+    exploitState.oppId = opponent.id;
+    spotsEl.innerHTML = '';
+    EXPLOIT_SPOTS.forEach(function (s) {
+      var b = document.createElement('button');
+      b.className = 'exploit-spot' + (s.id === spot.id ? ' selected' : '');
+      b.setAttribute('aria-pressed', s.id === spot.id ? 'true' : 'false');
+      b.textContent = s.title;
+      b.onclick = function () { exploitState.spotId = s.id; renderExploit(); };
+      spotsEl.appendChild(b);
+    });
+    oppsEl.innerHTML = '';
+    opponents.forEach(function (o) {
+      var b = document.createElement('button');
+      b.className = 'chip-btn exploit-opp' + (o.id === opponent.id ? ' selected' : '');
+      b.setAttribute('aria-pressed', o.id === opponent.id ? 'true' : 'false');
+      b.textContent = (o.emoji ? o.emoji + ' ' : '') + o.label;
+      b.onclick = function () { exploitState.oppId = o.id; renderExploit(); };
+      oppsEl.appendChild(b);
+    });
+    if (!opponents.some(function (o) { return o.custom; })) {
+      var hint = document.createElement('button');
+      hint.className = 'chip-btn exploit-opp';
+      hint.disabled = true;
+      hint.textContent = 'Your custom bot — build one in the Bots tab first';
+      oppsEl.appendChild(hint);
+    }
+    var cmp = exploitCompare(spot, opponent);
+    var best = cmp.versus.best;
+    var balancedAction = cmp.balancedAction;
+    var esc = UI.escapeHtml;
+    function chips(v) { return (v > 0 ? '+' : '') + Math.round(v); }
+    var headline = 'Best play vs ' + esc(opponent.label) + ': ' + esc(best.label) +
+      ' — worth about ' + chips(best.ev) + ' chips on average.';
+    var detail;
+    if (cmp.delta < 2) {
+      detail = opponent.id === 'balanced'
+        ? 'This is the balanced baseline. Pick another opponent to see how the best play moves.'
+        : 'Same play as balanced — it just earns ' +
+          (best.ev >= cmp.balanced.best.ev ? 'more' : 'less') +
+          ' against them. Adjusting gains about ' + Math.round(cmp.delta) + ' chips here.';
+    } else {
+      detail = 'Balanced play would ' + esc(balancedAction.label.toLowerCase()) +
+        ', worth about ' + chips(balancedAction.ev) + ' chips against them. Adjusting gains you about ' +
+        Math.round(cmp.delta) + ' chips in this spot.';
+    }
+    var response = '';
+    var respAction = cmp.delta >= 2 ? balancedAction : best;
+    if (respAction.response) {
+      response = '<p class="exploit-response">To a ' + respAction.amount + ' bet they fold ' +
+        Math.round(respAction.response.fold * 100) + '% / call ' +
+        Math.round(respAction.response.call * 100) + '% / raise ' +
+        Math.round(respAction.response.raise * 100) + '%.</p>';
+    } else if (spot.facingBet && best.equity != null) {
+      response = '<p class="exploit-response">You are ahead about ' +
+        Math.round(best.equity * 100) + '% of the time; calling needs 30%.</p>';
+    }
+    var rows = cmp.versus.actions.map(function (a) {
+      var marks = [];
+      if (a.id === best.id) marks.push('best');
+      if (a.id === balancedAction.id) marks.push('balanced play');
+      return '<tr' + (a.id === best.id ? ' class="exploit-best-row"' : '') + '><td>' +
+        esc(a.label) + '</td><td>' + chips(a.ev) + ' chips</td><td>' +
+        esc(marks.join(' · ')) + '</td></tr>';
+    }).join('');
+    resultEl.innerHTML =
+      '<div class="exploit-cards"><span class="exploit-cards-label">Board</span>' +
+      '<span class="exploit-board"></span>' +
+      '<span class="exploit-cards-label">You</span><span class="exploit-hero"></span></div>' +
+      '<p class="exploit-situation">' + esc(spot.heroLabel) + '. ' + esc(spot.situation) + '</p>' +
+      '<p class="exploit-headline">' + headline + '</p>' +
+      '<p>' + detail + '</p>' + response +
+      '<p class="exploit-trait">' + esc(opponent.label) + ': ' +
+      esc(exploitLine(opponent.archetype)) + '.</p>' +
+      '<table class="exploit-table"><thead><tr><th>Play</th><th>Worth</th><th></th></tr></thead>' +
+      '<tbody>' + rows + '</tbody></table>' +
+      '<p class="exploit-note">Model-based best response — computed from how this player type is modeled in this app, not from a solver. Real players vary.</p>';
+    var boardEl = resultEl.querySelector('.exploit-board');
+    EXPLOIT_BOARD.forEach(function (c) { boardEl.appendChild(UI.cardEl(c, true)); });
+    var heroEl = resultEl.querySelector('.exploit-hero');
+    spot.hero.forEach(function (c) { heroEl.appendChild(UI.cardEl(c, true)); });
+  }
+
   function showSetup() {
     UI.showScreen('setup');
     refreshResumeButton();
@@ -4298,12 +4410,16 @@
           else showSetup();
         }
         else if (dest === 'archetypes') { UI.renderArchetypes(loadCustomBots(), deleteCustom); UI.showScreen('archetypes'); }
+        else if (dest === 'exploit') { renderExploit(); UI.showScreen('exploit'); }
         else if (dest === 'hands') { openHandList(); }
         else if (dest === 'stats') { UI.renderStats(); UI.showScreen('stats'); }
         else if (dest === 'learn') { UI.renderLearn(); UI.showScreen('learn'); }
         else if (dest === 'online') { setAwayFromTable(true); Online.show(); }
       };
     });
+
+    var exploitLink = $('btn-exploit-link');
+    if (exploitLink) exploitLink.onclick = function () { renderExploit(); UI.showScreen('exploit'); };
 
     var nfb = $('nav-feedback');
     if (nfb) nfb.onclick = function () { UI.openFeedbackModal(); };

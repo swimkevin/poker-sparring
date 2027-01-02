@@ -1,4 +1,4 @@
-var PS_VERSION = '1.8.454';
+var PS_VERSION = '1.8.455';
 var CACHE_NAME = 'poker-sparring-' + PS_VERSION;
 var V = '?v=' + PS_VERSION;
 var APP_SHELL = [
@@ -15,6 +15,7 @@ var APP_SHELL = [
   './js/bots.js' + V,
   './js/names.js' + V,
   './js/pushfold.js' + V,
+  './js/exploit.js' + V,
   './js/stats.js' + V,
   './js/replay.js' + V,
   './js/room-server.js' + V,

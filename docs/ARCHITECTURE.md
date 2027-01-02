@@ -22,6 +22,8 @@ js/engine.js      PokerTable class. Owns ALL game rules: blinds/antes, betting
 js/bots.js        ARCHETYPES + botDecide(table, player) -> { a, amount } | null.
 js/pushfold.js    Push/fold drill scenarios + feedback. Facing-a-shove verdicts
                   use range equity against the shover's archetype tiers.
+js/exploit.js     Exploit Lab: exact river best response against each player
+                  type's modeled response, balanced-vs-exploitative delta.
 js/stats.js       localStorage stats (guarded so it loads in Node).
 js/replay.js      Hand-history capture + replay state machine (DOM-free).
                   startHandRecord/recordHandAction/recordHandStreet/
@@ -55,6 +57,8 @@ flowchart LR
     bots -->|decisions| app
     equity -->|range equity| pushfold[pushfold.js]
     pushfold --> app
+    equity -->|response model| exploit[exploit.js]
+    exploit --> app
     app -->|feeds events| replay[replay.js\ncapture]
     replay -->|records| app
     app <--> stats[(stats.js\nlocalStorage)]
@@ -102,7 +106,7 @@ When adding a cross-file call, add it to the guard block too.
 
 ## Testing strategy
 
-`npm test` runs 45 suites in total (unit, component, smoke, netplay, worker,
+`npm test` runs 46 suites in total (unit, component, smoke, netplay, worker,
 service worker, coach audits, and more). The main layers are:
 
 | Layer | Where | What |

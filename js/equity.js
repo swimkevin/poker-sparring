@@ -4512,6 +4512,7 @@ if (typeof module !== 'undefined' && module.exports) {
     estimateEquityVsOpenRange: estimateEquityVsOpenRange,
     estimateEquityVsPushRange: estimateEquityVsPushRange,
     checkProbGeneric: checkProbGeneric, checkProbCustom: checkProbCustom,
+    raiseProb: raiseProb,
     leadBetProbGeneric: leadBetProbGeneric, priorLeadBetFactor: priorLeadBetFactor,
     priorLeadBetFactorCustom: priorLeadBetFactorCustom,
     coldCallProb: coldCallProb,

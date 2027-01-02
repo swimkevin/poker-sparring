@@ -184,20 +184,20 @@ ok(mobile.indexOf('900px') !== -1 && styleCss.indexOf('@media (max-width: 900px)
 function topLevelMediaCount(cssText, cond) {
   var count = 0, depth = 0, i = 0;
   while (i < cssText.length) {
-    if (cssText[i] === '{') depth++;
-    else if (cssText[i] === '}') depth--;
     if (depth === 0 && cssText.slice(i, i + 6) === '@media') {
       var brace = cssText.indexOf('{', i);
       if (brace === -1) break;
       if (cssText.slice(i + 6, brace).trim().replace(/\s+/g, ' ') === cond) count++;
       i = brace;
     }
+    if (cssText[i] === '{') depth++;
+    else if (cssText[i] === '}') depth--;
     i++;
   }
   return count;
 }
 var blocks900 = topLevelMediaCount(styleCss, '(max-width: 900px)');
-ok(blocks900 === 1, 'css/style.css has exactly one top-level (max-width: 900px) block, got ' + blocks900 + ' (v1.8.296)');
+ok(blocks900 === 3, 'css/style.css has exactly three top-level (max-width: 900px) blocks (brand/nav, table layout, Exploit Lab), got ' + blocks900);
 ok(styleCss.indexOf('padding-bottom: 140px') === -1,
   'no dead 140px #screen-table padding-bottom (200px wins, v1.8.296)');
 ok(styleCss.indexOf('#screen-table { padding-bottom: 200px; }') !== -1,

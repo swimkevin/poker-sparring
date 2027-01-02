@@ -297,7 +297,7 @@ Bot probing (profitability side, never merged with the number above): each
 archetype's `botDecide` was probed 24 times on 12 sampled combos per subgame
 facing the bet (96 spots each); mean EV loss of the probed action
 distribution against the best response to the equilibrium betting range is
-Shark 0.106, Station 0.109, Rock 0.095, swimkev 0.100 bb/decision.
+Shark 0.106, Station 0.109, Rock 0.095, swimkev (LAG) 0.103 bb/decision.
 
 ### What this benchmark does not show
 
