@@ -22,15 +22,15 @@ I play low-stakes poker with my friends — Rohan, Amogh, and Nathan. The bots a
 
 I built it because I wanted realistic practice. Textbook poker AI plays like a textbook — my friends don't. Every bot here is tuned from watching real hands: when the coach tells you how to exploit a player type, it's the same adjustment that works at the home game. And when my friends try it and something feels wrong, that's a bug report — several bot behaviors in this repo came straight from them.
 
-I hold it to a production standard: daily tested releases, every bug gets a regression test that fails without its fix, and the whole thing is vanilla JS with zero dependencies — because a poker trainer should work on a plane, and because the engineering should be readable enough to learn from.
+I held it to a production standard: daily tested releases, every bug gets a regression test that fails without its fix, and the whole thing is vanilla JS with zero dependencies — because a poker trainer should work on a plane, and because the engineering should be readable enough to learn from.
 
-The deeper reason I built it this way: this project is an autonomous agent with guardrails. It improves its own codebase daily, verifies every change against 46 test suites, and learns from its mistakes — the loop's instructions grow smarter with each run. That's the AI engineering I want to do professionally: not just writing code, but building systems that write better code over time, within constraints you can verify.
+The deeper reason I built it this way: this project was an autonomous agent with guardrails. It improved its own codebase daily, verified every change against 46 test suites, and learned from its mistakes — the loop's instructions grew smarter with each run. The loop ran through v1.8.455 and was then stopped deliberately at close-out; knowing when to stop iterating is part of the system too. That's the AI engineering I want to do professionally: not just writing code, but building systems that write better code over time, within constraints you can verify.
 
 ## How this repo is built with AI agents
 
 This repo is built by autonomous AI agents working inside guardrails I set — the agents write the code, the gates decide whether it ships.
 
-- **Autonomy with bounds.** A daily loop picks the next improvement, implements it, and ships it as a versioned release — up to 5 versions a day (450+ releases so far). Anything needing my account, money, or a product decision waits for me.
+- **Autonomy with bounds.** A daily loop picked the next improvement, implemented it, and shipped it as a versioned release — up to 5 versions a day (450+ releases). Anything needing my account, money, or a product decision waited for me.
 - **Evaluation before shipping.** Every release re-runs the full suite (46 suites, 6,000+ assertions — a deliberately conservative floor, since one seeded evaluator differential sweep alone is 12,021) plus the solver lab (616+ pinned spots, 0 failures) and a 10-hand live eval. The evaluation methodology, tolerances, and honest limits are in [`docs/EVAL.md`](docs/EVAL.md). Every bug gets a regression test verified to fail without its fix.
 - **Cost and time.** A release costs one full suite run (~20 minutes) plus the lab and live eval — no human review in the loop for routine fixes, but the gates above are the review.
 - **Honest failure log.** What breaks is written down: 4 production incidents in `docs/INCIDENTS.md`, each with a regression test or a release-flow guard, and the lessons in `docs/AI-WORKFLOW.md` — including the emergency rollback (v1.8.214) that taught the release flow its cache discipline.
