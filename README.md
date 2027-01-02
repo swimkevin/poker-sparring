@@ -2,15 +2,19 @@
 
 **Texas Hold'em training app — spar against AI opponents modeled on real player types, or host private online tables with friends.**
 
-▶️ **Live:** https://swimkevin.github.io/poker-sparring/
+▶️ **Live demo:** https://swimkevin.github.io/poker-sparring/ · **Evaluation:** [`docs/EVAL.md`](docs/EVAL.md) · **Architecture:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · **Changelog:** [`CHANGELOG.md`](CHANGELOG.md)
 
 ![vanilla JS](https://img.shields.io/badge/vanilla-JS-yellow) ![dependencies](https://img.shields.io/badge/dependencies-0-brightgreen) ![tests](https://img.shields.io/badge/tests-6000%2B%20passing-brightgreen) [![CI](https://github.com/swimkevin/poker-sparring/actions/workflows/test.yml/badge.svg)](https://github.com/swimkevin/poker-sparring/actions/workflows/test.yml)
 
 ## Screenshots
 
-![Desktop — mid-hand with coach tip](docs/screenshots/desktop.png)
+![Desktop table mid-hand with the coach panel explaining a fold](docs/screenshots/desktop.png)
 
-*Desktop capture from 2026-10-14; the table and coach have improved since — a fresh capture is pending (see `docs/screenshots/README.md`).*
+*Desktop, captured 2027-01-01: eight seats, hero cards and actions in the bottom strip, coach reasoning and hand log alongside.*
+
+<img src="docs/screenshots/mobile.jpg" alt="iPhone table view with all eight seats, hero cards, and action buttons" width="330">
+
+*iPhone, captured 2027-01-01: the full table, hero strip, and actions fit one screen with the tab bar below.*
 
 ## Why I built this
 
@@ -33,7 +37,7 @@ This repo is built by autonomous AI agents working inside guardrails I set — t
 
 ## By the numbers
 
-- **Daily tested releases** (v1.8.452) — iterative, tested releases, not one big bang
+- **Daily tested releases** (v1.8.453) — iterative, tested releases, not one big bang
 - **6,000+ test assertions** across 44 suites: unit, component, smoke, netplay, worker, service worker, and live coach audits — including a 12,021-assertion seeded differential sweep that checks the fast evaluator bit-for-bit against the reference evaluator
 - **Solver lab** — 616+ pinned spots where the coach's advice is checked against exact expected value on river made-hand spots and seeded gross-EV checks elsewhere, 0 failures, 0 exact EV loss (see [`docs/EVAL.md`](docs/EVAL.md) and `tests/solver-lab.js`)
 - **14 AI opponent archetypes** (10 seated in cash games, 10 in tournaments), each with distinct, exploitable tendencies
@@ -154,7 +158,7 @@ poker-sparring/
 │   └── js/
 │       ├── cards.js           # card primitives
 │       ├── evaluator.js       # 7-card evaluator
-│       ├── equity.js          # Monte Carlo equity, draws, hand tiers
+│       ├── equity.js          # estimator grid: action-narrowed ranges, exact river pricing
 │       ├── engine.js          # game rules: betting, side pots, showdown
 │       ├── bots.js            # archetypes + heuristic decision engine
 │       ├── pushfold.js        # push/fold drill scenarios + feedback

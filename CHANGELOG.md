@@ -2,6 +2,10 @@
 
 Poker Sparring is a Texas Hold'em trainer with a solver-informed coach, 14 AI opponents modeled on real player types, and private online tables. The recent arc, in brief: the coach's advice is checked in a solver lab (616 pinned solver-lab spots; exact-EV river spots, seeded gross-EV checks elsewhere, 0 failures; see docs/EVAL.md); the leak tracker mirrors every coach rule, so the post-hand review can never disagree with the advice; the mobile table was re-spaced and re-polished from Kevin's iPhone checks; an emergency rollback (v1.8.214) taught the release flow its cache discipline — a phone running stale assets looks exactly like a broken build; and the copy was scrubbed of invented river cards, hardcoded ranks, and results-oriented recap praise. Full history below, newest first.
 
+## [1.8.453] — Fresh screenshots replace the October capture
+
+The README hero and social-share image were an October 2026 capture whose caption admitted a fresh one was pending. Kevin's 2027-01-01 desktop and iPhone screenshots are now cropped of browser/phone chrome and wired in: desktop table with coach panel as the hero, iPhone table below it, and a 1200×630 crop as `og:image` with a large-image Twitter card. The README first screen gains evaluation/architecture/changelog quick links, and the project-structure note for `equity.js` now names the estimator grid it actually contains. Lab: 616 spots.
+
 ## [1.8.452] — Coach value-bet message stops repeating itself
 
 The final coach-eval pass flagged one tone issue: a river value bet with trips on a paired board repeated the full-house warning twice (once as the sizing reason, once as the vulnerability note) and ran 528 characters, over the 500-character budget. The note now only appears when the sizing reason did not already say it. Lab: 616 spots.
